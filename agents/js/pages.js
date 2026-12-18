@@ -5,6 +5,7 @@ import { loadText, loadJSON } from './data.js';
 import { search as runSearch } from './search.js';
 import { sourceList } from './practice.js';
 import { KIND } from './hydrate.js';
+import { patch } from './views.js';
 
 const page = (title, lead, body, wide) => `<div class="page ${wide ? 'page--wide' : ''}"><h1 class="page-title" tabindex="-1">${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}${body}</div>`;
 const filterBox = (id, label, value = '') => `<div class="searchbox page-tools"><label class="vh" for="${id}">${label}</label>${icon('search')}<input class="input" id="${id}" type="search" placeholder="${label}" value="${esc(value)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div>`;
@@ -22,7 +23,7 @@ export async function search(route, course) {
         let res; try { res = await runSearch(q, course); } catch { count.textContent = 'The search index could not be loaded. Check the connection and try again.'; return; }
         if (me !== seq) return;
         count.textContent = res.length ? `${res.length} section${res.length > 1 ? 's' : ''}` : `No section mentions “${q}”. Try one word, or look in the glossary.`;
-        list.innerHTML = res.map(r => { const m = course.byId[r.m], i = m ? m.sections.findIndex(s => s.id === r.s) : -1; return `<li><a href="#/m/${r.m}/${r.s}"><span class="res-m">${m ? `${pad2(m.n)} ${plain(m.title)}, section ${m.n}.${i + 1}` : r.m}</span><span class="res-t">${esc(r.title).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>')}</span><span class="res-x">${r.snippet}</span></a></li>`; }).join('');
+        list.innerHTML = res.map(r => { const m = course.byId[r.m], i = m ? m.sections.findIndex(s => s.id === r.s) : -1; return `<li><a href="#/m/${r.m}/${r.s}"><span class="res-m">${m ? `${patch(m)}${plain(m.title)}, section ${i + 1}` : r.m}</span><span class="res-t">${esc(r.title).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>')}</span><span class="res-x">${r.snippet}</span></a></li>`; }).join('');
       };
       input.addEventListener('input', debounce(run, 140)); run();
       if (!q0 && matchMedia('(hover: hover)').matches) input.focus({ preventScroll: true });
@@ -33,7 +34,7 @@ export async function glossary(route, course) {
   const target = (route.q.get('term') || '').toLowerCase();
   return { title: 'Glossary', dock: { kind: 'main', current: 'glossary' },
     html: page('Glossary', `${course.glossary.length} terms, each defined once, in the module that introduces it.`, `${filterBox('gq', 'Filter terms')}<p class="meta" id="gcount" role="status" aria-live="polite"></p>
-      <dl class="terms">${course.glossary.map(g => { const m = course.byId[g.m]; return `<div class="term ${g.term.toLowerCase() === target ? 'is-target' : ''}" data-t="${esc((g.term + ' ' + plain(g.def)).toLowerCase())}"><dt>${g.term}</dt><dd>${g.def}</dd><a class="term-m" href="#/m/${g.m}">${m ? `Module ${pad2(m.n)}` : g.m}</a></div>`; }).join('')}</dl>`),
+      <dl class="terms">${course.glossary.map(g => { const m = course.byId[g.m]; return `<div class="term ${g.term.toLowerCase() === target ? 'is-target' : ''}" data-t="${esc((g.term + ' ' + plain(g.def)).toLowerCase())}"><dt>${g.term}</dt><dd>${g.def}</dd><a class="term-m" href="#/m/${g.m}">${m ? `${patch(m)}Module ${m.n}` : g.m}</a></div>`; }).join('')}</dl>`),
     mount(root) {
       const rows = $$('.term', root), count = $('#gcount', root);
       $('#gq', root).addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); let n = 0; rows.forEach(r => { r.hidden = !r.dataset.t.includes(q); n += !r.hidden; }); count.textContent = q ? (n ? `${n} of ${rows.length} terms` : 'No term matches. Try the search.') : ''; });
@@ -47,7 +48,7 @@ export async function sources(route, course) {
     html: page('Sources', `${total} sources across ${course.modules.length} modules. The mark says what kind of evidence each one is.`, `
       <div class="page-tools ui"><span class="lk-label" id="kind-l">Show</span><div class="lk-seg" role="radiogroup" aria-labelledby="kind-l">${kinds.map((k, i) => `<label><input type="radio" name="kind" value="${k}" ${i ? '' : 'checked'}><span>${k === 'all' ? 'All' : k[0].toUpperCase() + k.slice(1)}</span></label>`).join('')}</div></div>
       <p class="meta" id="scount" role="status" aria-live="polite"></p>
-      ${course.modules.map(m => `<section class="sources" data-m><h2 class="h2"><small>Module ${pad2(m.n)}</small><a href="#/m/${m.id}">${m.title}</a></h2>${sourceList(m)}</section>`).join('')}`),
+      ${course.modules.map(m => `<section class="sources" data-m><h2 class="h2 h2--mod">${patch(m)}<a href="#/m/${m.id}">${m.title}</a></h2>${sourceList(m)}</section>`).join('')}`),
     mount(root) {
       root.addEventListener('change', e => {
         if (e.target.name !== 'kind') return; const k = e.target.value; let n = 0;
@@ -67,7 +68,7 @@ export async function notes(route, course) {
   return { title: 'Notes', dock: { kind: 'main' },
     html: page('Audit of my system', 'Every answer you saved in an exercise, in course order. Together they describe your own system, layer by layer.', all.length ? `
       <p class="btns page-tools no-print"><button class="btn btn--primary" type="button" data-copy>Copy as Markdown</button><button class="btn" type="button" data-dl>Download .md</button><span class="saved" id="nstatus" role="status" aria-live="polite"></span></p>
-      ${all.map(({ m, parts }) => `<h2 class="h2"><small>Module ${pad2(m.n)}</small><a href="#/m/${m.id}/exercise">${m.title}</a></h2>${parts.map(p => `<div class="note"><p class="note-q">${esc(p.q)}</p><p class="note-a">${esc(p.a)}</p></div>`).join('')}`).join('')}`
+      ${all.map(({ m, parts }) => `<h2 class="h2 h2--mod">${patch(m)}<a href="#/m/${m.id}/exercise">${m.title}</a></h2>${parts.map(p => `<div class="note"><p class="note-q">${esc(p.q)}</p><p class="note-a">${esc(p.a)}</p></div>`).join('')}`).join('')}`
       : `<p class="empty page-tools"><b>No notes yet.</b>Each module ends with an exercise. What you write there is collected here.<br><a class="btn" href="#/">Open the map</a></p>`),
     mount(root) {
       root.addEventListener('click', async e => {

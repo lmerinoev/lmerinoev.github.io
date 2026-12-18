@@ -276,7 +276,9 @@ function lanesHTML(run, cols, solo) {
       const label = e.kind === 'rework' ? 'redo ' + tag : e.kind === 'merge' ? 'merge' : e.kind === 'retry' ? 'rerun' : e.kind === 'dup' || e.wasted ? 'dup ' + tag : tag;
       return `<i class="lk-span${cls}" style="--from:${e.t0.toFixed(2)};--to:${e.t1.toFixed(2)}">${label}</i>`;
     }).join('');
-    rows.push(`<div class="lk-lane"><span class="lk-lane-name">${solo ? 'Solo' : a >= n ? 'Verifier' : 'Agent ' + LETTER(a)}</span><div class="lk-lane-track">${spans}</div></div>`);
+    // presentation: the block labels are listed under the track, so no label is cut by a short bar
+    const tags = run.events.filter(e => e.agent === a && e.t1 > e.t0).map(e => { const tag = e.unit ? BY[e.unit].tag : e.kind; return e.kind === 'rework' ? 'redo ' + tag : e.kind === 'merge' ? 'merge' : e.kind === 'retry' ? 'rerun' : e.kind === 'dup' || e.wasted ? 'dup ' + tag : tag; });
+    rows.push(`<div class="lk-lane"><span class="lk-lane-name">${solo ? 'Solo' : a >= n ? 'Verifier' : 'Agent ' + LETTER(a)}</span><div class="lk-lane-track" aria-hidden="true">${spans}</div><span class="lk-lane-tasks">${tags.join(', ') || 'idle'}</span></div>`);
   }
   return rows.join('');
 }

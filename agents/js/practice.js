@@ -2,17 +2,17 @@
 import { $, $$, esc, icon, segs, pad2, plain, debounce } from './dom.js';
 import { store, isRead, quizBest } from './store.js';
 import { makeCheck, sourceLine, evMark } from './hydrate.js';
-import { missing, rail, dockFor, contentsSheet, pager, chain } from './views.js';
+import { missing, rail, dockFor, contentsSheet, pager, chain, runhead, patch } from './views.js';
 import { due, grade, miss, upcoming, boxes, cardKey, INTERVALS, SESSION } from './review.js';
 
 const pct = x => Math.round(x * 100) + '%';
 const shell = (course, m, at, title, lead, body) => ({
-  title: `${title}, module ${pad2(m.n)}`, dock: dockFor(course, m, at), sheet: contentsSheet(course, m, at),
-  html: `<div class="lesson-layout">${rail(course, m, at)}<article class="lesson"><header class="sec-top"><p class="kicker"><a href="#/m/${m.id}">${pad2(m.n)} ${m.title}</a></p><h1 class="sec-head" tabindex="-1">${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</header>${body}</article></div>`,
+  title: `${title}, ${plain(m.title)}`, dock: dockFor(course, m, at), sheet: contentsSheet(course, m, at),
+  html: `<div class="lesson-layout">${rail(course, m, at)}<article class="lesson">${runhead(m)}<header class="sec-top"><h1 class="sec-head" tabindex="-1">${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</header>${body}</article></div>`,
 });
 const progress = (i, n) => `<div class="progress">${segs(n, k => k < i, i)}<span>${Math.min(i + 1, n)} / ${n}</span></div>`;
-const nextStep = (course, m, at) => { const { steps, nextModule } = chain(course, m), s = steps[steps.findIndex(x => x.id === at) + 1]; return s ? { href: s.href, t: s.label, k: 'Next' } : nextModule ? { href: `#/m/${nextModule.id}`, t: nextModule.title, k: `Next, module ${pad2(nextModule.n)}` } : { href: '#/', t: 'Module map', k: 'Back to' }; };
-const flash = (it, n, total, back) => `<div class="card"><div class="card-face"><p class="card-k">Card ${n} of ${total}<span>${pad2(it.m.n)} ${plain(it.m.title)}</span></p><p class="card-q">${it.front}</p></div>
+const nextStep = (course, m, at) => { const { steps, nextModule } = chain(course, m), s = steps[steps.findIndex(x => x.id === at) + 1]; return s ? { href: s.href, t: s.label, k: 'Next' } : nextModule ? { href: `#/m/${nextModule.id}`, t: nextModule.title, k: 'Next module' } : { href: '#/', t: 'Module map', k: 'Back to' }; };
+const flash = (it, n, total, back) => `<div class="card"><div class="card-face"><p class="card-k"><span>Card ${n} of ${total}</span><span>${patch(it.m)}${plain(it.m.title)}</span></p><p class="card-q">${it.front}</p></div>
   ${back ? `<div class="card-face card-a" role="status"><p class="card-k">Answer</p><p>${it.back}</p></div><div class="card-actions"><button class="btn" type="button" data-g="0">Did not know</button><button class="btn btn--primary" type="button" data-g="1">Knew it</button></div>`
          : `<div class="card-actions card-actions--one"><button class="btn btn--primary" type="button" data-show>Show answer</button></div>`}</div>`;
 
@@ -51,8 +51,8 @@ export async function quiz(route, course) {
           const right = res.filter(r => r.ok).length, score = right / res.length, st = store.mod(m.id), wrong = res.filter(r => !r.ok);
           st.quiz = { best: Math.max(st.quiz?.best || 0, score), last: score, n: (st.quiz?.n || 0) + 1, t: Date.now() }; store.save();
           document.dispatchEvent(new CustomEvent('progress', { detail: { m } }));
-          return `<dl class="tblock score"><div class="tblock-cell tblock-cell--num"><dt>Score</dt><dd>${pct(score)}</dd></div><div class="tblock-cell"><dt>Correct</dt><dd>${right} of ${res.length}</dd></div><div class="tblock-cell"><dt>Result</dt><dd>${score >= 0.8 ? 'Passed' : 'Not yet passed'}</dd></div><div class="tblock-cell"><dt>Best</dt><dd>${pct(st.quiz.best)}</dd></div><div class="tblock-cell"><dt>Attempts</dt><dd>${st.quiz.n}</dd></div></dl>
-            ${wrong.length ? `<h2 class="h2" tabindex="-1">Missed<small>These return in review once the module is read.</small></h2><ol class="plain-list">${wrong.map(r => `<li><span>${r.it.q}<br><b class="ui">Answer:</b> ${r.it.options[r.it.answer]}</span></li>`).join('')}</ol>` : '<p class="lead" tabindex="-1">Every answer correct.</p>'}
+          return `<div class="result ${score >= 0.8 ? 'is-pass' : 'is-fail'}" role="status"><h2 class="result-h" tabindex="-1">${score >= 0.8 ? 'Passed' : 'Not yet passed'}, ${right} of ${res.length} correct</h2><p>Score ${pct(score)}. Best ${pct(st.quiz.best)} over ${st.quiz.n} attempt${st.quiz.n > 1 ? 's' : ''}. 80% passes the module.</p></div>
+            ${wrong.length ? `<h2 class="h2">Missed</h2><p class="meta">These return in review once the module is read.</p><ol class="plain-list">${wrong.map(r => `<li><span>${r.it.q}<br><b class="ui">Answer:</b> ${r.it.options[r.it.answer]}</span></li>`).join('')}</ol>` : '<p class="lead" tabindex="-1">Every answer correct.</p>'}
             <p class="btns page-tools"><button class="btn" type="button" data-again>Take it again</button></p>${pager(null, nextStep(course, m, 'quiz'))}`;
         },
       });
@@ -67,7 +67,7 @@ export async function cards(route, course) {
     mount(root) {
       const run = () => session($('#run', root), m.cards.map(c => ({ kind: 'card', m, key: cardKey(m, c), ...c })), {
         onGrade: (it, ok) => { if (!it.dated) grade(it.key, ok); },
-        done: res => `<dl class="tblock score"><div class="tblock-cell tblock-cell--num"><dt>Known</dt><dd>${res.filter(r => r.ok).length}/${res.length}</dd></div><div class="tblock-cell"><dt>Back tomorrow</dt><dd>${res.filter(r => !r.ok).length}</dd></div><div class="tblock-cell"><dt>Spaced review</dt><dd>${isRead(m) ? 'scheduled' : 'after you read the module'}</dd></div></dl>
+        done: res => `<div class="result" role="status"><h2 class="result-h" tabindex="-1">You knew ${res.filter(r => r.ok).length} of ${res.length}</h2><p>${res.filter(r => !r.ok).length} back tomorrow. Spaced review ${isRead(m) ? 'is scheduled' : 'starts after you read the module'}.</p></div>
           <p class="btns page-tools"><button class="btn" type="button" data-again>Go through them again</button></p>${pager(null, nextStep(course, m, 'cards'))}`,
       });
       root.addEventListener('click', e => { if (e.target.closest('[data-again]')) run(); });
@@ -80,11 +80,11 @@ export async function exercise(route, course) {
   const x = m.exercise || {}, d = x.desk || {}, ex = store.mod(m.id).ex;
   const box = (key, label) => `<label class="vh" for="ex-${key}">${label}</label><textarea class="textarea" id="ex-${key}" data-k="${key}" placeholder="Write your answer. It is saved on this device as you type.">${esc(ex[key] || '')}</textarea><p class="saved" data-saved="${key}" aria-live="polite">${ex[key] ? 'Saved' : ''}</p>`;
   return { ...shell(course, m, 'exercise', x.title || 'Exercise', '', `
-      <section class="ex-part"><h2><small>Part 1, on your phone, about 5 min</small>Think it through</h2><p>${x.phone || ''}</p>${box('phone', 'Your answer to part 1')}</section>
-      <section class="ex-part"><h2><small>Part 2, at a desk</small>Build it</h2><p>${d.brief || x.brief || ''}</p>
+      <section class="ex-part"><h2>Think it through</h2><p class="meta">On your phone, about 5 min</p><p>${x.phone || ''}</p>${box('phone', 'Your answer to part 1')}</section>
+      <section class="ex-part"><h2>Build it</h2><p class="meta">At a desk</p><p>${d.brief || x.brief || ''}</p>
         <h3 class="h3">Steps</h3><ol class="todo">${(d.steps || x.steps || []).map((s, i) => `<li><label><input type="checkbox" data-step="${i}" ${ex.steps?.[i] ? 'checked' : ''}><span class="box" aria-hidden="true"></span><span>${s}</span></label></li>`).join('')}</ol>
         <h3 class="h3">Deliverable</h3><p>${d.deliverable || x.deliverable || ''}</p><h3 class="h3">Judge your result</h3><ul class="plain-list plain-list--mark">${(d.rubric || x.rubric || []).map(r => `<li><span>${r}</span></li>`).join('')}</ul></section>
-      <section class="ex-part"><h2><small>Part 3, your own system</small>Transfer</h2><p>${x.transfer || ''}</p>${box('transfer', 'Your answer to part 3')}<p class="meta">This answer joins <a href="#/notes">your notes</a>, the audit of your own system.</p></section>
+      <section class="ex-part"><h2>Transfer</h2><p class="meta">Your own system</p><p>${x.transfer || ''}</p>${box('transfer', 'Your answer to part 3')}<p class="meta">This answer joins <a href="#/notes">your notes</a>, the audit of your own system.</p></section>
       ${pager(null, nextStep(course, m, 'exercise'))}`),
     mount(root) {
       const mark = debounce(k => { const el = $(`[data-saved="${k}"]`, root); if (el) el.textContent = store.persisted ? 'Saved' : 'Could not save on this device'; }, 500);
@@ -123,10 +123,10 @@ export async function review(route, course) {
   const body = deck.length ? '<div id="run"></div>' : `<p class="empty"><b>Nothing is due.</b>${read ? 'Come back when the next items fall due.' : 'Review opens when you have read a module to its end. Its cards and the quiz items you miss are scheduled here.'}</p>${next()}`;
   return { title: 'Review', dock: { kind: 'main', current: 'review' },
     html: `<div class="page"><h1 class="page-title" tabindex="-1">Review</h1><p class="lead">${deck.length ? `${deck.length} item${deck.length > 1 ? 's' : ''} this session${queue.length > deck.length ? `, ${queue.length} due in all` : ''}. ` : ''}${intro}</p>${body}
-      <h2 class="h2">Boxes</h2><dl class="tblock tblock--3">${['New', ...INTERVALS.map((d, i) => `Box ${i + 1}, ${d} d`)].map((l, i) => `<div class="tblock-cell"><dt>${l}</dt><dd>${b[i]}</dd></div>`).join('')}</dl></div>`,
+      <h2 class="h2">Boxes</h2><div class="table"><table><thead><tr>${['New', ...INTERVALS.map((d, i) => `Box ${i + 1}, ${d} d`)].map(l => `<th scope="col">${l}</th>`).join('')}</tr></thead><tbody><tr>${b.map(x => `<td>${x}</td>`).join('')}</tr></tbody></table></div></div>`,
     mount(root) {
       if (!deck.length) return;
-      session($('#run', root), deck, { onGrade: (it, ok) => grade(it.key, ok), done: res => `<dl class="tblock score"><div class="tblock-cell tblock-cell--num"><dt>Recalled</dt><dd>${res.filter(r => r.ok).length}/${res.length}</dd></div><div class="tblock-cell"><dt>Moved up a box</dt><dd>${res.filter(r => r.ok).length}</dd></div><div class="tblock-cell"><dt>Back to box 1</dt><dd>${res.filter(r => !r.ok).length}</dd></div></dl>${next()}<p class="btns page-tools"><a class="btn btn--primary" href="#/">Back to the map</a></p>` });
+      session($('#run', root), deck, { onGrade: (it, ok) => grade(it.key, ok), done: res => `<div class="result" role="status"><h2 class="result-h" tabindex="-1">You recalled ${res.filter(r => r.ok).length} of ${res.length}</h2><p>${res.filter(r => r.ok).length} moved up a box. ${res.filter(r => !r.ok).length} went back to box 1.</p></div>${next()}<p class="btns page-tools"><a class="btn btn--primary" href="#/">Back to the map</a></p>` });
       root.addEventListener('click', e => { if (e.target.closest('[data-more]')) { e.preventDefault(); document.dispatchEvent(new Event('rerender')); } });
     } };
 }
