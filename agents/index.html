@@ -6,12 +6,12 @@
 <title>The Agent Stack</title>
 <meta name="description" content="An interactive course on engineering AI agents and the teams they form: what has to exist around a model before agents, alone or in teams, finish the job.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Agent Stack">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Agent Stack">
@@ -44,8 +44,9 @@
   <div class="topbar-end">
     <span class="net" id="net" role="status" hidden>Offline</span>
     <nav class="topnav" id="topnav" aria-label="Course">
-      <a href="#/">Map</a><a href="#/review">Review</a><a href="#/search">Search<span class="kbd" aria-hidden="true">/</span></a><a href="#/glossary">Glossary</a><a href="#/sources">Sources</a><a href="#/notes">Notes</a><a href="#/settings">Settings</a>
+      <a href="#/">Map</a><a href="#/review">Review</a><a href="#/glossary">Glossary</a><a href="#/sources">Sources</a><a href="#/notes">Notes</a><a href="#/settings">Settings</a>
     </nav>
+    <form class="topsearch" role="search" onsubmit="location.hash='#/search?q='+encodeURIComponent(this.elements.q.value.trim());this.reset();return false"><label class="vh" for="topq">Search the course</label><svg class="icon icon--s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><input id="topq" name="q" type="search" placeholder="Search" autocomplete="off" enterkeyhint="search"><span class="kbd" aria-hidden="true">/</span></form>
     <button class="iconbtn" id="theme" type="button" aria-label="Switch between light and dark">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
     </button>
@@ -54,12 +55,12 @@
 
 <main id="view" tabindex="-1">
   <div class="home boot-home" aria-busy="true"><div class="home-side"><section class="cover">
-    <h1 class="cover-title"><span>The</span> <span>Agent</span> <span>Stack</span></h1>
+    <h1 class="cover-title">The Agent Stack</h1>
     <p class="cover-premise">What has to exist around a model before agents, alone or in teams, finish the job.</p>
     <div class="skel" aria-hidden="true"><i class="skel-box"></i><i class="skel-box"></i></div>
   </section></div>
-  <section class="map"><div class="map-head"><h2>Module map</h2><p>Loading the course.</p></div><div class="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section></div>
-  <div class="page boot-page" aria-busy="true"><p class="kicker">Loading the course.</p><div class="skel" aria-hidden="true"><i class="skel-box"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <section class="map"><div class="map-head"><h2>Modules</h2><p>Loading the course.</p></div><div class="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section></div>
+  <div class="page boot-page" aria-busy="true"><p class="meta">Loading the course.</p><div class="skel" aria-hidden="true"><i class="skel-box"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   <noscript><p class="page">This course needs JavaScript for navigation, progress and the labs.</p></noscript>
 </main>
 

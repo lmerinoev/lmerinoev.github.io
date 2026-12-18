@@ -97,6 +97,13 @@ export function hydrate(root, { course, m, sid }) {
     codeLines(code);
     lang.innerHTML = `<b>Listing ${m.n}.${fig.dataset.n || i + 1}</b>${esc(fig.dataset.lang || '')}`;
     $('pre', fig).setAttribute('aria-label', `Listing, ${fig.dataset.lang || 'code'}`);
+    // presentation: a toggle that wraps long lines instead of scrolling them
+    if (btn && !$('.codeblock-wrap', fig)) {
+      const w = Object.assign(document.createElement('button'), { className: 'codeblock-wrap', type: 'button', textContent: 'Wrap' });
+      w.setAttribute('aria-pressed', 'false');
+      w.addEventListener('click', () => { const on = fig.classList.toggle('is-wrap'); w.setAttribute('aria-pressed', String(on)); });
+      btn.before(w);
+    }
     btn?.addEventListener('click', async () => {
       let ok = false;
       try { await navigator.clipboard.writeText(text); ok = true; } catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { ok = document.execCommand('copy'); } catch { /* selection stays for a manual copy */ } }
@@ -130,6 +137,11 @@ export function hydrate(root, { course, m, sid }) {
   $$('.callout[data-kind="field"] .callout-head', root).forEach(h => h.insertAdjacentHTML('beforeend', evMark('report')));
   $$('.table', root).forEach(t => { t.setAttribute('role', 'region'); t.setAttribute('aria-label', 'Table'); });
   $$('.math-block', root).forEach(t => { t.setAttribute('role', 'group'); t.setAttribute('aria-label', 'Equation'); });
+  // presentation: a block wider than the column fades at the edge it can still scroll toward
+  const edges = el => { const over = el.scrollWidth - el.clientWidth > 2; el.classList.toggle('is-over', over); el.classList.toggle('is-end', !over || el.scrollLeft + el.clientWidth >= el.scrollWidth - 2); el.classList.toggle('is-start', el.scrollLeft <= 2); };
+  const scrollers = $$('.math-block, .table, .fig', root);
+  scrollers.forEach(el => { edges(el); el.addEventListener('scroll', () => edges(el), { passive: true }); });
+  document.fonts?.ready.then(() => scrollers.forEach(edges));
 
   $$('div.lab', root).forEach((el, i) => {
     const key = `${sid}:${i}`;

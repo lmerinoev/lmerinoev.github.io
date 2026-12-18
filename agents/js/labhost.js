@@ -32,7 +32,7 @@ export function hostLab(el, opts = {}) {
 
   const frame = (state, inner, title = TITLES[name] || name) => {
     el.dataset.state = state;
-    el.innerHTML = `<header class="lab-head"><h3><span>${esc(opts.label || 'Lab')}</span>${esc(title)}</h3><button class="lab-reset" type="button" hidden>Reset</button></header>${inner}`;
+    el.innerHTML = `<header class="lab-head"><h2><span>${esc(opts.label || 'Lab')}</span>${esc(title)}</h2><button class="lab-reset" type="button" hidden>Reset</button></header>${inner}`;
     el.setAttribute('role', 'group'); el.setAttribute('aria-label', `${opts.label || 'Lab'}: ${title}`);
   };
   const missing = why => frame('missing', `<p class="lab-missing">${esc(why)}</p>`);
