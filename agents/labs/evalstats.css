@@ -1,4 +1,70 @@
-/* Lab: evalstats. Only what labkit.css lacks: the block of evaluated formulas under the readouts. */
-.lab-evalstats .lab-evalstats-eq { padding-top: var(--s-3); border-top: 1px solid var(--line); color: var(--ink-2); line-height: 1.5; }
-.lab-evalstats .lab-evalstats-eq span { min-width: 0; overflow-wrap: anywhere; }
-.lab-evalstats .lab-evalstats-eq sup { line-height: 0; }
+/* Lab: evalstats. Primer markup; the rules below are shared by the labs restyled in this pass. */
+.lab-evalstats .lab-seg { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8) var(--base-size-12); margin-bottom: var(--base-size-16); }
+.lab-evalstats .SegmentedControl-item { min-height: var(--control-minTarget-auto); height: auto; }
+.lab-evalstats .SegmentedControl-item .Button { min-height: var(--control-minTarget-auto); }
+@container lab (max-width: 30rem) {
+  .lab-evalstats .lab-seg .SegmentedControl { display: flex; width: 100%; }
+  .lab-evalstats .lab-seg .SegmentedControl-item { flex: 1; justify-content: center; }
+}
+.lab-evalstats .Box { min-width: 0; }
+.lab-evalstats .Box-title { margin: 0; }
+.lab-evalstats .lab-form .form-group:first-child { margin-top: 0; }
+.lab-evalstats .lab-form .form-group:last-child { margin-bottom: 0; }
+.lab-evalstats .form-group-header label, .lab-evalstats .form-group-header .text-bold { font-weight: var(--base-text-weight-semibold); }
+.lab-evalstats .lab-stepper { width: 9.5rem; }
+.lab-evalstats .lab-stepper .form-control { width: 100%; margin: 0; background-color: var(--bgColor-default); }
+.lab-evalstats .lab-stepper .btn { min-width: var(--control-minTarget-auto); }
+.lab-evalstats .lab-status { margin: 0 0 var(--base-size-12); }
+.lab-evalstats .lab-status .Label { margin-left: var(--base-size-4); }
+.lab-evalstats .flash { display: flex; align-items: flex-start; }
+.lab-evalstats .flash > .octicon { flex: none; margin-top: 2px; }
+.lab-evalstats .lab-working summary { cursor: pointer; color: var(--fgColor-accent); }
+.lab-evalstats .lab-working [data-eq] > div { overflow-wrap: anywhere; line-height: 1.6; }
+
+/* readout table: the same rules as .markdown-body table */
+.lab-evalstats .lab-table { width: 100%; border-spacing: 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lab-evalstats .lab-table th, .lab-evalstats .lab-table td { padding: 6px 13px; border: var(--borderWidth-thin) solid var(--borderColor-default); text-align: left; vertical-align: top; }
+.lab-evalstats .lab-table thead th { font-weight: var(--base-text-weight-semibold); }
+.lab-evalstats .lab-table tbody th { font-weight: var(--base-text-weight-normal); }
+.lab-evalstats .lab-table tr:nth-child(2n) > * { background-color: var(--bgColor-muted); }
+.lab-evalstats .lab-table .text-right { text-align: right; }
+.lab-evalstats .lab-table td[data-value] { white-space: nowrap; }
+.lab-evalstats .lab-table tr.is-key > * { font-weight: var(--base-text-weight-semibold); }
+.lab-evalstats .lab-table tr.is-key > td:last-child { font-weight: var(--base-text-weight-normal); }
+@container lab (max-width: 30rem) { .lab-evalstats .lab-table th, .lab-evalstats .lab-table td { padding: 6px 8px; } }
+
+/* chart: GitHub Insights look. Thin grid, muted 12px ticks, data-vis colours, dashes so colour is not the only cue */
+.lab-evalstats [data-plot] { overflow: hidden; }
+.lab-evalstats .lab-chart { display: block; max-width: 100%; height: auto; font-family: var(--fontStack-sansSerif); }
+.lab-evalstats .chart-grid { fill: none; stroke: var(--borderColor-muted); stroke-width: 1; }
+.lab-evalstats .chart-axis { fill: none; stroke: var(--borderColor-default); stroke-width: 1; }
+.lab-evalstats .chart-tick, .lab-evalstats .chart-label { fill: var(--fgColor-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lab-evalstats .chart-ref { fill: none; stroke: var(--fgColor-muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.lab-evalstats .chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lab-evalstats .chart-line--1 { stroke: var(--data-blue-color-emphasis); }
+.lab-evalstats .chart-line--2 { stroke: var(--data-orange-color-emphasis); stroke-dasharray: 6 4; }
+.lab-evalstats .chart-line--3 { stroke: var(--data-gray-color-emphasis); stroke-dasharray: 2 4; }
+.lab-evalstats .chart-dot { fill: var(--bgColor-default); stroke-width: 2; }
+.lab-evalstats .chart-dot--1 { stroke: var(--data-blue-color-emphasis); }
+.lab-evalstats .chart-dot--2 { stroke: var(--data-orange-color-emphasis); }
+.lab-evalstats .chart-dot--fill1 { fill: var(--data-blue-color-emphasis); stroke: none; }
+.lab-evalstats .chart-dot--fill2 { fill: var(--data-orange-color-emphasis); stroke: none; }
+.lab-evalstats .chart-miss { stroke: var(--fgColor-danger); }
+.lab-evalstats .lab-legend { display: flex; flex-wrap: wrap; gap: var(--base-size-4) var(--base-size-16); margin: var(--base-size-8) 0 0; padding: 0; list-style: none; font-size: var(--text-body-size-small); color: var(--fgColor-muted); }
+.lab-evalstats .lab-legend li { display: inline-flex; align-items: center; gap: var(--base-size-8); }
+.lab-evalstats .lab-legend-key { display: inline-block; width: 16px; height: 0; border-top: 2px solid; }
+.lab-evalstats .chart-key--1 { border-color: var(--data-blue-color-emphasis); }
+.lab-evalstats .chart-key--2 { border-color: var(--data-orange-color-emphasis); border-top-style: dashed; }
+.lab-evalstats .chart-key--3 { border-color: var(--data-gray-color-emphasis); border-top-style: dotted; }
+.lab-evalstats .chart-key--ref { border-color: var(--fgColor-muted); border-top-width: 1px; border-top-style: dashed; }
+.lab-evalstats .chart-key--miss { border-color: var(--fgColor-danger); }
+.lab-evalstats .chart-key--dot { width: 10px; height: 10px; border: 2px solid var(--data-blue-color-emphasis); border-radius: var(--borderRadius-full); background: var(--bgColor-default); }
+.lab-evalstats .chart-key--dot2 { border-color: var(--data-orange-color-emphasis); }
+.lab-evalstats .lab-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8); }
+.lab-evalstats .chart-whisker { fill: none; stroke: var(--data-blue-color-emphasis); stroke-width: 2; }
+.lab-evalstats .chart-whisker.chart-line--2 { stroke: var(--data-orange-color-emphasis); stroke-dasharray: none; }
+.lab-evalstats .chart-whisker.chart-miss { stroke: var(--fgColor-danger); }
+.lab-evalstats .chart-dot--miss { fill: var(--bgColor-default); stroke: var(--fgColor-danger); }
+.lab-evalstats .flash.mt-3 { padding: var(--base-size-12) var(--base-size-16); }
+.lab-evalstats h4 { font-weight: var(--base-text-weight-semibold); }
+.lab-evalstats .chart-key--2.is-solid { border-top-style: solid; }

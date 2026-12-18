@@ -1,37 +1,122 @@
 /* ==========================================================================
-   The Agent Stack. Lab kit: the instrument family every lab is built from.
-   Reads the tokens in app.css. No raw colours here, and none in a lab.
-   Documented class by class in LABKIT.md. Test page: labs/_dev.html
+   The Agent Stack. Lab kit.
+   Visual language: GitHub Primer. Colours, type, space, radii and motion come
+   from @primer/primitives (vendor/primer/). This file only renames them for the
+   labs. Never write a hex value, rgb(), a named colour or a font name in a lab:
+   use a Primer variable (--fgColor-default, --bgColor-muted, ...) or a token below.
+   Rules for lab authors: /home/claude/work/primer-job/PRIMER_NOTES.md
    ========================================================================== */
 
-/* ---- 1 frame (built by js/labhost.js around every lab) ------------------ */
+/* ---- 0 tokens: every lab token is a Primer variable ---------------------- */
+:root {
+  /* surfaces */
+  --paper:        var(--bgColor-default);
+  --paper-inset:  var(--bgColor-muted);
+  --paper-raised: var(--bgColor-default);
+  --grid:         var(--bgColor-transparent);
+  --card:         var(--bgColor-muted);          /* was a black bar; now a Box-header */
+  --card-2:       var(--bgColor-neutral-muted);
+  --on-card:      var(--fgColor-default);
+  --on-card-2:    var(--fgColor-muted);
+  --card-line:    var(--borderColor-default);
+
+  /* text */
+  --ink:          var(--fgColor-default);
+  --ink-2:        var(--fgColor-muted);
+  --ink-3:        var(--fgColor-muted);
+  --link:         var(--fgColor-accent);
+
+  /* lines */
+  --line:         var(--borderColor-muted);
+  --line-strong:  var(--borderColor-emphasis);   /* control outlines, plot reference lines: 3:1 on both themes */
+
+  /* accent: the element that holds control or the value that just changed */
+  --mark:         var(--bgColor-accent-emphasis);
+  --mark-soft:    var(--bgColor-accent-muted);
+  --on-mark:      var(--fgColor-onEmphasis);
+  --accent-line:  var(--borderColor-accent-emphasis);
+  --hl-line:      var(--bgColor-accent-muted);
+  --hl-bg:        var(--bgColor-attention-muted);
+  --hl-fg:        var(--fgColor-default);
+
+  /* outcomes */
+  --pass:         var(--fgColor-success);
+  --pass-wash:    var(--bgColor-success-muted);
+  --fail:         var(--fgColor-danger);
+  --fail-wash:    var(--bgColor-danger-muted);
+
+  --focus:        var(--focus-outlineColor);
+  --shade:        var(--overlay-backdrop-bgColor);
+
+  /* type: GitHub's system stacks, no web fonts */
+  --font-text:  var(--fontStack-sansSerif);
+  --font-ui:    var(--fontStack-sansSerif);
+  --font-code:  var(--fontStack-monospace);
+  --fs-1: var(--text-body-size-small);     /* 12px */
+  --fs-2: var(--text-body-size-medium);    /* 14px */
+  --fs-3: var(--text-body-size-medium);    /* 14px, lab default, as on github.com */
+  --fs-4: var(--text-body-size-large);     /* 16px */
+  --fs-5: var(--text-title-size-medium);   /* 20px */
+  --fs-6: var(--text-title-size-medium);   /* 20px */
+  --fs-7: var(--text-title-size-large);    /* 32px */
+  --w-regular: var(--base-text-weight-normal);
+  --w-medium:  var(--base-text-weight-medium);
+  --w-bold:    var(--base-text-weight-semibold);
+  --lh-ui:     var(--text-body-lineHeight-medium);
+  --lh-text:   var(--base-text-lineHeight-normal);
+
+  /* space */
+  --s-1: var(--base-size-4);
+  --s-2: var(--base-size-8);
+  --s-3: var(--base-size-12);
+  --s-4: var(--base-size-16);
+  --s-5: var(--base-size-24);
+  --s-6: var(--base-size-32);
+  --s-7: var(--base-size-48);
+  --tap: var(--base-size-44);
+
+  /* shape */
+  --r-1:    var(--borderRadius-medium);
+  --r-node: var(--borderRadius-full);
+  --stroke: var(--borderWidth-thin);
+  --stroke-heavy: var(--borderWidth-thick);
+
+  /* motion */
+  --t-fast: var(--base-duration-100);
+  --t-base: var(--base-duration-200);
+  --t-slow: var(--base-duration-300);
+  --ease:   var(--base-easing-easeOut);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: var(--base-duration-0); --t-base: var(--base-duration-0); --t-slow: var(--base-duration-0); }
+}
+
+/* ---- 1 frame (built by js/labhost.js around every lab): a Primer Box ---- */
 .lab {
-  margin: var(--s-7) 0; padding: 0 var(--s-4) var(--s-2); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line-strong);
-  background: var(--paper);
-  font-family: var(--font-ui); font-size: var(--fs-3); line-height: var(--lh-ui); color: var(--ink);
+  margin: var(--base-size-24) 0; padding: 0 var(--base-size-16) var(--base-size-16);
+  border: var(--borderWidth-thin) solid var(--borderColor-default); border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-default); color: var(--fgColor-default);
+  font-family: var(--fontStack-sansSerif); font-size: var(--text-body-size-medium); line-height: var(--text-body-lineHeight-medium);
   font-variant-numeric: tabular-nums;
 }
 .lab:empty { min-height: 12rem; }
-.lab-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 3.25rem; margin: 0 calc(-1 * var(--s-4)); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); border-radius: 6px 6px 0 0; background: var(--card); color: var(--on-card); }
-.lab-head h2 { margin: 0; font-family: var(--font-ui); font-size: var(--fs-4); font-weight: 650; line-height: 1.3; }
-.lab-head h2 span { font-weight: 500; color: var(--on-card-2); margin-right: 0.5em; }
-.lab-reset { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s-3); border: 0; border-radius: var(--r-1); background: none; color: var(--on-card); font: inherit; font-weight: 600; cursor: pointer; }
-.lab-reset:hover { background: var(--card-2); }
-.lab-reset:focus-visible { outline-color: var(--on-card); outline-offset: -4px; }
+/* Box-header */
+.lab-head { display: flex; align-items: center; justify-content: space-between; gap: var(--base-size-12); margin: 0 calc(-1 * var(--base-size-16)); padding: var(--base-size-8) var(--base-size-16); border-bottom: var(--borderWidth-thin) solid var(--borderColor-default); border-radius: var(--borderRadius-medium) var(--borderRadius-medium) 0 0; background: var(--bgColor-muted); }
+.lab-head h2 { margin: 0; font-size: var(--text-body-size-medium); font-weight: var(--base-text-weight-semibold); line-height: var(--text-body-lineHeight-medium); }
+.lab-head h2 span { font-weight: var(--base-text-weight-normal); color: var(--fgColor-muted); margin-right: var(--base-size-8); }
 .lab-reset[hidden] { display: none; }
 
 /* the predict gate: a question the learner answers in their head before the controls appear */
-.lab-gate { display: grid; gap: var(--s-3); justify-items: start; padding: var(--s-4) 0 var(--s-4); background: var(--paper); }
-.lab-gate-k { margin: 0; font-weight: 650; color: var(--ink-2); }
-.lab-gate-q { margin: 0; font-family: var(--font-text); font-size: var(--fs-4); line-height: var(--lh-text); max-width: 32rem; }
-.lab-predict { margin: var(--s-3) 0 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-1); background: var(--paper-inset); color: var(--ink-2); }
-.lab-predict b { color: var(--ink); font-weight: var(--w-bold); }
-.lab-missing { margin: 0; padding: var(--s-4) 0; background: var(--paper); color: var(--ink-2); }
-.lab[data-state="missing"] { box-shadow: inset 0 0 0 1px var(--line); }
-.lab[data-state="missing"] .lab-head { color: var(--ink-2); }
+.lab-gate { display: grid; gap: var(--base-size-12); justify-items: start; padding-top: var(--base-size-16); }
+.lab-gate-k { margin: 0; font-weight: var(--base-text-weight-semibold); color: var(--fgColor-muted); }
+.lab-gate-q { margin: 0; font-size: var(--text-body-size-large); line-height: var(--base-text-lineHeight-normal); max-width: 36rem; }
+.lab-predict { margin: var(--base-size-16) 0 0; padding: var(--base-size-8) var(--base-size-12); border-radius: var(--borderRadius-medium); background: var(--bgColor-muted); color: var(--fgColor-muted); }
+.lab-predict b { color: var(--fgColor-default); font-weight: var(--base-text-weight-semibold); }
+.lab-missing { margin: 0; padding-top: var(--base-size-16); color: var(--fgColor-muted); }
+.lab[data-state="missing"] .lab-head h2 { color: var(--fgColor-muted); }
 
-/* the element a lab receives as `root`. It is a size container named "lab". */
-.lab-body { container: lab / inline-size; }
+/* the element a lab receives as `root`: Box-body spacing; a size container named "lab". */
+.lab-body { container: lab / inline-size; padding-top: var(--base-size-16); }
 .lab-body > :first-child { margin-top: 0; }
 
 /* ---- 2 layout ----------------------------------------------------------- */
@@ -146,15 +231,15 @@ input[type="range"].lk-range, .lk-slider input[type="range"] { -webkit-appearanc
 .lk-meter-scale { display: flex; justify-content: space-between; margin-top: 0.2rem; font-size: var(--fs-1); color: var(--ink-3); }
 .lk-key { display: flex; flex-wrap: wrap; gap: 0.2rem var(--s-4); list-style: none; margin: var(--s-2) 0 0; padding: 0; font-size: var(--fs-2); color: var(--ink-2); }
 .lk-key li { display: inline-flex; align-items: center; gap: 0.4rem; }
-.lk-key i { width: 0.75rem; height: 0.75rem; border: 1px solid var(--ink); flex: none; }
+.lk-key i { width: 0.75rem; height: 0.75rem; border-radius: var(--borderRadius-small); flex: none; }
 /* swatches, shared by .lk-meter-seg, .lk-key i and .lk-span */
-.lk-sw--a { background: var(--ink); }
-.lk-sw--b { background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 5px); }
-.lk-sw--c { background: var(--line-strong); }
-.lk-sw--d { background: repeating-linear-gradient(90deg, var(--ink-2) 0 1px, transparent 1px 4px); }
-.lk-sw--mark { background: var(--paper); box-shadow: inset 0 0 0 2px var(--ink); }
-.lk-sw--pass { background: var(--pass); }
-.lk-sw--fail { background: var(--fail); }
+.lk-sw--a { background: var(--data-blue-color-emphasis); }
+.lk-sw--b { background: var(--data-orange-color-emphasis); }
+.lk-sw--c { background: var(--data-gray-color-emphasis); }
+.lk-sw--d { background: var(--data-purple-color-emphasis); }
+.lk-sw--mark { background: var(--bgColor-accent-muted); box-shadow: inset 0 0 0 2px var(--borderColor-accent-emphasis); }
+.lk-sw--pass { background: var(--bgColor-success-emphasis); }
+.lk-sw--fail { background: var(--bgColor-danger-emphasis); }
 .lk-sw--none { background: none; }
 
 /* ---- 5 flowchart: boxes and wires --------------------------------------- */
@@ -197,18 +282,18 @@ input[type="range"].lk-range, .lk-slider input[type="range"] { -webkit-appearanc
 .lk-lanes { --cols: 10; --lane-name: 5.5rem; display: grid; gap: var(--s-1); }
 .lk-lane { display: grid; grid-template-columns: var(--lane-name) minmax(0, 1fr); align-items: center; column-gap: var(--s-2); }
 .lk-lane-name { font-size: var(--fs-2); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lk-lane-track { position: relative; height: 1.75rem; border: 1px solid var(--line-strong); background-color: var(--paper); background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: calc(100% / var(--cols)) 100%; }
+.lk-lane-track { position: relative; height: 1.75rem; border: var(--borderWidth-thin) solid var(--borderColor-default); border-radius: var(--borderRadius-small); background-color: var(--bgColor-muted); background-image: linear-gradient(90deg, var(--borderColor-muted) 1px, transparent 1px); background-size: calc(100% / var(--cols)) 100%; }
 .lk-span { position: absolute; top: 3px; bottom: 3px; left: calc(var(--from, 0) / var(--cols) * 100%); width: calc((var(--to, 1) - var(--from, 0)) / var(--cols) * 100%); min-width: 3px; border: 1px solid var(--ink); color: var(--paper); font-size: var(--fs-1); line-height: 1.2rem; padding: 0 0.25rem; white-space: nowrap; overflow: hidden; font-style: normal; }
 .lk-lane-track .lk-span { font-size: 0; }
 .lk-lane-tasks { grid-column: 2; margin-top: 0.15rem; font-size: var(--fs-2); color: var(--ink-2); line-height: 1.4; }
-.lk-span:not([class*="lk-sw--"]) { background: var(--ink); }
-.lk-span.lk-sw--b, .lk-span.lk-sw--d { color: transparent !important; }
-.lk-span.lk-sw--b, .lk-span.lk-sw--c, .lk-span.lk-sw--d, .lk-span.lk-sw--none { color: var(--ink); }
-.lk-span.lk-sw--mark { color: var(--ink); border-color: var(--ink); }
-.lk-span.lk-sw--fail, .lk-span.lk-sw--pass { color: var(--paper); border-color: transparent; }
+.lk-span:not([class*="lk-sw--"]) { background: var(--data-blue-color-emphasis); }
+.lk-span { border-color: transparent; border-radius: var(--borderRadius-small); }
+.lk-span.lk-sw--none { color: var(--fgColor-default); border: var(--borderWidth-thin) dashed var(--borderColor-emphasis); }
+.lk-span.lk-sw--mark { color: var(--fgColor-default); border-color: var(--borderColor-accent-emphasis); }
+.lk-span[class*="lk-sw--"]:not(.lk-sw--mark):not(.lk-sw--none) { color: var(--fgColor-onEmphasis); }
 .lk-lane-axis { display: grid; grid-template-columns: var(--lane-name) minmax(0, 1fr); column-gap: var(--s-2); font-size: var(--fs-1); color: var(--ink-3); }
 .lk-lane-axis > span:last-child { display: flex; justify-content: space-between; }
-.lk-cursor { position: absolute; top: -3px; bottom: -3px; left: calc(var(--at, 0) / var(--cols) * 100%); border-left: 2px solid var(--ink); pointer-events: none; }
+.lk-cursor { position: absolute; top: -3px; bottom: -3px; left: calc(var(--at, 0) / var(--cols) * 100%); border-left: var(--borderWidth-thick) solid var(--fgColor-danger); pointer-events: none; }
 
 @container lab (max-width: 30rem) {
   .lk-lane, .lk-lane-axis { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; }
@@ -260,29 +345,29 @@ input[type="range"].lk-range, .lk-slider input[type="range"] { -webkit-appearanc
 .lk-note--mark b { color: var(--on-card); }
 
 /* ---- 9 plots: classes for inline SVG -------------------------------------- */
-.lk-plot { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font-ui); }
+.lk-plot { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--fontStack-sansSerif); }
 .lk-plot * { vector-effect: non-scaling-stroke; }
-.lk-axis { fill: none; stroke: var(--ink); stroke-width: 1; }
-.lk-grid { fill: none; stroke: var(--line); stroke-width: 1; }
-.lk-ref { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 2 4; }
-.lk-tick { fill: var(--ink-3); font-size: 12px; font-family: var(--font-code); font-variant-numeric: tabular-nums; stroke: none; }
-.lk-plot-label { fill: var(--ink-2); font-size: 13px; stroke: none; }
-.lk-plot-label--strong { fill: var(--ink); font-weight: 700; }
-.lk-series { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
-.lk-series--2 { stroke: var(--ink-2); stroke-dasharray: 7 4; }
-.lk-series--3 { stroke: var(--line-strong); stroke-dasharray: 2 4; }
-.lk-series--pass { stroke: var(--pass); }
-.lk-series--fail { stroke: var(--fail); }
-.lk-fill { stroke: none; fill: var(--ink); fill-opacity: 0.12; }
-.lk-fill--mark { fill: var(--ink); fill-opacity: 0.2; }
-.lk-fill--hatch { fill: url(#lk-hatch); fill-opacity: 1; }
-.lk-bar { fill: var(--ink); stroke: none; }
-.lk-bar--2 { fill: var(--line-strong); }
-.lk-bar--mark { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
-.lk-marker { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
-.lk-marker--solid { fill: var(--ink); stroke: var(--ink); }
-.lk-marker--open { fill: var(--paper); stroke: var(--ink); }
-.lk-whisker { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.lk-axis { fill: none; stroke: var(--borderColor-default); stroke-width: 1; }
+.lk-grid { fill: none; stroke: var(--borderColor-muted); stroke-width: 1; }
+.lk-ref { fill: none; stroke: var(--fgColor-muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.lk-tick { fill: var(--fgColor-muted); font-size: 12px; font-family: var(--fontStack-sansSerif); font-variant-numeric: tabular-nums; stroke: none; }
+.lk-plot-label { fill: var(--fgColor-muted); font-size: 12px; stroke: none; }
+.lk-plot-label--strong { fill: var(--fgColor-default); font-weight: var(--base-text-weight-semibold); }
+.lk-series { fill: none; stroke: var(--data-blue-color-emphasis); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lk-series--2 { stroke: var(--data-orange-color-emphasis); stroke-dasharray: 6 4; }
+.lk-series--3 { stroke: var(--data-gray-color-emphasis); stroke-dasharray: 2 4; }
+.lk-series--pass { stroke: var(--fgColor-success); }
+.lk-series--fail { stroke: var(--fgColor-danger); }
+.lk-fill { stroke: none; fill: var(--data-blue-color-muted); }
+.lk-fill--mark { fill: var(--bgColor-accent-muted); }
+.lk-fill--hatch { fill: var(--data-orange-color-muted); }
+.lk-bar { fill: var(--data-blue-color-emphasis); stroke: none; }
+.lk-bar--2 { fill: var(--data-gray-color-emphasis); }
+.lk-bar--mark { fill: var(--bgColor-accent-muted); stroke: var(--borderColor-accent-emphasis); stroke-width: 2; }
+.lk-marker { fill: var(--bgColor-default); stroke: var(--data-blue-color-emphasis); stroke-width: 2; }
+.lk-marker--solid { fill: var(--data-blue-color-emphasis); stroke: var(--data-blue-color-emphasis); }
+.lk-marker--open { fill: var(--bgColor-default); stroke: var(--data-blue-color-emphasis); }
+.lk-whisker { fill: none; stroke: var(--fgColor-muted); stroke-width: 1.5; }
 
 @media (prefers-reduced-motion: reduce) {
   .lk-meter-seg, .lk-toggle-track, .lk-toggle-track::after, .lk-box { transition: none; }
@@ -293,3 +378,82 @@ input[type="range"].lk-range, .lk-slider input[type="range"] { -webkit-appearanc
 }
 /* keep focused or scrolled-to controls clear of the sticky control bar and the dock */
 html:has(.lk-controls--sticky) { scroll-padding-bottom: calc(var(--dock-clear, 0px) + 7rem); }
+
+/* ---- 10 shared Primer patterns for labs ---------------------------------
+   Segmented control with a visible label (.lab-seg), readout table with GitHub's
+   Markdown table rules (.lab-table), stepper (.lab-stepper), Insights-style SVG chart
+   (.lab-chart, .chart-*) and legend (.lab-legend), worked steps (.lab-working), Flash
+   with an Octicon, and 44px targets on touch. */
+.lab-body .lab-seg { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8) var(--base-size-12); margin-bottom: var(--base-size-16); }
+.lab-body .SegmentedControl-item { min-height: var(--control-minTarget-auto); height: auto; }
+.lab-body .SegmentedControl-item .Button { min-height: var(--control-minTarget-auto); }
+@container lab (max-width: 30rem) {
+  .lab-body .lab-seg .SegmentedControl { display: flex; width: 100%; }
+  .lab-body .lab-seg .SegmentedControl-item { flex: 1; justify-content: center; }
+}
+.lab-body .Box { min-width: 0; }
+.lab-body .Box-title { margin: 0; }
+.lab-body .lab-form .form-group:first-child { margin-top: 0; }
+.lab-body .lab-form .form-group:last-child { margin-bottom: 0; }
+.lab-body .form-group-header label, .lab-body .form-group-header .text-bold { font-weight: var(--base-text-weight-semibold); }
+.lab-body .lab-stepper { width: 9.5rem; }
+.lab-body .lab-stepper .form-control { width: 100%; margin: 0; background-color: var(--bgColor-default); }
+.lab-body .lab-stepper .btn { min-width: var(--control-minTarget-auto); }
+.lab-body .lab-status { margin: 0 0 var(--base-size-12); }
+.lab-body .lab-status .Label { margin-left: var(--base-size-4); }
+.lab-body .flash { display: flex; align-items: flex-start; }
+.lab-body .flash > .octicon { flex: none; margin-top: 2px; }
+.lab-body .lab-working summary { cursor: pointer; color: var(--fgColor-accent); }
+.lab-body .lab-working [data-eq] > div { overflow-wrap: anywhere; line-height: 1.6; }
+
+/* readout table: the same rules as .markdown-body table */
+.lab-body .lab-table { width: 100%; border-spacing: 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lab-body .lab-table th, .lab-body .lab-table td { padding: 6px 13px; border: var(--borderWidth-thin) solid var(--borderColor-default); text-align: left; vertical-align: top; }
+.lab-body .lab-table thead th { font-weight: var(--base-text-weight-semibold); }
+.lab-body .lab-table tbody th { font-weight: var(--base-text-weight-normal); }
+.lab-body .lab-table tr:nth-child(2n) > * { background-color: var(--bgColor-muted); }
+.lab-body .lab-table .text-right { text-align: right; }
+.lab-body .lab-table td[data-value] { white-space: nowrap; }
+.lab-body .lab-table tr.is-key > * { font-weight: var(--base-text-weight-semibold); }
+.lab-body .lab-table tr.is-key > td:last-child { font-weight: var(--base-text-weight-normal); }
+@container lab (max-width: 30rem) { .lab-body .lab-table th, .lab-body .lab-table td { padding: 6px 8px; } }
+
+/* chart: GitHub Insights look. Thin grid, muted 12px ticks, data-vis colours, dashes so colour is not the only cue */
+.lab-body [data-plot] { overflow: hidden; }
+.lab-body .lab-chart { display: block; max-width: 100%; height: auto; font-family: var(--fontStack-sansSerif); }
+.lab-body .chart-grid { fill: none; stroke: var(--borderColor-muted); stroke-width: 1; }
+.lab-body .chart-axis { fill: none; stroke: var(--borderColor-default); stroke-width: 1; }
+.lab-body .chart-tick, .lab-body .chart-label { fill: var(--fgColor-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lab-body .chart-ref { fill: none; stroke: var(--fgColor-muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.lab-body .chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lab-body .chart-line--1 { stroke: var(--data-blue-color-emphasis); }
+.lab-body .chart-line--2 { stroke: var(--data-orange-color-emphasis); stroke-dasharray: 6 4; }
+.lab-body .chart-line--3 { stroke: var(--data-gray-color-emphasis); stroke-dasharray: 2 4; }
+.lab-body .chart-dot { fill: var(--bgColor-default); stroke-width: 2; }
+.lab-body .chart-dot--1 { stroke: var(--data-blue-color-emphasis); }
+.lab-body .chart-dot--2 { stroke: var(--data-orange-color-emphasis); }
+.lab-body .chart-dot--fill1 { fill: var(--data-blue-color-emphasis); stroke: none; }
+.lab-body .chart-dot--fill2 { fill: var(--data-orange-color-emphasis); stroke: none; }
+.lab-body .chart-miss { stroke: var(--fgColor-danger); }
+.lab-body .lab-legend { display: flex; flex-wrap: wrap; gap: var(--base-size-4) var(--base-size-16); margin: var(--base-size-8) 0 0; padding: 0; list-style: none; font-size: var(--text-body-size-small); color: var(--fgColor-muted); }
+.lab-body .lab-legend li { display: inline-flex; align-items: center; gap: var(--base-size-8); }
+.lab-body .lab-legend-key { display: inline-block; width: 16px; height: 0; border-top: 2px solid; }
+.lab-body .chart-key--1 { border-color: var(--data-blue-color-emphasis); }
+.lab-body .chart-key--2 { border-color: var(--data-orange-color-emphasis); border-top-style: dashed; }
+.lab-body .chart-key--3 { border-color: var(--data-gray-color-emphasis); border-top-style: dotted; }
+.lab-body .chart-key--ref { border-color: var(--fgColor-muted); border-top-width: 1px; border-top-style: dashed; }
+.lab-body .chart-key--miss { border-color: var(--fgColor-danger); }
+.lab-body .chart-key--dot { width: 10px; height: 10px; border: 2px solid var(--data-blue-color-emphasis); border-radius: var(--borderRadius-full); background: var(--bgColor-default); }
+.lab-body .chart-key--dot2 { border-color: var(--data-orange-color-emphasis); }
+/* ToggleSwitch: its own :before gives a 44px target on touch (components.css). */
+
+/* ---- 11 shared base rules ------------------------------------------------- */
+.lab-body .octicon { vertical-align: text-bottom; flex: none; overflow: visible; }
+.lab-body .ToggleSwitch-status { min-width: 2em; }
+.lab-body input[type="range"] { margin-inline: 0; }
+/* disclosure: <details class="Box"><summary class="Box-header">...<svg class="octicon octicon-chevron-down"> */
+.lab-body details.Box > summary.Box-header { display: flex; align-items: center; gap: var(--base-size-8); cursor: pointer; list-style: none; }
+.lab-body details.Box > summary.Box-header::-webkit-details-marker { display: none; }
+.lab-body details.Box > summary.Box-header .octicon-chevron-down { margin-left: auto; transition: transform var(--t-fast) var(--ease); }
+.lab-body details.Box[open] > summary.Box-header .octicon-chevron-down { transform: rotate(180deg); }
+.lab-body details.Box:not([open]) > summary.Box-header { border-bottom: 0; border-radius: var(--borderRadius-medium); }

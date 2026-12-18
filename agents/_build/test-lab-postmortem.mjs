@@ -114,13 +114,13 @@ if (!process.argv.includes('--no-browser')) {
         await page.click(`.lab-body [data-n="${bad}"]`); assert.match(await status(), /Correct, row/);
         await page.click(`.lab-body [data-control="${(c + 1) % 3}"]`); assert.match(await status(), /^(No|Partly)\./);
         await page.click(`.lab-body [data-control="${c}"]`); assert.match(await status(), /^Correct\./);
-      } else assert.equal(await page.locator('.lab-body .lk-note--pass').count(), 2, 'first two answers are shown');
+      } else assert.equal(await page.locator('.lab-body .flash-success').count(), 2, 'first two answers are shown');
       await page.click('.lab-body [data-alert="repeat"]');
       assert.match(await status(), [/^Correct\./, /^Not this one\./, /^None of them fires\./][c]);
       await overflow();
-      if (c < 2) await page.click('.lab-body .btn--primary');
+      if (c < 2) await page.click('.lab-body .btn-primary');
     }
-    assert.ok(await page.locator('.lab-body .btn--primary').isDisabled());
+    assert.ok(await page.locator('.lab-body .btn-primary').isDisabled());
     assert.deepEqual(errs, [], `console errors at ${wd} ${theme}`);
     await page.context().close();
   }

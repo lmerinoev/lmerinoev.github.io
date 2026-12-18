@@ -1,3 +1,30 @@
-/* trifecta lab: box text wraps so the break label is readable on a phone. Tokens only. */
-.lab-trifecta .lk-box-name, .lab-trifecta .lk-box-val { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-.lab-trifecta .lk-toggle b { font-weight: var(--w-bold); }
+/* Lab: trifecta. Primer markup (Box rows, ToggleSwitch, Label, Counter, Flash, input-group). Only layout lives here. */
+.lab-trifecta .lab-task { margin: 0 0 var(--base-size-16); color: var(--fgColor-muted); }
+.lab-trifecta .lab-task strong { color: var(--fgColor-default); font-weight: var(--base-text-weight-semibold); }
+.lab-trifecta .lk-cols { padding-top: 0; }
+.lab-trifecta .lab-col { display: grid; gap: var(--base-size-16); min-width: 0; align-content: start; }
+.lab-trifecta .Box { min-width: 0; }
+.lab-trifecta .Box-title { margin: 0; }
+.lab-trifecta .Box > ul, .lab-trifecta .Box > ol { margin: 0; padding: 0; list-style: none; }
+.lab-trifecta .lab-switch-row, .lab-trifecta .lab-step-head { gap: var(--base-size-8); }
+.lab-trifecta .ToggleSwitch-track { flex: none; min-height: var(--control-minTarget-auto); }
+.lab-trifecta .note { margin-bottom: 0; overflow-wrap: anywhere; }
+.lab-trifecta .note strong { font-weight: var(--base-text-weight-semibold); color: var(--fgColor-default); }
+.lab-trifecta .lab-path .text-mono { overflow-wrap: anywhere; }
+.lab-trifecta .flash { display: flex; align-items: flex-start; padding: var(--base-size-12) var(--base-size-16); }
+.lab-trifecta .flash > .octicon { flex: none; margin-top: 2px; }
+.lab-trifecta .lab-stepper { width: 10rem; }
+.lab-trifecta .lab-stepper .form-control { width: 100%; margin: 0; background-color: var(--bgColor-default); }
+.lab-trifecta .lab-stepper .btn { min-width: var(--control-minTarget-auto); }
+@container lab (min-width: 44rem) {
+  .lab-trifecta .lab-defences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-trifecta .lab-defences > .Box-row:nth-child(even) { border-left: var(--borderWidth-thin) solid var(--borderColor-muted); }
+  .lab-trifecta .lab-defences > .Box-row:nth-child(2) { border-top-color: transparent; }
+}
+/* verdict table: rows only inside the Box */
+.lab-trifecta .lab-table { width: 100%; border-collapse: collapse; }
+.lab-trifecta .lab-table th, .lab-trifecta .lab-table td { padding: var(--base-size-8) var(--base-size-16); text-align: left; border-bottom: var(--borderWidth-thin) solid var(--borderColor-muted); vertical-align: middle; }
+.lab-trifecta .lab-table th { font-weight: var(--base-text-weight-semibold); }
+.lab-trifecta .lab-table td.text-mono, .lab-trifecta .lab-table td:last-child { white-space: nowrap; }
+.lab-trifecta .lab-table + .Box-body { padding-top: var(--base-size-16); border-bottom: 0; }
+@container lab (max-width: 30rem) { .lab-trifecta .lab-table th, .lab-trifecta .lab-table td { padding: var(--base-size-8); } }

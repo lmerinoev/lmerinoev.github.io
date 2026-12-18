@@ -1,7 +1,20 @@
-/* Lab: graph. Only what labkit.css lacks: the stacked recovery buttons and small spacings. */
-.lab-graph-recover { display: grid; gap: var(--s-2); margin: var(--s-3) 0; grid-template-columns: minmax(0, 1fr); }
-.lab-graph-recover .btn { min-height: var(--tap); height: auto; padding: var(--s-2) var(--s-3); font-size: var(--fs-3); line-height: 1.3; text-align: center; white-space: normal; }
-.lab-graph-recover .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+/* Lab: graph. Primer components carry the look. This file only lays them out. */
+.lab-graph .octicon { flex: none; vertical-align: text-bottom; overflow: visible; }
+.lab-graph .btn .octicon { margin-right: var(--base-size-4); }
+.lab-graph .flash { display: flex; align-items: flex-start; }
+.lab-graph .flash .octicon { margin: 2px var(--base-size-8) 0 0; }
+.lab-graph-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-size-16); align-items: start; }
+.lab-graph-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-size-16); min-width: 0; }
+@container lab (min-width: 44rem) { .lab-graph-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .lab-graph-all { grid-column: 1 / -1; } }
+.lab-graph-gap { gap: var(--base-size-8); }
+.lab-graph-wrap { overflow-wrap: anywhere; }
+.lab-graph-list { margin: 0; padding: 0; list-style: none; }
+.lab-graph-row { gap: var(--base-size-8); align-items: flex-start; }
+.lab-graph-row > .octicon, .lab-graph-ic { margin-top: 2px; display: inline-flex; }
+.lab-graph-table { padding: 0 var(--base-size-16) var(--base-size-8); }
+.lab-graph-write > * { background-color: var(--bgColor-accent-muted); }
+.lab-graph .ToggleSwitch-status { min-width: 2em; }
+.lab-graph-recover { display: grid; gap: var(--base-size-8); margin: var(--base-size-16) 0; grid-template-columns: minmax(0, 1fr); }
+.lab-graph-recover .btn { height: auto; padding-block: var(--base-size-8); white-space: normal; }
+.lab-graph-recover .btn[aria-pressed="true"] { background-color: var(--bgColor-accent-muted); border-color: var(--borderColor-accent-emphasis); }
 @container lab (min-width: 44rem) { .lab-graph-recover { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.lab-graph-fanhead { margin: var(--s-4) 0 var(--s-2); }
-.lab-graph-sum { font-size: var(--fs-2); overflow-wrap: anywhere; }

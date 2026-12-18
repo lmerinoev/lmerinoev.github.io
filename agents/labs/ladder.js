@@ -66,26 +66,29 @@ export function recommend(answers) {
   return { key, index, rung: index + 1, name: RUNGS[index].name, why: WHY[key], example: RUNGS[index].example };
 }
 
-// ---------------------------------------------------------------- view
+// ---------------------------------------------------------------- view: Primer markup
+const INFO = '<svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>';
+
 export default function mount(root, props, ctx) {
   let a = {}; let chip = -1; let done = false;
   const uid = 'ld' + Math.random().toString(36).slice(2, 7);
   root.classList.add('lab-ladder');
-  root.innerHTML = `<p class="lk-task"><b>Task:</b> pick a shortlink job or answer for your own. <b>The rule:</b> take the lowest rung that fits. The ordering is this course's; it is a decision rule, not a measurement.</p>
+  root.innerHTML = `<p class="lab-task"><strong>Task:</strong> pick a shortlink job or answer for your own. <strong>The rule:</strong> take the lowest rung that fits. The ordering is this course's; it is a decision rule, not a measurement.</p>
     <div class="lk-cols">
-      <div class="lk-stack">
-        <div class="lk-panel lk-stack lk-stack--tight"><p class="lk-panel-head"><b>Example tasks</b></p>
-          <div class="lab-ladder-chips">${CHIPS.map((c, i) => `<button class="btn" type="button" data-chip="${i}" aria-pressed="false">${c.name}</button>`).join('')}</div></div>
-        <div class="lk-panel" data-out="qs"></div>
+      <div class="lab-col">
+        <section class="Box" aria-labelledby="${uid}-eh"><div class="Box-header"><h3 class="Box-title" id="${uid}-eh">Example tasks</h3></div>
+          <div class="Box-body lab-ladder-chips">${CHIPS.map((c, i) => `<button class="btn btn-sm" type="button" data-chip="${i}" aria-pressed="false">${c.name}</button>`).join('')}</div></section>
+        <section class="Box" aria-labelledby="${uid}-qh"><div class="Box-header"><h3 class="Box-title" id="${uid}-qh">Questions</h3></div>
+          <ul data-out="qs"></ul></section>
       </div>
-      <div class="lk-stack">
+      <div class="lab-col">
         <div data-out="result"></div>
-        <div class="lk-panel lk-stack lk-stack--tight"><p class="lk-panel-head"><b>The ladder</b><span class="lk-hint">rung 1 is the lowest</span></p>
-          <ol class="lab-ladder-rungs" reversed data-out="rungs"></ol></div>
+        <section class="Box" aria-labelledby="${uid}-rh"><div class="Box-header d-flex flex-items-center flex-justify-between flex-wrap"><h3 class="Box-title" id="${uid}-rh">The ladder</h3><span class="f6 fgColor-muted">Rung 1 is the lowest</span></div>
+          <ol class="lab-ladder-rungs" reversed data-out="rungs"></ol></section>
       </div>
     </div>
     <div class="lk-controls lk-controls--sticky"><p class="lk-status" role="status" aria-live="polite" data-out="status"></p>
-      <button class="btn btn--quiet" type="button" data-act="clear">Clear answers</button></div>`;
+      <button class="btn" type="button" data-act="clear">Clear answers</button></div>`;
   const $ = (q) => root.querySelector(q);
 
   function render() {
@@ -93,21 +96,23 @@ export default function mount(root, props, ctx) {
     while ((next = nextQuestion(path)) && typeof a[next] === 'boolean') path[next] = a[next];
     const rec = recommend(a);
     const asked = QUESTIONS.filter(q => q.key in path || q.key === next);
-    $('[data-out="qs"]').innerHTML = asked.map((q, i) => `<div class="lab-ladder-q"><span class="lk-label" id="${uid}-${q.key}">${i + 1}. ${q.text}</span>
-      <div class="lk-seg" role="radiogroup" aria-labelledby="${uid}-${q.key}">
-        <label><input type="radio" name="${uid}-${q.key}" value="yes" ${a[q.key] === true ? 'checked' : ''}><span>Yes</span></label>
-        <label><input type="radio" name="${uid}-${q.key}" value="no" ${a[q.key] === false ? 'checked' : ''}><span>No</span></label></div></div>`).join('');
-    for (const b of root.querySelectorAll('[data-chip]')) b.setAttribute('aria-pressed', String(+b.dataset.chip === chip));
+    $('[data-out="qs"]').innerHTML = asked.map((q, i) => `<li class="Box-row lab-ladder-q${q.key === next ? ' Box-row--blue' : ''}"><fieldset>
+        <legend class="text-bold"><span class="Counter mr-2">${i + 1}</span>${q.text}</legend>
+        <div class="d-flex lab-ladder-yn">
+          <label><input type="radio" name="${uid}-${q.key}" value="yes" ${a[q.key] === true ? 'checked' : ''}> Yes</label>
+          <label><input type="radio" name="${uid}-${q.key}" value="no" ${a[q.key] === false ? 'checked' : ''}> No</label></div></fieldset></li>`).join('');
+    for (const b of root.querySelectorAll('[data-chip]')) { const on = +b.dataset.chip === chip; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('selected', on); }
     $('[data-out="result"]').innerHTML = rec
-      ? `<div class="lk-panel lk-stack lk-stack--tight"><div class="lk-readout is-mark"><span class="lk-label">Lowest rung that fits</span><strong class="lk-value">${rec.name}</strong><span class="lk-unit">rung ${rec.rung} of ${RUNGS.length}</span></div>
-          <p class="lk-note"><b>Why.</b> ${rec.why}</p><p class="lk-note"><b>On shortlink.</b> ${rec.example}</p></div>`
-      : `<p class="lk-note">Answer the question on the left. ${asked.length} of at most ${QUESTIONS.length} asked so far; questions that cannot change the answer are skipped.</p>`;
+      ? `<section class="Box Box--blue" aria-label="Recommendation"><div class="Box-header d-flex flex-items-center flex-justify-between flex-wrap">
+          <h3 class="Box-title">Lowest rung that fits: <span data-value>${rec.name}</span></h3><span class="Label Label--accent">Rung ${rec.rung} of ${RUNGS.length}</span></div>
+          <ul><li class="Box-row"><strong>Why.</strong> ${rec.why}</li><li class="Box-row"><strong>On shortlink.</strong> ${rec.example}</li></ul></section>`
+      : `<div class="flash">${INFO}<span>Answer the question on the left. ${asked.length} of at most ${QUESTIONS.length} asked so far; questions that cannot change the answer are skipped.</span></div>`;
     $('[data-out="rungs"]').innerHTML = RUNGS.map((r, i) => {
-      const st = !rec ? '' : i === rec.index ? 'is-chosen' : i > rec.index ? 'is-above' : '';
-      const tag = !rec ? '' : i === rec.index ? 'chosen' : i > rec.index ? 'not needed' : '';
-      return `<li class="${st}"><span>${i + 1}</span><span>${r.name}</span><span class="lab-ladder-tag">${tag}</span></li>`;
+      const st = !rec ? '' : i === rec.index ? 'is-chosen Box-row--blue' : i > rec.index ? 'is-above Box-row--gray' : '';
+      const tag = !rec ? '' : i === rec.index ? '<span class="Label Label--accent">Chosen</span>' : i > rec.index ? '<span class="Label">Not needed</span>' : '';
+      return `<li class="Box-row ${st}"><span class="fgColor-muted text-mono">${i + 1}</span><span>${r.name}</span><span class="lab-ladder-tag">${tag}</span></li>`;
     }).reverse().join('');
-    $('[data-out="status"]').innerHTML = rec ? `<b>${rec.name}</b>, rung ${rec.rung} of ${RUNGS.length}. ${RUNGS.length - rec.rung} rungs above it are not needed.` : `Question ${asked.length}: ${QUESTIONS.find(q => q.key === next).text}`;
+    $('[data-out="status"]').innerHTML = rec ? `<strong>${rec.name}</strong>, rung ${rec.rung} of ${RUNGS.length}. ${RUNGS.length - rec.rung === 1 ? '1 rung above it is' : `${RUNGS.length - rec.rung} rungs above it are`} not needed.` : `Question ${asked.length}: ${QUESTIONS.find(q => q.key === next).text}`;
     $('[data-act="clear"]').disabled = !Object.keys(a).length;
     if (rec && !done && ctx && ctx.onEvent) { done = true; ctx.onEvent('done', { rung: rec.key }); }
   }

@@ -100,9 +100,9 @@ try {
     page.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error' && (!/status of 404/.test(m.text()) || /\/labs\//.test(m.location().url))) errs.push('CONSOLE ' + m.text() + ' ' + m.location().url); });
     await page.goto(`${base}?lab=${LAB}&props=${encodeURIComponent(JSON.stringify(c.props))}&predict=&theme=${theme}&width=${Math.min(w, 880)}`, { waitUntil: 'load' });
-    await page.waitForSelector('.lab-body .lk-value');
+    await page.waitForSelector('.lab-body [data-value]');
     const tag = `${w}px ${theme} ${JSON.stringify(c.props)}`;
-    const value = () => page.locator('.lab-body .lk-value').first().textContent();
+    const value = () => page.locator('.lab-body [data-value]').first().textContent();
     const overflow = () => page.evaluate(() => {
       const body = document.querySelector('.lab-body'); let worst = document.documentElement.scrollWidth - window.innerWidth;
       const edge = body.getBoundingClientRect().right;
@@ -116,18 +116,18 @@ try {
     for (let i = 0; i < 3; i += 1) await page.keyboard.press(c.key);
     const after = await value();
     assert.notEqual(after, before, `${tag}: main control changes the main readout`);
-    await page.locator('.lab-body .lk-stepper button[data-step="up"]').click();
+    await page.locator('.lab-body [data-stepper] button[data-step="up"]').click();
     assert.notEqual(await value(), after, `${tag}: k changes P(caught)`);
     const b4 = await value();
-    await page.locator('.lab-body input[role="switch"]').focus();
+    await page.locator('.lab-body button.ToggleSwitch-track').focus();
     await page.keyboard.press('Space');
     assert.notEqual(await value(), b4, `${tag}: the outsider switch changes P(caught)`);
     assert.ok((await overflow()) <= 0, `${tag}: horizontal overflow after the switch`);
-    await page.locator('.lab-body .lk-seg input:not(:checked)').focus();
+    await page.locator('.lab-body .SegmentedControl [aria-current="false"]').focus();
     await page.keyboard.press('Space');                                    // the voting view
-    await page.waitForFunction(() => document.querySelector('.lab-body .lk-seg input:checked').value === 'voting');
+    await page.waitForFunction(() => document.querySelector('.lab-body .SegmentedControl [aria-current="true"]').dataset.seg === 'voting');
     assert.equal(await value(), '0.7429', `${tag}: voting opens on 0.7429`);
-    await page.locator('.lab-body .lk-stepper button[data-step="up"]').click();
+    await page.locator('.lab-body [data-stepper] button[data-step="up"]').click();
     assert.notEqual(await value(), '0.7429', `${tag}: n changes majority accuracy`);
     assert.ok((await overflow()) <= 0, `${tag}: horizontal overflow on the voting view`);
     assert.deepEqual(errs, [], `${tag}: console errors`);

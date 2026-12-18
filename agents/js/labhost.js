@@ -32,7 +32,7 @@ export function hostLab(el, opts = {}) {
 
   const frame = (state, inner, title = TITLES[name] || name) => {
     el.dataset.state = state;
-    el.innerHTML = `<header class="lab-head"><h2><span>${esc(opts.label || 'Lab')}</span>${esc(title)}</h2><button class="lab-reset" type="button" hidden>Reset</button></header>${inner}`;
+    el.innerHTML = `<header class="lab-head"><h2><span>${esc(opts.label || 'Lab')}</span>${esc(title)}</h2><button class="btn btn-sm lab-reset" type="button" hidden>Reset</button></header>${inner}`;
     el.setAttribute('role', 'group'); el.setAttribute('aria-label', `${opts.label || 'Lab'}: ${title}`);
   };
   const missing = why => frame('missing', `<p class="lab-missing">${esc(why)}</p>`);
@@ -59,7 +59,7 @@ export function hostLab(el, opts = {}) {
       if (typeof mod.default !== 'function') throw new Error('no default export');
     } catch (e) { console.warn(`lab ${name} could not be loaded`, e); return missing('This lab is not available yet. The section reads without it.'); }
     if (!predict || opts.gateDone) return open();
-    frame('gate', `<div class="lab-gate"><p class="lab-gate-k">Before you start</p><p class="lab-gate-q">${esc(predict)}</p><button class="btn btn--primary" type="button">Open the lab</button></div>`, mod.title);
+    frame('gate', `<div class="lab-gate"><p class="lab-gate-k">Before you start</p><p class="lab-gate-q">${esc(predict)}</p><button class="btn btn-primary" type="button">Open the lab</button></div>`, mod.title);
     el.querySelector('.lab-gate .btn').addEventListener('click', () => { opts.onGate?.(); open(); el.querySelector('.lab-body').setAttribute('tabindex', '-1'); el.querySelector('.lab-body').focus({ preventScroll: true }); });
   };
 

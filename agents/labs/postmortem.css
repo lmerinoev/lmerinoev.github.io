@@ -1,26 +1,34 @@
-/* Lab: postmortem. What labkit.css lacks: a tappable trace row with a second line of fields, answer options, a tag. */
-.lab-postmortem .lab-postmortem-trace { list-style: none; margin: 0 0 var(--s-2); padding: 0; }
-.lab-postmortem .lab-postmortem-row {
-  display: grid; grid-template-columns: 2ch 6.5ch minmax(0, 1fr) auto; column-gap: var(--s-2); row-gap: 0; align-items: baseline;
-  width: 100%; min-height: var(--tap); padding: var(--s-1) var(--s-2); text-align: left; cursor: pointer;
-  font-family: var(--font-code); font-size: var(--fs-2); line-height: 1.45; color: var(--ink);
-  background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+/* Lab: postmortem. Primer components carry the look. This file only lays them out. */
+.lab-postmortem .octicon { flex: none; vertical-align: text-bottom; overflow: visible; }
+.lab-postmortem .flash { display: flex; align-items: flex-start; }
+.lab-postmortem .flash .octicon { margin: 2px var(--base-size-8) 0 0; }
+.lab-pm-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-size-16); }
+.lab-pm-stack--tight { gap: var(--base-size-12); }
+.lab-pm-gap { gap: var(--base-size-8); }
+.lab-pm-wrap { overflow-wrap: anywhere; }
+.lab-pm-list { margin: 0; padding: 0; list-style: none; }
+.lab-pm-progress { width: 6rem; flex: none; }
+.lab-pm-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--base-size-8); }
+.lab-postmortem .lab-pm-opt { display: flex; align-items: center; justify-content: space-between; gap: var(--base-size-8); height: auto; min-height: var(--control-medium-size, 32px); padding-block: var(--base-size-8); text-align: left; white-space: normal; }
+.lab-pm-opt-t { min-width: 0; }
+.lab-postmortem .lab-pm-opt--picked { background-color: var(--bgColor-accent-muted); border-color: var(--borderColor-accent-emphasis); }
+.lab-postmortem .lab-pm-opt--right { background-color: var(--bgColor-success-muted); border-color: var(--borderColor-success-emphasis); }
+.lab-postmortem .lab-pm-opt:disabled { color: var(--fgColor-default); }
+/* a trace row is a full-width button inside a Box-row */
+.lab-pm-row {
+  display: grid; grid-template-columns: 2ch 8ch minmax(0, 1fr) auto; column-gap: var(--base-size-8); align-items: baseline;
+  width: 100%; min-height: var(--base-size-44); padding: var(--base-size-8) var(--base-size-16); margin: 0;
+  font-family: var(--fontStack-monospace); font-size: var(--text-body-size-small); line-height: 1.5; text-align: left;
+  color: var(--fgColor-default); background: none; border: 0; border-radius: 0; cursor: pointer;
 }
-.lab-postmortem .lab-postmortem-row[aria-disabled="true"] { cursor: default; }
-.lab-postmortem .lab-postmortem-n { color: var(--ink-3); text-align: right; }
-.lab-postmortem .lab-postmortem-k { color: var(--ink-2); }
-.lab-postmortem .lab-postmortem-t { min-width: 0; overflow-wrap: anywhere; }
-.lab-postmortem .lab-postmortem-c { text-align: right; white-space: nowrap; }
-.lab-postmortem .lab-postmortem-m { grid-column: 3 / -1; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-1); color: var(--ink-3); }
-.lab-postmortem .lab-postmortem-row.is-error .lab-postmortem-t { color: var(--fail); font-weight: var(--w-bold); }
-.lab-postmortem .lab-postmortem-row.is-picked { background: var(--hl-line); }
-.lab-postmortem .lab-postmortem-row.is-bad { background: var(--fail-wash); box-shadow: inset 3px 0 0 var(--fail); }
-.lab-postmortem .lab-postmortem-row.is-fire { background: var(--hl-line); box-shadow: inset 3px 0 0 var(--ink); }
-.lab-postmortem .lab-postmortem-tag { display: inline-block; padding: 0 var(--s-1); border: 1px solid var(--line-strong); font-family: var(--font-ui); font-size: var(--fs-1); font-weight: var(--w-bold); color: var(--ink); white-space: nowrap; }
-.lab-postmortem .lab-postmortem-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--s-2); }
-.lab-postmortem .lab-postmortem-opt { justify-content: space-between; gap: var(--s-2); height: auto; min-height: var(--tap); padding-block: var(--s-2); text-align: left; white-space: normal; }
-.lab-postmortem .lab-postmortem-opt.is-picked { background: var(--hl-line); }
-.lab-postmortem .lab-postmortem-opt.is-right { background: var(--pass-wash); border-color: var(--pass); }
-.lab-postmortem .lab-postmortem-opt[disabled] { color: var(--ink); }
-.lab-postmortem [data-el="q"] p { margin: 0; }
-.lab-postmortem .lk-seg { flex-wrap: wrap; }
+.lab-pm-row[aria-disabled="true"] { cursor: default; }
+.lab-pm-row:hover:not([aria-disabled="true"]) { background-color: var(--bgColor-muted); }
+.lab-pm-row:focus-visible { outline: 2px solid var(--focus-outlineColor); outline-offset: -2px; }
+.lab-pm-n { text-align: right; }
+.lab-pm-t { min-width: 0; overflow-wrap: anywhere; }
+.lab-pm-c { text-align: right; white-space: nowrap; }
+.lab-pm-m { grid-column: 3 / -1; min-width: 0; overflow-wrap: anywhere; }
+.lab-pm-m .Label { font-family: var(--fontStack-sansSerif); margin-top: var(--base-size-4); }
+.lab-pm-row--bad { background-color: var(--bgColor-danger-muted); }
+.lab-pm-row--fire { background-color: var(--bgColor-attention-muted); }
+.Box-row--blue > .lab-pm-row, .Box-row--blue > .lab-pm-row:hover { background: none; }

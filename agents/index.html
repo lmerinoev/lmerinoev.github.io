@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-color-mode="auto" data-light-theme="light" data-dark-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Agent Stack</title>
 <meta name="description" content="An interactive course on engineering AI agents and the teams they form: what has to exist around a model before agents, alone or in teams, finish the job.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#191919" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Agent Stack">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Agent Stack">
@@ -24,49 +24,54 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="vendor/primer/primitives.css">
+<link rel="stylesheet" href="vendor/primer/theme-light.css">
+<link rel="stylesheet" href="vendor/primer/theme-dark.css">
+<link rel="stylesheet" href="vendor/primer/primer-css.css">
+<link rel="stylesheet" href="vendor/primer/components.css">
+<link rel="stylesheet" href="vendor/primer/utilities.css">
+<link rel="stylesheet" href="vendor/github-markdown-css/github-markdown.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="labkit.css">
-<script>try{var t=JSON.parse(localStorage.getItem("agentstack:v1")||"{}").theme;if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}document.documentElement.dataset.boot=/^#?\/?$/.test(location.hash)?"home":"page"</script>
-<style>[data-boot="page"] .boot-home,[data-boot="home"] .boot-page{display:none}</style>
+<script>try{var t=JSON.parse(localStorage.getItem("agentstack:v1")||"{}").theme;if(t==="light"||t==="dark")document.documentElement.setAttribute("data-color-mode",t)}catch(e){}</script>
 </head>
 <body>
-<a class="skip" href="#view">Skip to the content</a>
-<svg class="defs" aria-hidden="true" focusable="false"><defs>
+<a class="skip-link btn" href="#view">Skip to content</a>
+<svg class="svg-defs" aria-hidden="true" focusable="false"><defs>
   <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arr-head" d="M0 0L10 5L0 10z"/></marker>
   <marker id="arr-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arr-head arr-head--accent" d="M0 0L10 5L0 10z"/></marker>
   <pattern id="lk-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hatch-line" d="M0 0V5"/></pattern>
 </defs></svg>
 
-<header class="topbar">
-  <a class="mark" href="#/" aria-label="The Agent Stack, course map">
-    <span>The Agent Stack</span>
-  </a>
-  <div class="topbar-end">
-    <span class="net" id="net" role="status" hidden>Offline</span>
-    <nav class="topnav" id="topnav" aria-label="Course">
-      <a href="#/">Map</a><a href="#/review">Review</a><a href="#/glossary">Glossary</a><a href="#/sources">Sources</a><a href="#/notes">Notes</a><a href="#/settings">Settings</a>
-    </nav>
-    <form class="topsearch" role="search" onsubmit="location.hash='#/search?q='+encodeURIComponent(this.elements.q.value.trim());this.reset();return false"><label class="vh" for="topq">Search the course</label><svg class="icon icon--s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><input id="topq" name="q" type="search" placeholder="Search" autocomplete="off" enterkeyhint="search"><span class="kbd" aria-hidden="true">/</span></form>
-    <button class="iconbtn" id="theme" type="button" aria-label="Switch between light and dark">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
-    </button>
-  </div>
+<header class="app-header" id="top">
+  <button class="btn-octicon app-menu" id="menu" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="drawer"><svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M1 2.75A.75.75 0 0 1 1.75 2h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 2.75Zm0 5A.75.75 0 0 1 1.75 7h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 7.75ZM1.75 12h12.5a.75.75 0 0 1 0 1.5H1.75a.75.75 0 0 1 0-1.5Z"/></svg></button>
+  <a class="app-brand" href="#/"><svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"/></svg><span>The Agent Stack</span></a>
+  <form class="app-search" role="search" id="topsearch" action="#/search">
+    <label class="sr-only" for="topq">Search the course</label>
+    <input class="form-control" id="topq" name="q" type="search" placeholder="Search the course" autocomplete="off" enterkeyhint="search">
+  </form>
+  <a class="btn-octicon app-search-link" href="#/search" aria-label="Search"><svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"/></svg></a>
+  <button class="btn-octicon" id="theme" type="button" aria-label="Theme: system. Switch to dark"></button>
 </header>
+<div id="banners"></div>
 
-<main id="view" tabindex="-1">
-  <div class="home boot-home" aria-busy="true"><div class="home-side"><section class="cover">
-    <h1 class="cover-title">The Agent Stack</h1>
-    <p class="cover-premise">What has to exist around a model before agents, alone or in teams, finish the job.</p>
-    <div class="skel" aria-hidden="true"><i class="skel-box"></i><i class="skel-box"></i></div>
-  </section></div>
-  <section class="map"><div class="map-head"><h2>Modules</h2><p>Loading the course.</p></div><div class="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section></div>
-  <div class="page boot-page" aria-busy="true"><p class="meta">Loading the course.</p><div class="skel" aria-hidden="true"><i class="skel-box"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-  <noscript><p class="page">This course needs JavaScript for navigation, progress and the labs.</p></noscript>
-</main>
+<div class="app-body">
+  <nav class="app-sidebar" id="sidebar" aria-label="Course"></nav>
+  <main id="view" class="app-main" tabindex="-1">
+    <div class="app-loading" role="status">
+      <svg class="anim-rotate" viewBox="0 0 16 16" width="32" height="32" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-opacity="0.25" stroke-width="2"/><path d="M15 8a7 7 0 0 0-7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <p>Loading the course</p>
+    </div>
+    <noscript><div class="flash flash-warn m-4">This course needs JavaScript for navigation, progress and the labs.</div></noscript>
+  </main>
+</div>
 
-<nav class="dock" id="dock" aria-label="Course"><div class="dock-row"><a class="dock-item" href="#/" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.25"/><circle cx="6" cy="19" r="2.25"/><circle cx="18" cy="12" r="2.25"/><path d="M6 7.25v9.5M8.25 5H14a4 4 0 0 1 4 4v.75"/></svg>Map</a></div></nav>
-<dialog class="sheet" id="sheet" aria-label="More"></dialog>
-<p class="vh" id="live" aria-live="polite" aria-atomic="true"></p>
+<dialog class="Overlay Overlay--placement-left app-drawer" id="drawer" aria-label="Navigation">
+  <div class="Overlay-header Overlay-header--divided"><div class="Overlay-headerContentWrap"><div class="Overlay-titleWrap"><h2 class="Overlay-title">The Agent Stack</h2></div>
+    <div class="Overlay-actionWrap"><button class="close-button Overlay-closeButton" type="button" data-close aria-label="Close navigation"><svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/></svg></button></div></div></div>
+  <div class="Overlay-body Overlay-body--paddingNone" id="drawer-body"></div>
+</dialog>
+<p class="sr-only" id="live" aria-live="polite" aria-atomic="true"></p>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -305,39 +305,80 @@ function rulesHTML() {
     <thead><tr><th scope="col">Unit</th><th scope="col" class="r">Min</th><th scope="col" class="r">Tokens</th><th scope="col">Writes</th></tr></thead><tbody>${rowsU}</tbody></table></div>`;
 }
 
+/* Octicons 19 (MIT), 16px path data copied from @primer/octicons/build/svg. */
+const PATH = {
+  ok: 'M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z',
+  fail: 'M2.343 13.657A8 8 0 1 1 13.658 2.343 8 8 0 0 1 2.343 13.657ZM6.03 4.97a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042L6.94 8 4.97 9.97a.749.749 0 0 0 .326 1.275.749.749 0 0 0 .734-.215L8 9.06l1.97 1.97a.749.749 0 0 0 1.275-.326.749.749 0 0 0-.215-.734L9.06 8l1.97-1.97a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215L8 6.94Z',
+  warn: 'M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575ZM8 5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8 5Zm1 6a1 1 0 1 0-2 0 1 1 0 0 0 2 0Z',
+  info: 'M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z',
+  chevron: 'M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z',
+  beaker: 'M5 5.782V2.5h-.25a.75.75 0 0 1 0-1.5h6.5a.75.75 0 0 1 0 1.5H11v3.282l3.666 5.76C15.619 13.04 14.543 15 12.767 15H3.233c-1.776 0-2.852-1.96-1.899-3.458Zm-2.4 6.565a.75.75 0 0 0 .633 1.153h9.534a.75.75 0 0 0 .633-1.153L12.225 10.5h-8.45ZM9.5 2.5h-3V6c0 .143-.04.283-.117.403L4.73 9h6.54L9.617 6.403A.746.746 0 0 1 9.5 6Z',
+};
+const oct = (n, cls = '') => `<svg class="octicon${cls ? ' ' + cls : ''}" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="${PATH[n]}"/></svg>`;
+const SWITCH_LINE = 'M6 1a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-1.5 0v-8.5A.75.75 0 0 1 6 1Z';
+const SWITCH_CIRCLE = 'M6 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM.5 6a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0Z';
+/* Primer ToggleSwitch (view-components). labelId names the visible label. */
+const toggleSwitch = (labelId, key) => `<div class="ToggleSwitch ToggleSwitch--statusAtEnd">
+  <span class="ToggleSwitch-status" aria-hidden="true"><span class="ToggleSwitch-statusOn">On</span><span class="ToggleSwitch-statusOff">Off</span></span>
+  <button class="ToggleSwitch-track" type="button" aria-pressed="false" aria-labelledby="${labelId}" data-toggle="${key}">
+    <div class="ToggleSwitch-icons" aria-hidden="true"><div class="ToggleSwitch-lineIcon"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path fill-rule="evenodd" d="${SWITCH_LINE}"/></svg></div>
+      <div class="ToggleSwitch-circleIcon"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path fill-rule="evenodd" d="${SWITCH_CIRCLE}"/></svg></div></div>
+    <div class="ToggleSwitch-knob"></div></button></div>`;
+
 export default function mount(root, props = {}, ctx = {}) {
   const uid = 't' + Math.random().toString(36).slice(2, 8);
   let s = normalize({ ...(PRESETS[props.preset] || PRESETS['single-vs-chaos']), ...props });
   let seed = Number.isInteger(props.seed) && props.seed > 0 ? props.seed : 1, bat = null;
-  const seg = (key, label, opts) => `<div class="lk-field"><span class="lk-label" id="${uid}-${key}">${label}</span><div class="lk-seg" role="radiogroup" aria-labelledby="${uid}-${key}">${opts.map(([v, t]) => `<label><input type="radio" name="${uid}-${key}" data-key="${key}" value="${v}"><span>${t}</span></label>`).join('')}</div></div>`;
-  const tog = (key, label) => `<label class="lk-toggle"><input type="checkbox" role="switch" data-key="${key}"><span class="lk-toggle-track" aria-hidden="true"></span><span>${label} <span class="lk-toggle-state"></span></span></label>`;
-  const stepper = (key, label, less, more) => `<div class="lk-field"><span class="lk-label" id="${uid}-${key}">${label}</span><div class="lk-stepper" role="group" aria-labelledby="${uid}-${key}"><button type="button" data-step="down" data-for="${key}" aria-label="${less}">-</button><output aria-live="polite" data-out="${key}"></output><button type="button" data-step="up" data-for="${key}" aria-label="${more}">+</button></div></div>`;
+  const seg = (key, label, opts) => `<div class="form-group my-0"><div class="form-group-header"><span class="text-semibold" id="${uid}-${key}">${label}</span></div>
+    <div class="form-group-body"><ul class="SegmentedControl SegmentedControl--fullWidth" role="list" aria-labelledby="${uid}-${key}">${opts.map(([v, t]) =>
+      `<li class="SegmentedControl-item" role="listitem"><button class="Button Button--invisible Button--medium" type="button" aria-current="false" data-seg="${key}" value="${v}"><span class="Button-content"><span class="Button-label">${t}</span></span></button></li>`).join('')}</ul></div></div>`;
+  const tog = (key, label) => `<li class="Box-row d-flex flex-items-center flex-justify-between lab-team-gap"><span id="${uid}-${key}">${label}</span>${toggleSwitch(`${uid}-${key}`, key)}</li>`;
+  root.classList.add('lab-team');
   root.innerHTML = `
-    <p class="lk-task"><b>Task:</b> shortlink issue #7: add rate limiting to the API, update the docs, ship with tests. <b>Our model:</b> scripted agents under fixed rules, one seed per run. It is not a measurement.</p>
-    <div class="lk-cols">
-      <div class="lk-panel lk-span-all"><p class="lk-panel-head"><b>Team</b><span class="lk-hint">every switch reruns the same seed</span></p>
-        <div class="lk-fields">
+    <p class="color-fg-muted mb-3"><span class="text-semibold color-fg-default">Task:</span> shortlink issue #7: add rate limiting to the API, update the docs, ship with tests. <span class="text-semibold color-fg-default">Our model:</span> scripted agents under fixed rules, one seed per run. It is not a measurement.</p>
+    <div class="lab-team-grid">
+      <div class="Box lab-team-all">
+        <div class="Box-header d-flex flex-items-center flex-justify-between flex-wrap lab-team-gap"><h3 class="Box-title">Team</h3><span class="f6 color-fg-muted">every change reruns the same seed</span></div>
+        <div class="Box-body lab-team-fields">
           ${seg('preset', 'Preset', [['single-vs-chaos', 'Chaos'], ['structured', 'Structured']])}
-          ${stepper('n', 'Agents N', 'Fewer agents', 'More agents')}
-          ${seg('brief', 'Brief', [['shared', 'One shared prompt'], ['brief', 'Per-agent brief']])}
+          <div class="form-group my-0"><div class="form-group-header d-flex flex-justify-between flex-items-baseline"><label for="${uid}-n">Agents N</label><output for="${uid}-n" class="text-mono text-semibold" data-out="n"></output></div>
+            <div class="form-group-body"><input type="range" id="${uid}-n" min="1" max="8" step="1" data-num="n">
+            <div class="d-flex flex-justify-between f6 color-fg-muted text-mono" aria-hidden="true"><span>1</span><span>8</span></div></div></div>
+          ${seg('brief', 'Brief', [['shared', 'Shared prompt'], ['brief', 'Per agent']])}
           ${seg('claims', 'Claim policy', [['none', 'None'], ['atomic', 'Atomic claims']])}
-          <div class="lk-field">${tog('ownership', 'File ownership')}${tog('isolation', 'Isolated workspaces')}${tog('verifier', 'Fresh verifier')}</div>
-          ${seg('budget', 'Token budget', [['unlimited', 'Unlimited'], ['matched', 'Matched to single']])}
-          ${stepper('seed', 'Seed', 'Previous seed', 'Next seed')}
+          ${seg('budget', 'Token budget', [['unlimited', 'Unlimited'], ['matched', 'Matched']])}
+          <div class="form-group my-0"><div class="form-group-header"><label for="${uid}-seed">Seed</label></div>
+            <div class="form-group-body"><input class="form-control lab-team-num" id="${uid}-seed" type="number" inputmode="numeric" min="1" step="1" data-num="seed"></div></div>
         </div>
-        <p class="lk-hint">A per-agent brief states objective, output, tools and boundaries.</p></div>
-      <div class="lk-readouts lk-span-all" data-el="readouts"></div>
-      <div class="lk-panel lk-span-all"><p class="lk-panel-head"><b>Who did what, when</b><span class="lk-hint">model minutes, empty track is idle time</span></p><div data-el="lanes"></div>
-        <ul class="lk-key" aria-hidden="true"><li><i class="lk-sw--a"></i>work</li><li><i class="lk-sw--d"></i>overwritten</li><li><i class="lk-sw--b"></i>duplicate</li><li><i class="lk-sw--fail"></i>redo, merge, rerun</li><li><i class="lk-sw--c"></i>brief, verifier</li></ul></div>
-      <div class="lk-panel"><p class="lk-panel-head"><b>Incidents</b><span class="lk-hint">minute, what happened</span></p><div data-el="incidents"></div></div>
-      <div class="lk-panel"><div class="lk-scroll" tabindex="0" role="region" aria-label="This team against the single agent on the same seed" data-el="compare"></div><p class="lk-note lab-team-formula" data-el="formula"></p></div>
-      <div class="lk-panel lk-span-all"><p class="lk-panel-head"><b>200 seeds</b><span class="lk-hint">a rate, not one anecdote</span></p><div data-el="batch"></div></div>
-      <details class="lk-panel lk-span-all lab-team-how"><summary>How this model works</summary>${rulesHTML()}</details>
-      <details class="lk-panel lk-span-all lab-team-how"><summary>Every block of this run</summary><div class="lk-scroll" tabindex="0" role="region" aria-label="Every block of this run" data-el="blocks"></div></details>
+        <ul class="lab-team-list">${tog('ownership', 'File ownership')}${tog('isolation', 'Isolated workspaces')}${tog('verifier', 'Fresh verifier')}</ul>
+        <div class="Box-footer f6 color-fg-muted">A per-agent brief states objective, output, tools and boundaries. A matched budget stops the team at the single agent's token total.</div>
+      </div>
+      <div class="Box Box--condensed lab-team-all" data-el="readouts"></div>
+      <div class="Box lab-team-all">
+        <div class="Box-header d-flex flex-items-center flex-justify-between flex-wrap lab-team-gap"><h3 class="Box-title">Who did what, when</h3><span class="f6 color-fg-muted">model minutes, empty track is idle time</span></div>
+        <div class="Box-body">
+          <ul class="lk-key mt-0 mb-3" aria-hidden="true"><li><i class="lk-sw--a"></i>work</li><li><i class="lk-sw--d"></i>overwritten</li><li><i class="lk-sw--b"></i>duplicate</li><li><i class="lk-sw--fail"></i>redo, merge, rerun</li><li><i class="lk-sw--c"></i>brief, verifier</li></ul>
+          <div data-el="lanes"></div></div>
+      </div>
+      <div class="Box">
+        <div class="Box-header d-flex flex-items-center flex-justify-between flex-wrap lab-team-gap"><h3 class="Box-title">Incidents</h3><span class="f6 color-fg-muted">minute, what happened</span></div>
+        <div data-el="incidents"></div>
+      </div>
+      <div class="Box">
+        <div class="Box-header"><h3 class="Box-title" data-el="cmpTitle">Side by side</h3></div>
+        <div class="lk-scroll lab-team-table" tabindex="0" role="region" aria-label="This team against the single agent on the same seed" data-el="compare"></div>
+        <div class="Box-footer f6 color-fg-muted lab-team-wrap" data-el="formula"></div>
+      </div>
+      <div class="Box lab-team-all">
+        <div class="Box-header d-flex flex-items-center flex-justify-between flex-wrap lab-team-gap"><h3 class="Box-title">200 seeds</h3><span class="f6 color-fg-muted">a rate, not one anecdote</span></div>
+        <div data-el="batch"></div>
+      </div>
+      <details class="Box lab-team-all lab-team-details"><summary class="Box-header d-flex flex-items-center lab-team-gap">${oct('chevron')}<span class="Box-title">How this model works</span></summary><div class="Box-body">${rulesHTML()}</div></details>
+      <details class="Box lab-team-all lab-team-details"><summary class="Box-header d-flex flex-items-center lab-team-gap">${oct('chevron')}<span class="Box-title">Every block of this run</span></summary><div class="lk-scroll lab-team-table" tabindex="0" role="region" aria-label="Every block of this run" data-el="blocks"></div></details>
     </div>
     <div class="lk-controls lk-controls--sticky">
       <p class="lk-status" role="status" aria-live="polite" data-el="status"></p>
-      <button class="btn btn--primary" type="button" data-act="batch">Run 200 seeds</button>
+      <button class="btn btn-primary" type="button" data-act="batch">Run 200 seeds</button>
       <button class="btn" type="button" data-act="next">Next seed</button>
     </div>`;
   const el = Object.fromEntries([...root.querySelectorAll('[data-el]')].map(n => [n.dataset.el, n]));
@@ -346,57 +387,61 @@ export default function mount(root, props = {}, ctx = {}) {
     const run = simulate(s, seed), base = baseline(seed), m = run.metrics, b = base.metrics;
     const matched = s.budget === 'matched' ? m : simulate({ ...s, budget: 'matched' }, seed).metrics;
     const R = RESULT[m.result], ratio = m.tokens / b.tokens, preset = Object.keys(PRESETS).find(k => JSON.stringify(normalize(PRESETS[k])) === JSON.stringify(s));
-    root.querySelectorAll('input[data-key]').forEach(i => {
-      if (i.type === 'checkbox') { i.checked = s[i.dataset.key]; i.parentElement.querySelector('.lk-toggle-state').textContent = i.checked ? 'on' : 'off'; }
-      else i.checked = i.dataset.key === 'preset' ? i.value === preset : i.value === s[i.dataset.key];
+    root.querySelectorAll('[data-seg]').forEach(btn => {
+      const on = btn.dataset.seg === 'preset' ? btn.value === preset : btn.value === s[btn.dataset.seg];
+      btn.setAttribute('aria-current', String(on)); btn.parentElement.classList.toggle('SegmentedControl-item--selected', on);
     });
-    root.querySelector('[data-out="n"]').textContent = s.n; root.querySelector('[data-out="seed"]').textContent = seed;
-    root.querySelector('[data-for="n"][data-step="down"]').disabled = s.n <= 1; root.querySelector('[data-for="n"][data-step="up"]').disabled = s.n >= 8;
-    root.querySelector('[data-for="seed"][data-step="down"]').disabled = seed <= 1;
-    el.readouts.innerHTML = `
-      <div class="lk-readout ${R[2]}"><span class="lk-label">Result</span><strong class="lk-value lk-value--s">${R[0]}</strong><span class="lk-unit">${R[1]}${m.defects.length ? ': ' + m.defects.map(d => BY[d].tag).join(', ') : ''}</span></div>
-      <div class="lk-readout"><span class="lk-label">Wall-clock</span><strong class="lk-value lk-value--s">${min(m.wall)}</strong><span class="lk-unit">min, single agent ${min(b.wall)}</span></div>
-      <div class="lk-readout"><span class="lk-label">Tokens</span><strong class="lk-value lk-value--s">${int(m.tokens)}</strong><span class="lk-unit">single agent ${int(b.tokens)}</span></div>
-      <div class="lk-readout is-mark"><span class="lk-label">Tokens vs single</span><strong class="lk-value lk-value--s">${ratio.toFixed(2)}x</strong><span class="lk-unit">${int(m.tokens)} / ${int(b.tokens)}</span></div>`;
+    root.querySelectorAll('[data-toggle]').forEach(btn => { const on = !!s[btn.dataset.toggle]; btn.setAttribute('aria-pressed', String(on)); btn.closest('.ToggleSwitch').classList.toggle('ToggleSwitch--checked', on); });
+    const nIn = root.querySelector('[data-num="n"]'), seedIn = root.querySelector('[data-num="seed"]');
+    nIn.value = s.n; nIn.setAttribute('aria-valuetext', `${s.n} agent${s.n > 1 ? 's' : ''}`); root.querySelector('[data-out="n"]').textContent = s.n;
+    if (document.activeElement !== seedIn) seedIn.value = seed;
+    const label = { 'is-pass': 'success', 'is-fail': 'danger' }[R[2]];
+    const row = (name, value, note) => `<li class="Box-row d-flex flex-justify-between flex-items-baseline lab-team-gap"><span>${name} <span class="f6 color-fg-muted">${note}</span></span><span class="text-mono text-semibold no-wrap">${value}</span></li>`;
+    el.readouts.innerHTML = `<div class="Box-header d-flex flex-items-center flex-justify-between lab-team-gap"><h3 class="Box-title">Seed ${seed}</h3><span class="Label Label--${label}">${R[0]}</span></div><ul class="lab-team-list">
+      ${row('Result', R[0].toLowerCase(), R[1] + (m.defects.length ? ': ' + m.defects.map(d => BY[d].tag).join(', ') : ''))}
+      ${row('Wall-clock', min(m.wall) + ' min', `single agent ${min(b.wall)}`)}
+      ${row('Tokens', int(m.tokens), `single agent ${int(b.tokens)}`)}
+      ${row('Tokens vs single', ratio.toFixed(2) + 'x', `${int(m.tokens)} / ${int(b.tokens)}`)}</ul>`;
     const cols = Math.max(1, Math.ceil(Math.max(m.wall, b.wall)));
     el.lanes.innerHTML = `<div class="lk-lanes" style="--cols:${cols}" role="img" aria-label="${s.n} agent${s.n > 1 ? 's' : ''} over ${min(m.wall)} minutes: ${m.collisions} collisions, ${m.duplicates} duplicated units, ${pct(m.reworkShare)} of tokens on rework. Single agent below: ${min(b.wall)} minutes.">
       ${lanesHTML(run, cols, false)}<div class="lk-lane lab-team-solo">${lanesHTML(base, cols, true).replace(/^<div class="lk-lane">|<\/div>$/g, '')}</div>
       <div class="lk-lane-axis" aria-hidden="true"><span></span><span><span>0</span><span>${cols % 2 ? min(cols / 2) : cols / 2}</span><span>${cols} min</span></span></div></div>`;
-    el.incidents.innerHTML = run.incidents.length ? `<ol class="lk-trace" aria-label="Incidents">${run.incidents.map(i => `<li class="${i.kind === 'verify' ? 'is-ok' : i.kind === 'dup' || i.kind === 'dirty' ? 'is-warn' : 'is-fail'}"><span class="lk-trace-n">${Math.round(i.t)}</span><span class="lk-trace-t">${i.text}</span><span class="lk-trace-v"></span></li>`).join('')}</ol>` : '<p class="lk-trace-empty">No collisions, duplicates or defects in this run.</p>';
-    const row = (name, x, y, cls = '') => `<tr><th scope="row" class="wrap">${name}</th><td class="r ${cls}">${x}</td><td class="r">${y}</td></tr>`;
-    const word = k => RESULT[k][3], short = k => RESULT[k][0].toLowerCase();
-    el.compare.innerHTML = `<table class="lk-table"><caption>Seed ${seed}, side by side</caption><thead><tr><th scope="col">Measure</th><th scope="col" class="r">This team</th><th scope="col" class="r">Single agent</th></tr></thead><tbody>
-      ${row('Result', short(m.result), short(b.result), m.result === 'correct' ? 'is-ok' : 'is-fail')}${row('Wall-clock, min', min(m.wall), min(b.wall))}${row('Total tokens', int(m.tokens), int(b.tokens))}
-      ${row('Tokens vs single', ratio.toFixed(2) + 'x', '1.00x')}${row('Rework share', pct(m.reworkShare), pct(b.reworkShare))}${row('Units duplicated', m.duplicates, b.duplicates)}${row('Collisions', m.collisions, b.collisions)}
-      ${row('Result at matched tokens', short(matched.result), short(b.result), matched.result === 'correct' ? 'is-ok' : 'is-fail')}</tbody></table>`;
+    const ic = k => k === 'verify' ? oct('ok', 'fgColor-success') : k === 'dup' || k === 'dirty' ? oct('warn', 'fgColor-attention') : oct('fail', 'fgColor-danger');
+    el.incidents.innerHTML = run.incidents.length ? `<ol class="lab-team-list" aria-label="Incidents">${run.incidents.map(i => `<li class="Box-row d-flex lab-team-gap lab-team-inc">${ic(i.kind)}<span class="text-mono f6 color-fg-muted lab-team-min">${Math.round(i.t)}</span><span class="flex-auto min-width-0">${i.text}</span></li>`).join('')}</ol>`
+      : `<p class="Box-body color-fg-muted mb-0">No collisions, duplicates or defects in this run.</p>`;
+    const lab = k => `<span class="Label Label--${k === 'correct' ? 'success' : 'danger'}">${RESULT[k][0].toLowerCase()}</span>`;
+    const trow = (name, x, y) => `<tr><th scope="row" class="wrap">${name}</th><td class="r">${x}</td><td class="r">${y}</td></tr>`;
+    el.cmpTitle.textContent = `Seed ${seed}, side by side`;
+    el.compare.innerHTML = `<table class="lk-table"><thead><tr><th scope="col">Measure</th><th scope="col" class="r">This team</th><th scope="col" class="r">Single agent</th></tr></thead><tbody>
+      ${trow('Result', lab(m.result), lab(b.result))}${trow('Wall-clock, min', min(m.wall), min(b.wall))}${trow('Total tokens', int(m.tokens), int(b.tokens))}
+      ${trow('Tokens vs single', ratio.toFixed(2) + 'x', '1.00x')}${trow('Rework share', pct(m.reworkShare), pct(b.reworkShare))}${trow('Units duplicated', m.duplicates, b.duplicates)}${trow('Collisions', m.collisions, b.collisions)}
+      ${trow('Result at matched tokens', lab(matched.result), lab(b.result))}</tbody></table>`;
     const P = m.parts, C = m.channels;
     el.formula.innerHTML = `<b>Tokens</b> = context ${s.n} x ${int(K.CTX_TOK)} + briefs ${int(P.brief)} + unit work ${int(P.work)} + re-reading ${int(P.reread)} + messages ${int(P.coord)} + verifier ${int(P.verify)} = ${int(m.tokens)}. <b>Channels</b> C = ${s.n < 2 ? '0' : s.brief === 'brief' ? `N - 1 = ${C}` : `N(N - 1)/2 = ${s.n} x ${s.n - 1} / 2 = ${C}`}, so each of ${m.blocks} blocks sends ${int(K.MSG_TOK)} x ${C} = ${int(K.MSG_TOK * C)} tokens of messages and lasts ${(1 + K.K_TIME * C).toFixed(2)} times its base time. <b>Rework share</b> = ${int(m.reworkTokens)} / ${int(m.tokens)} = ${pct(m.reworkShare)}.`;
     el.blocks.innerHTML = `<table class="lk-table"><thead><tr><th scope="col">Lane</th><th scope="col">Block</th><th scope="col" class="r">Minutes</th><th scope="col" class="r">Tokens</th></tr></thead><tbody>${run.events.map(e => `<tr><th scope="row">${e.agent >= s.n ? 'Verifier' : LETTER(e.agent)}</th><td>${e.unit ? BY[e.unit].tag + (e.kind === 'work' ? '' : ', ' + e.kind) : e.kind}${e.cut ? ', cut' : ''}${e.fail && e.kind === 'work' ? ', lost' : ''}</td><td class="r">${min(e.t0)} to ${min(e.t1)}</td><td class="r">${int(e.tokens)}</td></tr>`).join('')}</tbody></table>`;
     if (bat && bat.key !== JSON.stringify(s)) bat = null;
-    if (!bat) el.batch.innerHTML = '<p class="lk-hint">One seed is one anecdote. Press <b>Run 200 seeds</b> to see how often these settings ship a correct result, against the single agent on the same 200 seeds.</p>';
+    if (!bat) el.batch.innerHTML = `<div class="blankslate">${oct('beaker', 'blankslate-icon')}<h4 class="blankslate-heading">No batch run yet</h4><p class="mb-0">One seed is one anecdote. Press <b>Run 200 seeds</b> to see how often these settings ship a correct result, against the single agent on the same 200 seeds.</p></div>`;
     else {
       const t = bat.team, o = bat.solo, r3 = (name, f) => `<tr><th scope="row" class="wrap">${name}</th><td class="r">${f(t)}</td><td class="r">${f(o)}</td></tr>`;
-      el.batch.innerHTML = `<div class="lk-scroll" tabindex="0" role="region" aria-label="Distribution over 200 seeds"><table class="lk-table"><thead><tr><th scope="col">Seeds 1 to ${t.n}</th><th scope="col" class="r">This team</th><th scope="col" class="r">Single agent</th></tr></thead><tbody>
+      el.batch.innerHTML = `<div class="lk-scroll lab-team-table" tabindex="0" role="region" aria-label="Distribution over 200 seeds"><table class="lk-table"><thead><tr><th scope="col">Seeds 1 to ${t.n}</th><th scope="col" class="r">This team</th><th scope="col" class="r">Single agent</th></tr></thead><tbody>
         ${r3('Shipped correct', x => pct(x.correct))}${r3('Shipped with defect', x => pct(x.defect))}${r3('Budget exhausted', x => pct(x.exhausted))}${r3('Median wall-clock, min', x => min(x.medWall))}${r3('Median tokens', x => int(x.medTokens))}
         ${r3('Mean collisions per run', x => x.meanCollisions.toFixed(2))}${r3('Mean duplicated units', x => x.meanDuplicates.toFixed(2))}${r3('Three agents in api.py at once', x => pct(x.apiCrowd))}${r3('Two versions of config.py', x => pct(x.configTwo))}${r3('Docs describe a design nobody built', x => pct(x.docsDrift))}</tbody></table></div>
-        <p class="lk-note">Share correct ${pct(t.correct)} against ${pct(o.correct)}. Median tokens ${(t.medTokens / o.medTokens).toFixed(2)} times the single agent, median wall-clock ${(t.medWall / o.medWall).toFixed(2)} times. With ${t.n} seeds a share near 50% has a standard error of about ${pct(Math.sqrt(0.25 / t.n))}.</p>`;
+        <div class="Box-footer"><div class="flash">${oct('info')}<div>Share correct ${pct(t.correct)} against ${pct(o.correct)}. Median tokens ${(t.medTokens / o.medTokens).toFixed(2)} times the single agent, median wall-clock ${(t.medWall / o.medWall).toFixed(2)} times. With ${t.n} seeds a share near 50% has a standard error of about ${pct(Math.sqrt(0.25 / t.n))}.</div></div></div>`;
     }
     el.status.innerHTML = `<b>Seed ${seed}.</b> ${s.n} agent${s.n > 1 ? 's' : ''}: ${word(m.result)} at ${min(m.wall)} min, ${int(m.tokens)} tokens, ${ratio.toFixed(2)} times the single agent.${m.firstCollision ? ` First collision: ${m.firstCollision}.` : ''}`;
   };
+  const word = k => RESULT[k][3];
 
-  const onChange = e => {
-    const k = e.target.dataset.key;
-    if (!k) return;
-    if (k === 'preset') s = normalize(PRESETS[e.target.value]);
-    else s = normalize({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
-    render();
+  const onInput = e => {
+    const k = e.target.dataset.num;
+    if (k === 'n') { s = normalize({ ...s, n: +e.target.value }); render(); }
+    else if (k === 'seed') { const v = Math.round(+e.target.value); if (Number.isFinite(v) && v >= 1) { seed = v; render(); } }
   };
   const onClick = e => {
     const b = e.target.closest('button');
     if (!b) return;
-    const d = b.dataset.step === 'up' ? 1 : -1;
-    if (b.dataset.for === 'n') s = normalize({ ...s, n: s.n + d });
-    else if (b.dataset.for === 'seed') seed = Math.max(1, seed + d);
+    if (b.dataset.seg) s = b.dataset.seg === 'preset' ? normalize(PRESETS[b.value]) : normalize({ ...s, [b.dataset.seg]: b.value });
+    else if (b.dataset.toggle) s = normalize({ ...s, [b.dataset.toggle]: !s[b.dataset.toggle] });
     else if (b.dataset.act === 'next') seed += 1;
     else if (b.dataset.act === 'batch') {
       bat = { key: JSON.stringify(s), team: batch(s, 200), solo: batch(BASELINE, 200) };
@@ -407,7 +452,7 @@ export default function mount(root, props = {}, ctx = {}) {
     } else return;
     render();
   };
-  root.addEventListener('change', onChange); root.addEventListener('click', onClick);
+  root.addEventListener('input', onInput); root.addEventListener('click', onClick);
   render();
-  return { destroy() { root.removeEventListener('change', onChange); root.removeEventListener('click', onClick); } };
+  return { destroy() { root.removeEventListener('input', onInput); root.removeEventListener('click', onClick); root.classList.remove('lab-team'); } };
 }

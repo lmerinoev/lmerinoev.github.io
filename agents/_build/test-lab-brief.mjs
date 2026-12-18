@@ -53,7 +53,7 @@ console.log('ok  brief: pure functions');
 
 const PROPS = [{ preset: 'issue7' }, { preset: 'subagent' }, { preset: 'blank' }, {}];
 async function interact(page, props, tag) {
-  const count = async () => +(await page.textContent('[data-out="count"] .lk-value'));
+  const count = async () => +(await page.textContent('[data-out="count"] [data-value]'));
   const start = props.preset === 'blank' ? 12 : 0;
   assert.equal(await count(), start, tag + ': opening count');
   if (props.preset === 'blank') {

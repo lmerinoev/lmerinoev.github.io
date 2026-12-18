@@ -1,14 +1,26 @@
-/* Lab: team. Only what labkit.css lacks: the disclosure, the rule list, the solo lane divider. */
-.lab-team-how > summary { min-height: var(--tap); display: flex; align-items: center; gap: var(--s-2); font-weight: var(--w-bold); cursor: pointer; list-style: none; }
-.lab-team-how > summary::-webkit-details-marker { display: none; }
-.lab-team-how > summary::before { content: ""; width: 0.5rem; height: 0.5rem; border-right: var(--stroke) solid var(--ink); border-bottom: var(--stroke) solid var(--ink); transform: rotate(-45deg); flex: none; }
-.lab-team-how[open] > summary::before { transform: rotate(45deg); }
-.lab-team-how > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.lab-team-rules { margin: 0 0 var(--s-4); padding-left: 1.4rem; display: grid; gap: var(--s-2); font-size: var(--fs-2); line-height: 1.45; color: var(--ink-2); max-width: 46rem; }
-.lab-team-solo { margin-top: var(--s-2); padding-top: var(--s-2); border-top: 1px dashed var(--line-strong); }
-.lab-team-formula { margin-top: var(--s-3); font-size: var(--fs-2); overflow-wrap: anywhere; }
-.lab-team .lk-lanes, .lk-lanes:has(.lab-team-solo) { --lane-name: 4.25rem; }
-/* the key sits under the panel heading, above the lanes, so the sticky control bar never covers it */
-.lk-panel:has(> [data-el="lanes"]):has(> .lk-key) { display: flex; flex-direction: column; }
-.lk-panel:has(> [data-el="lanes"]):has(> .lk-key) > .lk-key { order: -1; margin: 0 0 var(--s-3); }
-.lk-panel:has(> [data-el="lanes"]):has(> .lk-key) > .lk-panel-head { order: -2; }
+/* Lab: team. Primer components carry the look. This file only lays them out. */
+.lab-team .octicon { flex: none; vertical-align: text-bottom; overflow: visible; }
+.lab-team .flash { display: flex; align-items: flex-start; }
+.lab-team .flash .octicon { margin: 2px var(--base-size-8) 0 0; }
+.lab-team-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-size-16); align-items: start; }
+@container lab (min-width: 44rem) { .lab-team-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .lab-team-all { grid-column: 1 / -1; } }
+.lab-team-gap { gap: var(--base-size-8); }
+.lab-team-wrap { overflow-wrap: anywhere; }
+.lab-team-list { margin: 0; padding: 0; list-style: none; }
+.lab-team-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--base-size-16) var(--base-size-24); }
+.lab-team-fields input[type="range"] { width: 100%; }
+.lab-team-num { width: 8rem; }
+.lab-team .ToggleSwitch-status { min-width: 2em; }
+.lab-team-inc { align-items: flex-start; }
+.lab-team-inc .octicon { margin-top: 2px; }
+.lab-team-min { min-width: 2ch; text-align: right; padding-top: 1px; }
+.lab-team-table { padding: 0 var(--base-size-16) var(--base-size-8); }
+.lab-team-details > summary { cursor: pointer; list-style: none; border-bottom: 0; }
+.lab-team-details > summary::-webkit-details-marker { display: none; }
+.lab-team-details[open] > summary { border-bottom: var(--borderWidth-thin) solid var(--borderColor-default); }
+.lab-team-details[open] > summary .octicon { transform: rotate(90deg); }
+.lab-team-details:not([open]) > summary { border-radius: var(--borderRadius-medium); }
+.lab-team-rules { margin: 0 0 var(--base-size-16); padding-left: var(--base-size-24); display: grid; gap: var(--base-size-8); color: var(--fgColor-muted); }
+.lab-team-solo { margin-top: var(--base-size-8); padding-top: var(--base-size-8); border-top: var(--borderWidth-thin) dashed var(--borderColor-default); }
+.lab-team .lk-lanes { --lane-name: 4.25rem; }
+.lab-team-fields input[type="range"] { margin-inline: 0; }
