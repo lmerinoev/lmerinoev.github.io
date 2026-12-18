@@ -8,8 +8,8 @@
   "id": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F4F6FA",
-  "theme_color": "#F4F6FA",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "categories": ["education"],
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

@@ -31,12 +31,25 @@ const SVG_CLASSES = new Set(['ln', 'ln2', 'ln-accent', 'fill-surface', 'fill-acc
 
 const BANNED_WORDS = ['groundbreaking', 'revolutionary', 'game-changing', 'game changing', 'paradigm-shifting', 'profound', 'profoundly',
   'truly', 'deeply', 'incredibly', 'remarkably', 'crucial', 'crucially', 'vital', 'fascinating', 'compelling', 'unprecedented',
-  'very', 'extremely', 'stunning', 'alarming', 'chilling', 'intriguing', 'delve', 'leverage', 'seamless', 'seamlessly', 'robustly'];
+  'very', 'extremely', 'stunning', 'alarming', 'chilling', 'intriguing', 'delve', 'leverage', 'seamless', 'seamlessly', 'robustly',
+  'actually', 'really', 'simply', 'just', 'quietly', 'genuinely', 'honest', 'honestly', 'essentially', 'basically', 'literally',
+  'landscape', 'unlock', 'unlocks', 'superpower', 'magic', 'magical', 'journey', 'load-bearing', 'sweet spot', 'north star',
+  'first-class', 'out of the box', 'powerful', 'elegant', 'elegantly', 'beautifully', 'nuanced', 'tapestry', 'realm', 'myriad',
+  'plethora', 'pivotal', 'paramount', 'boils down', 'at its core', 'the heart of', 'game', 'killer', 'insane', 'wild'];
 const BANNED_PHRASES = ["it's important to note", 'it is important to note', "here's the thing", 'at the end of the day', 'wake-up call',
   'double-edged sword', 'tip of the iceberg', 'only time will tell', 'elephant in the room', 'kitchen sink', 'raises more questions',
-  'the question now is', 'silver lining', 'in today\'s', 'let\'s dive', 'dive into', 'in the world of', 'when it comes to'];
-const NOT_X_BUT_Y = [/\b(?:is|are|was|were)(?:n't| not) just\b/i, /\bless about\b[^.]*\bmore about\b/i, /\bthe point isn't\b/i,
-  /\b(?:isn't|is not|aren't|are not)\b[^.,;:]{2,60}[.,;:]\s*(?:it's|it is|they're|they are)\b/i];
+  'the question now is', 'silver lining', 'in today\'s', 'let\'s dive', 'dive into', 'in the world of', 'when it comes to',
+  'the catch', 'the trick', 'the kicker', 'the punchline', 'spoiler', 'turns out', 'it turns out', 'here\'s', 'here is the', 'let\'s',
+  'note that', 'notice that', 'in other words', 'put differently', 'put another way', 'in short', 'that\'s it', 'that is it',
+  'make no mistake', 'to be clear', 'the bottom line', 'the takeaway', 'the upshot', 'the real question', 'the real problem',
+  'the hard part', 'the uncomfortable', 'earns its keep', 'earn its keep', 'earn their keep', 'do the heavy lifting', 'heavy lifting',
+  'think of it as', 'think of', 'you can think', 'imagine', 'picture', 'enter the', 'this is where', 'this is why', 'here is why',
+  'which is why', 'and that is', 'and that\'s', 'more on that', 'stay tuned', 'not a bug', 'feature, not', 'by design'];
+const NOT_X_BUT_Y = [/\bnot (?:just|only|merely|simply)\b/i, /\bless about\b[^.]*\bmore about\b/i, /\bthe point (?:is|isn't)\b/i,
+  /\b(?:isn't|is not|aren't|are not|wasn't|was not|doesn't|does not|don't|do not)\b[^.;:]{2,80}[.;:]\s*(?:it's|it is|they're|they are|that's|that is|this is|it was)\b/i,
+  /,\s+not\s+(?!only\b|even\b|least\b|yet\b|always\b|all\b|every\b|necessarily\b)\w+/i,
+  /\bnot\s+(?:a|an|the)\s+\w+(?:\s+\w+)?\s*[,;]\s*(?:but\s+)?(?:a|an|the)\s/i,
+  /\bnot\b[^.;:?]{1,60},\s*but\b/i, /\brather than\b[^.]{1,40}, (?:it|they)\b/i];
 
 const errors = [];
 const warnings = [];
@@ -55,7 +68,8 @@ function lintText(m, where, text) {
     if (re.test(lower)) err(m, `${where}: banned word "${w}" -> "${snip(text, re)}"`);
   }
   for (const p of BANNED_PHRASES) if (lower.includes(p)) err(m, `${where}: banned phrase "${p}"`);
-  for (const re of NOT_X_BUT_Y) if (re.test(text)) warn(m, `${where}: possible "not X, it's Y" construction -> "${snip(text, re)}"`);
+  for (const re of NOT_X_BUT_Y) if (re.test(text)) err(m, `${where}: "not X, it's Y" style contrast. State what it is, plainly. -> "${snip(text, re)}"`);
+  if (/!/.test(text.replace(/!=|!==/g, ''))) err(m, `${where}: exclamation mark -> "${snip(text, /!/)}"`);
   if (/^\s*(imagine|picture this|what if)\b/i.test(text)) err(m, `${where}: "Imagine..." style opening`);
 }
 function snip(text, re) {
@@ -191,6 +205,7 @@ function buildModule(file) {
       return;
     }
     if (!ALLOWED_TAGS.has(el.name)) err(m, `<${el.name}> not allowed`);
+    if (el.name === 'em') err(m, `<em> not allowed: no italics. Rewrite so the sentence carries its own stress -> "${$(el).text().slice(0, 40)}"`);
     if ($(el).attr('style')) err(m, `inline style on <${el.name}> not allowed`);
     for (const c of ($(el).attr('class') || '').split(/\s+/).filter(Boolean)) if (!ALLOWED_CLASSES.has(c)) err(m, `class "${c}" not allowed`);
   });
@@ -210,6 +225,7 @@ function buildModule(file) {
     const text = c.text().replace(/\s+/g, ' ').trim();
     if (!text) return;
     if ($(el).find(proseSel).length === 0) { words += wordCount(text); lintText(m, `<${el.name}>`, text); }
+    if (el.name === 'p' && !$(el).closest('.check').length && /\?(\s|$)/.test(text) && !/\?["\u201d]/.test(text)) err(m, `rhetorical question in prose; state the point -> "${snip(text, /\?/)}"`);
     if (el.name === 'p') { const n = sentenceCount(text); if (n > 6) err(m, `paragraph has ${n} sentences (max 5) -> "${text.slice(0, 70)}..."`); else if (n === 6) warn(m, `paragraph has 6 sentences -> "${text.slice(0, 70)}..."`); }
   });
   if (words < 1400) err(m, `only ${words} words of prose (target 1,700 to 2,600)`);

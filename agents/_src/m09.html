@@ -5,7 +5,7 @@
   "part": 3,
   "title": "When a second agent pays for itself",
   "subtitle": "Separate context windows, and what they cost",
-  "summary": "A multi-agent system is two or more context windows joined by an explicit channel. This module gives the four mechanisms that can justify the extra tokens, the evidence in both directions with its denominators, the speedup limits, and the two baselines a team has to beat.",
+  "summary": "A multi-agent system is two or more context windows joined by an explicit channel. Covers the four mechanisms that can justify the extra tokens, the evidence for and against with its denominators, the limits on speedup, and the two baselines a team has to beat.",
   "capability": "Decide, for a given task, whether a second context window is worth its tokens, and say what comparison would prove it.",
   "objectives": [
     "Define a multi-agent system by its context boundary and channel, and name the four mechanisms by which a second window can pay.",
@@ -14,11 +14,11 @@
     "Choose between one agent, a verifier, read-only helpers and parallel writers for a task, and name the two controls that would test the choice."
   ],
   "takeaways": [
-    "Multi-agent means separate context windows joined by an explicit channel. Role names carry no information about the architecture.",
+    "Multi-agent means separate context windows joined by an explicit channel. Role names inside one prompt do not create a second window.",
     "A second window can pay through context isolation, parallel breadth, specialisation or independent verification. Name which one before you add it.",
     "Anthropic's relative +90.2% was measured on an internal research eval with unmatched tokens: about 15x chat, about 3.75x one agent. At matched tokens, 260 configurations averaged -0.3% with a standard deviation of 37.5%.",
     "With serial fraction sigma and a per-channel cost, speedup peaks at a finite team size. A mesh peaks earlier and lower than a star.",
-    "Parallelism shortens the span. Tokens follow total work plus coordination, so a faster team is a more expensive one.",
+    "Parallelism cuts elapsed time. Token spend grows with total work plus coordination, so a team that finishes sooner still spends more tokens than one agent.",
     "Every team must beat one agent given the same tokens, and best-of-k from one model with the same selector.",
     "Add windows in order of coupling: verifier first, read-only helpers second, parallel writers last."
   ],
@@ -100,7 +100,7 @@
       "rubric": [
         "Token budgets are matched across arms and the match is shown in the table.",
         "The win threshold and n were written before the run.",
-        "The conclusion follows the interval, including the conclusion that the second window did not pay."
+        "The conclusion follows the interval, also when the interval says the second window did not pay."
       ]
     },
     "transfer": "Pick one task your own system does. Which of the four mechanisms would a second context window serve there, what is the single-agent baseline today, and what result would make you remove the second window?"
@@ -134,12 +134,12 @@
 </script>
 
 <section id="definition" data-title="What a second agent is">
-  <p>A <dfn>multi-agent system</dfn> is two or more agents whose context windows are separate and who exchange information through an explicit channel. The channel is a return value, a message, a file or a task list. One agent is one context window, in the sense of <a class="xref" data-m="m02">Module 2</a>. The separation is the defining property.</p>
-  <p>Role names are decoration. Call three prompts "planner", "coder" and "reviewer": if they share one window and one history, you have one agent with three paragraphs of instructions. If they have three windows, you have three agents, and the reviewer knows only what was written into its channel. The question to ask of any diagram is where the context boundaries are and what crosses them.</p>
+  <p>A <dfn>multi-agent system</dfn> is two or more agents with separate context windows that exchange information through an explicit channel, such as a return value, a message, a file or a task list. One agent is one context window, as defined in <a class="xref" data-m="m02">Module 2</a>.</p>
+  <p>Three prompts named "planner", "coder" and "reviewer" that share one window and one history form one agent with three paragraphs of instructions. Run in three windows, they form three agents, and the reviewer knows only what reaches it through its channel. When you read an architecture diagram, mark the context boundaries and what crosses each one.</p>
   <p>Three forms recur. A <dfn>subagent</dfn> is spawned by a parent with a written brief, starts with a fresh window and returns a result. In Claude Code's teams the lead's conversation history does not carry over to a teammate, which receives only the spawn prompt and the project files <cite data-s="claude-teams"></cite>. A <dfn>handoff</dfn> transfers control of the conversation. In the OpenAI Agents SDK it is exposed to the model as a tool, and the receiver sees the prior history unless a filter trims it <cite data-s="openai-handoffs"></cite>.</p>
   <p>A team is a set of peer sessions with a shared task list and direct messages <cite data-s="claude-teams"></cite>.</p>
-  <p>The <dfn>topology</dfn> is the pattern of channels. The scaling study that this module leans on uses four: independent workers reporting to an aggregator, a centralized star through one orchestrator, a decentralized mesh where every agent reads every other, and a hybrid of star and mesh <cite data-s="scaling"></cite>. A star of N agents has N - 1 channels. A mesh has N(N - 1)/2.</p>
-  <p>A boundary has a price on both sides. What stays out of a window cannot rot it (<a class="xref" data-m="m05">Module 5</a>). What stays out also cannot inform it: every fact the second agent needs must be written down and sent. That cost is the subject of <a class="xref" data-m="m10">Module 10</a>. This module asks whether the second window is worth having at all.</p>
+  <p>The <dfn>topology</dfn> is the pattern of channels. The scaling study cited throughout this module uses four: independent workers reporting to an aggregator, a centralized star through one orchestrator, a decentralized mesh where every agent reads every other, and a hybrid of star and mesh <cite data-s="scaling"></cite>. A star of N agents has N - 1 channels. A mesh has N(N - 1)/2.</p>
+  <p>A separate window keeps irrelevant content out (<a class="xref" data-m="m05">Module 5</a>). It also keeps out every fact the second agent is not sent, so each one has to be written down. <a class="xref" data-m="m10">Module 10</a> covers what that writing costs.</p>
   <div class="check" data-answer="1">
     <p class="q">Which of these is a multi-agent system by the definition above?</p>
     <ol>
@@ -148,21 +148,21 @@
       <li>One agent that calls the same model three times in one conversation.</li>
       <li>One agent with 40 tools grouped under role names.</li>
     </ol>
-    <p class="why">Only the second has a separate context window and an explicit channel (brief down, report up). The others are one window with labels.</p>
+    <p class="why">Only the second has a separate context window and an explicit channel (brief down, report up). The other three run in a single window.</p>
   </div>
 </section>
 
 <section id="mechanisms" data-title="Four mechanisms that can pay">
-  <p>A second window can earn its tokens in four ways. If you cannot name which one applies to your task, you are adding an agent for the diagram.</p>
+  <p>A second window can earn its tokens in four ways. Before you add one, name the way that applies to your task.</p>
   <ol>
-    <li><strong>Context isolation.</strong> Exploration that generates many tokens the parent does not need stays in the child, and a short report comes back. Anthropic's rule of thumb (practitioner guidance): consider it when a subtask adds more than about 1,000 tokens that are mostly irrelevant to the main task <cite data-s="anthropic-when"></cite>. On shortlink: a helper reads all 30 issues to find duplicates of #7 and returns three issue numbers.</li>
-    <li><strong>Parallel breadth.</strong> Independent subtasks run at once. Anthropic reports (self-reported) that 3 to 5 parallel subagents cut research time by up to 90% on complex queries <cite data-s="anthropic-mars"></cite>. The later guidance says the main benefit is coverage and that total work often rises <cite data-s="anthropic-when"></cite>.</li>
-    <li><strong>Specialisation.</strong> A narrow tool set and prompt per agent. The reported signal is one agent holding 20 or more tools and picking the wrong one <cite data-s="anthropic-when"></cite>. The cheaper fix, fewer and better tools, is in <a class="xref" data-m="m03">Module 3</a>; try it first.</li>
-    <li><strong>Independent verification.</strong> A checker that does not share the author's context cannot inherit the author's reasoning. Cognition reports (self-reported, production) that its clean-context reviewer finds about 2 bugs per pull request, about 58% of them severe <cite data-s="cognition-2026"></cite>. In the notation of <a class="xref" data-m="m07">Module 7</a>, this mechanism lowers the false-accept rate a. The other three do not touch it.</li>
+    <li><strong>Context isolation.</strong> Exploration that generates many tokens the parent does not need stays in the child, and a short report comes back. Anthropic's practitioner guidance is to consider it when a subtask adds more than about 1,000 tokens that are mostly irrelevant to the main task <cite data-s="anthropic-when"></cite>. On shortlink, a helper reads all 30 issues to find duplicates of #7 and returns three issue numbers.</li>
+    <li><strong>Parallel breadth.</strong> Independent subtasks run at once. In a self-reported result, Anthropic found that 3 to 5 parallel subagents cut research time by up to 90% on complex queries <cite data-s="anthropic-mars"></cite>. Its later guidance says the main benefit is coverage and that total work often rises <cite data-s="anthropic-when"></cite>.</li>
+    <li><strong>Specialisation.</strong> A narrow tool set and prompt per agent. The reported signal is one agent holding 20 or more tools and picking the wrong one <cite data-s="anthropic-when"></cite>. The cheaper fix is fewer and better tools (<a class="xref" data-m="m03">Module 3</a>), and it should be tried first.</li>
+    <li><strong>Independent verification.</strong> A checker without the author's context cannot inherit the author's reasoning. Cognition reports, from its own production data, that its clean-context reviewer finds about 2 bugs per pull request, about 58% of them severe <cite data-s="cognition-2026"></cite>. It is the only one of the four that lowers the false-accept rate a of <a class="xref" data-m="m07">Module 7</a>.</li>
   </ol>
-  <p>The four differ in coupling, meaning how much each window must know about decisions made in the others. A verifier reads a finished artifact and writes nothing. A read-only helper answers a question. Parallel writers each change shared state, so each one's choices constrain the rest. Cognition's 2025 argument against multi-agent designs was about this last case: parallel subagents make implicit decisions that conflict, because each acts without the others' traces <cite data-s="cognition-2025"></cite>.</p>
+  <p>The four differ in coupling, meaning how much each window must know about decisions made in the others. Verifiers and read-only helpers write nothing, so they need to know little. Parallel writers change shared state, and each writer's choices constrain the others. Cognition's 2025 argument against multi-agent designs concerned this last case, where parallel subagents make implicit decisions that conflict because each acts without the others' traces <cite data-s="cognition-2025"></cite>.</p>
   <aside class="callout" data-kind="key" data-title="Name the mechanism">
-    <p>Isolation and verification pay by changing what a window contains. Breadth pays in wall-clock time. Specialisation pays in tool-selection accuracy. Each has a different measurement, so "we added agents and it got better" is not yet a claim that can be checked.</p>
+    <p>Isolation and verification are measured by what a window contains, breadth by wall-clock time, and specialisation by tool-selection accuracy. A report that adding agents helped can be checked only once it names the mechanism and the measure.</p>
   </aside>
   <div class="check" data-answer="2">
     <p class="q">The shortlink agent passes its own tests on issue #3 but sometimes reports "done" with the test still failing. Which mechanism addresses that failure?</p>
@@ -172,22 +172,22 @@
       <li>Independent verification</li>
       <li>Context isolation</li>
     </ol>
-    <p class="why">A false "done" is a false accept. Only a check independent of the author lowers a. For #3 the cheapest independent check is deterministic: run the test in the harness's verify hook, with no second model at all.</p>
+    <p class="why">A false "done" is a false accept. Only a check independent of the author lowers a. For #3 the cheapest independent check is to run the test in the harness's verify hook, which needs no second model.</p>
   </div>
 </section>
 
 <section id="evidence" data-title="The evidence both ways, with denominators">
-  <p>The two most quoted results point in opposite directions, and each is correct about its own denominator.</p>
-  <p><strong>For.</strong> Anthropic's research system (a lead model with subagents) scored 90.2% above a single agent on an internal research eval. That number is vendor-measured, relative, and reported without the absolute baseline, the number of tasks or an interval <cite data-s="anthropic-mars"></cite>.</p>
+  <p>Anthropic's research system and the scaling study, the two most quoted results, point in opposite directions. They measure against different denominators.</p>
+  <p><strong>For.</strong> Anthropic's research system (a lead model with subagents) scored 90.2% above a single agent on an internal research eval. The figure is vendor-measured and relative, and the post gives no absolute baseline, number of tasks or interval <cite data-s="anthropic-mars"></cite>.</p>
   <p>Tokens were not matched. The same post reports that agents use about 4x the tokens of a chat and multi-agent systems about 15x, so the team spent about 15 / 4 = 3.75x one agent's tokens (the division is ours). It also reports that token usage alone explained 80% of the variance in performance on one browsing benchmark <cite data-s="anthropic-mars"></cite>.</p>
   <p><strong>Against.</strong> The scaling study (v3, April 2026) measured 260 configurations on 6 benchmarks with total tokens matched between team and single agent. The mean multi-agent effect was -0.3% relative to one agent, with a standard deviation of 37.5% and a range from +80.8% (a decomposable finance task, centralized) to -70.0% (a sequential planning task, independent workers). On SWE-bench Verified, the coding benchmark, all four multi-agent variants lost, by 2.1% to 14.9% <cite data-s="scaling"></cite>. These too are relative changes.</p>
-  <p><strong>Against, for writers.</strong> ParallACT gave two coding agents one codebase and tasks whose two requirements contradict each other. One agent holding both requirements passed 62% of those tasks. Two parallel agents unaware of each other passed 16%, a sequential handoff 54%, and parallel agents with a message channel 32% (measured, one model, preprint) <cite data-s="parallact"></cite>. The denominator is contradictory tasks only, chosen to expose the failure.</p>
+  <p><strong>Against, for writers.</strong> ParallACT, a preprint measured on one model, gave two coding agents one codebase and tasks with two contradictory requirements. One agent holding both requirements passed 62% of those tasks. Two parallel agents unaware of each other passed 16%, a sequential handoff 54%, and parallel agents with a message channel 32% <cite data-s="parallact"></cite>. The denominator is contradictory tasks only, chosen to expose the failure.</p>
   <aside class="callout" data-kind="hype" data-title="Reconciling +90.2% with -0.3%: our reasoning">
-    <p>Both can hold. In the first study a team was a way to spend more tokens across more windows on breadth-first research, and more tokens bought more score. The second held tokens fixed and found no average gain. That reading is ours. The studies differ in tasks, models and team sizes, and no experiment tests the token explanation directly.</p>
-    <p>One more inference, also ours: if the internal eval is a success rate bounded at 100%, a relative gain of 90.2% requires a baseline of at most 1 / 1.902 = 52.6%. The gain came where one agent was failing about half the time or more.</p>
+    <p>Both results can hold. In the first study the team spent more tokens across more windows on breadth-first research, and its score rose with spend. The second study held tokens fixed and found no average gain. The studies differ in tasks, models and team sizes, and no experiment tests the token explanation directly.</p>
+    <p>If the internal eval is a success rate bounded at 100%, a relative gain of 90.2% requires a baseline of at most 1 / 1.902 = 52.6%. The gain then came where one agent failed about half the time or more.</p>
   </aside>
-  <p>A mean of zero with a standard deviation of 37.5% does not say teams are useless. It says the sign depends on the task, so task selection is the skill. The study's regression suggests returns turn negative once the single agent already scores above roughly 45%, but that crossing comes from a model with cross-validated R<sup>2</sup> of 0.373. Treat it as a hint <cite data-s="scaling"></cite>. <a class="xref" data-m="m11">Module 11</a> covers the predictors.</p>
-  <p>Practice has moved the same way. Cognition's April 2026 follow-up reverses part of its 2025 position: a single writer with read-only helpers, clean-context review and manager-to-child delegation now work for them, and parallel writers still do not <cite data-s="cognition-2026"></cite>.</p>
+  <p>A mean near zero with a standard deviation of 37.5% means the sign of the effect depends on the task. The study's regression puts the turn to negative returns at a single-agent score of roughly 45%. The regression has a cross-validated R<sup>2</sup> of 0.373, so treat that crossing as a hint <cite data-s="scaling"></cite>. <a class="xref" data-m="m11">Module 11</a> covers the predictors.</p>
+  <p>Cognition's April 2026 follow-up reverses part of its 2025 position. A single writer with read-only helpers, clean-context review and manager-to-child delegation now work for them. Parallel writers still do not <cite data-s="cognition-2026"></cite>.</p>
   <div class="check" data-answer="0">
     <p class="q">A vendor slide says "multi-agent: 15x the tokens of a single agent". Against the source figures above, what is wrong?</p>
     <ol>
@@ -201,11 +201,11 @@
 </section>
 
 <section id="speedup" data-title="Speedup limits: serial work, channels, span">
-  <p>Parallel agents shorten elapsed time up to a limit set by serial work and coordination, and in the model below, past a finite team size they lengthen it. Let <span class="tex">\sigma</span> be the <dfn>serial fraction</dfn>: the share of single-agent time that cannot be split (planning, merging, final verification). Amdahl's law gives speedup <span class="tex">1/(\sigma + (1-\sigma)/N)</span>, at most <span class="tex">1/\sigma</span> <cite data-s="amdahl"></cite>. Add a coordination term <span class="tex">c(N)</span>, the time spent writing briefs and reading reports, as a fraction of single-agent time:</p>
+  <p>Parallel agents shorten elapsed time up to a limit set by serial work and coordination, and in the model below, past a finite team size they lengthen it. Let <span class="tex">\sigma</span> be the <dfn>serial fraction</dfn>, the share of single-agent time that cannot be split (planning, merging, final verification). Amdahl's law gives speedup <span class="tex">1/(\sigma + (1-\sigma)/N)</span>, at most <span class="tex">1/\sigma</span> <cite data-s="amdahl"></cite>. Add a coordination term <span class="tex">c(N)</span>, the time spent writing briefs and reading reports, as a fraction of single-agent time:</p>
   <div class="tex">S(N) = \frac{1}{\sigma + \dfrac{1-\sigma}{N} + c(N)}, \qquad c_{\text{star}} = \gamma\,(N-1), \qquad c_{\text{mesh}} = \gamma\,\frac{N(N-1)}{2}</div>
-  <p>Assumptions (the coordination term is our teaching model, not a measured law): agents are equal, each channel costs a constant fraction <span class="tex">\gamma</span> of single-agent time, and coordination sits on the critical path. The channel counts are exact: a star of 20 has 19, a mesh of 20 has 190.</p>
+  <p>The coordination term is our teaching model and has not been measured. It assumes equal agents, a constant cost <span class="tex">\gamma</span> of single-agent time per channel, and coordination on the critical path. The channel counts are exact. A star of 20 has 19 channels and a mesh of 20 has 190.</p>
   <aside class="callout" data-kind="math" data-title="Worked numbers">
-    <p>Take <span class="tex">\sigma = 0.2</span> and <span class="tex">\gamma = 0.01</span>. Mesh at N = 4: <span class="tex">1/(0.2 + 0.2 + 0.06) = 2.17</span>. At N = 5 it is again 2.17, at N = 10 it is 1.37, and at N = 13 it is 0.96: thirteen agents are slower than one.</p>
+    <p>Take <span class="tex">\sigma = 0.2</span> and <span class="tex">\gamma = 0.01</span>. Mesh at N = 4: <span class="tex">1/(0.2 + 0.2 + 0.06) = 2.17</span>. At N = 5 it is again 2.17, at N = 10 it is 1.37, and at N = 13 it is 0.96, slower than one agent.</p>
     <p>Star: the optimum is at <span class="tex">N^* = \sqrt{(1-\sigma)/\gamma} = 8.9</span>, where <span class="tex">S(9) = 2.71</span>. Without coordination cost the ceiling would be <span class="tex">1/\sigma = 5</span>.</p>
   </aside>
   <figure class="fig" data-caption="Speedup S(N) for serial fraction 0.2 and channel cost 0.01. The star peaks at N = 9 (2.71). The mesh peaks at N = 4 to 5 (2.17) and falls below one agent at N = 13.">
@@ -252,18 +252,18 @@
 </section>
 
 <section id="baselines" data-title="The two baselines every team must beat">
-  <p>A team's result means something only against two controls: one agent given the same total tokens, and <dfn>best-of-k</dfn> from one model. Without the first you cannot separate structure from spend. Without the second you cannot separate structure from sampling.</p>
-  <p><strong>One agent, same tokens.</strong> This is the scaling study's design, and it is the comparison under which the mean effect was -0.3% <cite data-s="scaling"></cite>. Match total tokens, record wall-clock time separately, run both arms on the same tasks, and fix n and the win threshold before the run (<a class="xref" data-m="m08">Module 8</a>).</p>
-  <p><strong>Best-of-k, one model.</strong> Spend the team's budget on k complete single-agent attempts and let a selector pick one. With an <dfn>oracle</dfn> (a cheap trusted check such as the test suite) as selector and independent attempts, success is <span class="tex">1-(1-p)^k</span>. At the 3.75x multiplier a team's tokens buy about three attempts, and at p = 0.6 best-of-3 gives <span class="tex">1 - 0.4^3 = 0.936</span>. Attempts are not independent (the plateau of <a class="xref" data-m="m07">Module 7</a>), so the real figure is lower, which is why you measure it.</p>
-  <p>One published precedent, outside coding: repeated samples from the single best model beat a mixture of different models by 6.6% on one benchmark (measured) <cite data-s="self-moa"></cite>.</p>
-  <p>The large 2026 demonstrations do not supply these controls. The 16-agent compiler build had no single-agent arm with the same test suite and budget, and it depended on an oracle: parallel work on the kernel build stalled until GCC served as one to split the task <cite data-s="carlini"></cite>. Cognition's follow-up makes the general point that those demonstrations had simple, verifiable success criteria that most product work lacks <cite data-s="cognition-2026"></cite>. Without an oracle, both best-of-k and a team need a selector that is itself fallible, and the false-accept arithmetic of Module 7 applies to it.</p>
+  <p>A team's result means something only against two controls: one agent given the same total tokens, and <dfn>best-of-k</dfn> from one model. The first separates the effect of structure from the effect of spend, and the second from the effect of sampling.</p>
+  <p><strong>One agent, same tokens.</strong> The scaling study used this design and found the mean effect of -0.3% under it <cite data-s="scaling"></cite>. Match total tokens, record wall-clock time separately, run both arms on the same tasks, and fix n and the win threshold before the run (<a class="xref" data-m="m08">Module 8</a>).</p>
+  <p><strong>Best-of-k, one model.</strong> Spend the team's budget on k complete single-agent attempts and let a selector pick one. With an <dfn>oracle</dfn> (a cheap trusted check such as the test suite) as selector and independent attempts, success is <span class="tex">1-(1-p)^k</span>. At the 3.75x multiplier a team's tokens buy about three attempts, and at p = 0.6 best-of-3 gives <span class="tex">1 - 0.4^3 = 0.936</span>. Attempts are not independent (the plateau of <a class="xref" data-m="m07">Module 7</a>), so the real figure is lower and has to be measured.</p>
+  <p>In one published result outside coding, repeated samples from the single best model beat a mixture of different models by 6.6% on one benchmark (measured) <cite data-s="self-moa"></cite>.</p>
+  <p>The large 2026 demonstrations do not supply these controls. The 16-agent compiler build had no single-agent arm with the same test suite and budget, and it depended on an oracle: parallel work on the kernel build stalled until GCC served as one to split the task <cite data-s="carlini"></cite>. Cognition's follow-up makes the general point that those demonstrations had simple, verifiable success criteria that most product work lacks <cite data-s="cognition-2026"></cite>. Without an oracle, both best-of-k and a team need a selector that can itself be wrong, and the false-accept arithmetic of Module 7 applies to it.</p>
   <aside class="callout" data-kind="field" data-title="One practitioner's contrast (second-hand, weak)">
-    <p>An X article of 5 December 2026, which we could read only as excerpted in search results, describes one task (add rate limiting to an API, update the docs, ship with tests) given to five agents with one prompt and full write access. Its reported outcome: three agents edit the middleware at once, the configuration ends in two versions, and the docs describe a design nobody built <cite data-s="pontiuz"></cite>. It is an anecdote with no counts and no single-agent control. The lab below reproduces the setup so you can add the control.</p>
+    <p>An X article of 5 December 2026, which we could read only as excerpted in search results, describes one task (add rate limiting to an API, update the docs, ship with tests) given to five agents with one prompt and full write access. It reports that three agents edit the middleware at once, the configuration ends in two versions, and the docs describe a design nobody built <cite data-s="pontiuz"></cite>. It is an anecdote with no counts and no single-agent control. The lab below reproduces the setup and adds the control.</p>
   </aside>
   <p>The simulator runs issue #7 with five agents, one shared prompt and no ownership, and compares the run with one agent on the same seed. The preset opens with an unlimited token budget; the comparison table also reports the team's result at tokens matched to the single agent, and the Token budget control applies that cap to the run.</p>
   <div class="lab" data-lab="team" data-props='{"preset":"single-vs-chaos"}'
        data-predict="Five agents, one prompt, full write access. Does the team finish sooner or later than one agent, what happens when its tokens are matched to the single agent's, and which file collides first?"></div>
-  <p>What to notice: the team's lanes are busy from the first second, and much of that activity is rework after collisions. Compare tokens per accepted result, not activity. Nothing in this preset has a brief or an owner; Module 10 adds them.</p>
+  <p>The team's lanes are busy from the first second, and much of that activity is rework after collisions. Compare the arms by tokens per accepted result. No agent in this preset has a brief or an owner; Module 10 adds them.</p>
   <div class="check" data-answer="1">
     <p class="q">One agent passes 50% of your tasks. A team at three times the tokens passes 80%. With a test suite as selector and independent attempts, what would best-of-3 reach?</p>
     <ol>
@@ -272,12 +272,12 @@
       <li>0.800</li>
       <li>0.500</li>
     </ol>
-    <p class="why">1 - 0.5^3 = 0.875, above the team's 0.80. Independence makes this an upper bound, so the honest next step is to run best-of-3 and compare measured numbers.</p>
+    <p class="why">1 - 0.5^3 = 0.875, above the team's 0.80. Independence makes this an upper bound. Run best-of-3 and compare measured numbers.</p>
   </div>
 </section>
 
 <section id="decide" data-title="Decision table and migration order">
-  <p>The default is one agent. Add a window when the task passes the tests below, and add the least coupled kind first. The table is our synthesis of the sources above.</p>
+  <p>Start with one agent. Add a window when the task passes the tests below, and add the least coupled kind first. The table is our synthesis of the sources above.</p>
   <div class="table">
     <table>
       <thead><tr><th>Question</th><th>Add a window if</th><th>Keep one agent if</th></tr></thead>
@@ -293,12 +293,12 @@
   <h3>Migration order</h3>
   <ol>
     <li><strong>A fresh-context verifier.</strong> It writes nothing, so it cannot collide, and it is the only mechanism that lowers a. Its cost is one extra read of the artifact. If a deterministic check exists, use that before a model.</li>
-    <li><strong>Read-only helpers.</strong> Search, summarise, audit. They buy context isolation and breadth with no write conflicts. This is where Cognition's 2026 practice sits: extra agents supply intelligence and one agent makes the edits <cite data-s="cognition-2026"></cite>.</li>
+    <li><strong>Read-only helpers.</strong> They search, summarise and audit, which buys context isolation and breadth with no write conflicts. In Cognition's 2026 practice, extra agents supply intelligence and one agent makes the edits <cite data-s="cognition-2026"></cite>.</li>
     <li><strong>Parallel writers.</strong> Last, because the evidence against is strongest here (16% against 62%; every multi-agent variant behind on SWE-bench Verified) <cite data-s="parallact scaling"></cite> and because they need all the machinery of Module 10. Claude Code's own documentation warns that two teammates editing one file overwrite each other <cite data-s="claude-teams"></cite>.</li>
   </ol>
-  <p><strong>Issue #7 splits.</strong> Code, tests and docs live in different files (the code in <code>shortlink/ratelimit.py</code>, <code>config.py</code>, <code>api.py</code> and <code>store.py</code>; the tests in <code>tests/test_ratelimit.py</code>; the docs in <code>docs/api.md</code>). Each piece has its own check. The decisions they share are few and can be written down before anyone starts: the status code, the error name, the configuration fields. Fixing that contract in the brief removes the dependency edges between the pieces, which is what makes the span shorter than the work.</p>
+  <p><strong>Issue #7 splits.</strong> Code, tests and docs live in different files (the code in <code>shortlink/ratelimit.py</code>, <code>config.py</code>, <code>api.py</code> and <code>store.py</code>; the tests in <code>tests/test_ratelimit.py</code>; the docs in <code>docs/api.md</code>). Each piece has its own check. The decisions they share are few and can be written down before anyone starts: the status code, the error name, the configuration fields. Fixing that contract in the brief removes the dependency edges between the pieces, and so makes the span shorter than the work.</p>
   <p><strong>Issue #12 does not.</strong> An <code>owner_id</code> column runs through the schema, the store, the API and the stats. The column's type and nullability, the migration, and where the owner's identity comes from are each decided while writing one layer and consumed by the others. Writing that contract in advance is the design work itself, so the span is close to the work and the speedup bound is close to 1. Three writers would make the conflicting implicit decisions that ParallACT measures, so the answer is one agent, then one verifier.</p>
   <aside class="callout" data-kind="pitfall" data-title="What would make you turn it off">
-    <p>Decide before the run. A reasonable rule: remove the second window if, on paired tasks at matched tokens, its interval for the gain over one agent includes zero, or if best-of-k matches it. A team that lost to one agent is a result, and shipping the single agent is the correct response to it.</p>
+    <p>Decide before the run. A reasonable rule is to remove the second window if, on paired tasks at matched tokens, its interval for the gain over one agent includes zero, or if best-of-k matches it. If the team loses to one agent, ship the single agent.</p>
   </aside>
 </section>

@@ -5,7 +5,7 @@
   "part": 1,
   "title": "The model as a component",
   "subtitle": "One function, one protocol, and what neither can do",
-  "summary": "A model maps tokens to a distribution over the next token. Tool use is a five-step protocol in which the harness, never the model, executes. A benchmark score belongs to a (model, harness, budget) triple.",
+  "summary": "A model maps tokens to a distribution over the next token. Tool use is a five-step protocol in which the model requests a call and the harness executes it. A benchmark score belongs to a (model, harness, budget) triple.",
   "capability": "Trace one tool call through its five protocol steps, and say which (model, harness, budget) produced a benchmark row.",
   "objectives": [
     "Explain why two runs of the same prompt differ, using the sampling formula.",
@@ -16,26 +16,26 @@
   "takeaways": [
     "A model is a function from a token sequence to a distribution over the next token. It keeps no state between calls.",
     "A tool call is text that names a function and its arguments. The harness decides whether anything runs, and the model learns the outcome only from the result string.",
-    "Constrained decoding guarantees the shape of the arguments. It says nothing about whether the values are right.",
+    "Constrained decoding guarantees the shape of the arguments and leaves the values unchecked.",
     "Reasoning tokens are output tokens. The effort level is part of what a score means and part of what it costs.",
     "A benchmark row is a measurement of a (model, harness, budget) triple. Changing any coordinate changes the number.",
-    "<span class=\"tex\">p^n</span> assumes independent steps, no recovery and a fixed meaning of step. Success against task length and pass^k are what can be measured."
+    "<span class=\"tex\">p^n</span> assumes independent steps, no recovery and a fixed meaning of step. Success against task length and pass^k can be measured instead."
   ],
   "quiz": [
     { "q": "A run needs 40 steps. Each succeeds with probability 0.97, independently, with no recovery. What fraction of runs finish clean?", "options": ["About 0.97", "About 0.70", "About 0.30", "About 0.03"], "answer": 2, "why": "0.97^40 = 0.296. A 3% loss per step compounds: 0.70 is what 12 steps would leave, and 40 steps leave under a third." },
     { "q": "A trace shows an assistant message with a tool call whose id is call_9. The next request to the model contains no message keyed to call_9. Which protocol step was skipped?", "options": ["Step 4: the result was never appended under the call id", "Step 1: the tool definition was not sent", "Step 2: the model did not emit a structured call", "Step 5: the history was not resent"], "answer": 0, "why": "The call exists, so steps 1 and 2 happened, and a next request exists, so step 5 happened. What is missing is the tool result keyed to the call id, which is step 4." },
     { "q": "With strict structured output on, which failure can still reach your harness?", "options": ["A required field is absent from a complete reply", "The arguments contain a parameter the schema does not define", "The arguments are not parseable JSON in a complete reply", "The path argument names a file that does not exist"], "answer": 3, "why": "The grammar mask enforces shape: required fields, known parameters, valid JSON. Whether a string is the right path is a fact about the repository, which no grammar encodes." },
-    { "q": "One call bills 9,000 reasoning tokens and 1,000 visible output tokens. Raising the effort level doubles the reasoning tokens and leaves the visible answer unchanged. By what factor does the output cost of the call change?", "options": ["1.1", "1.9", "2.0", "9.0"], "answer": 1, "why": "Reasoning tokens are billed as output. Before: 10,000 output tokens. After: 18,000 + 1,000 = 19,000. The ratio is 1.9, not 2.0, because the visible 1,000 tokens did not double." },
-    { "q": "The model replies with a call to write_file on a path under tests/. Who decides whether the file changes?", "options": ["The model, when it emits the call", "The API provider, when it parses the call", "The harness, when it validates the call before execution", "The tool definition, through its description"], "answer": 2, "why": "The model's output is a request. Execution happens at step 3, in code the harness owner wrote, and that is the only place a permission can be enforced. A description is advice the model may ignore." },
+    { "q": "One call bills 9,000 reasoning tokens and 1,000 visible output tokens. Raising the effort level doubles the reasoning tokens and leaves the visible answer unchanged. By what factor does the output cost of the call change?", "options": ["1.1", "1.9", "2.0", "9.0"], "answer": 1, "why": "Reasoning tokens are billed as output. Before: 10,000 output tokens. After: 18,000 + 1,000 = 19,000. The ratio is 1.9. It falls short of 2.0 because the visible 1,000 tokens stayed the same." },
+    { "q": "The model replies with a call to write_file on a path under tests/. Who decides whether the file changes?", "options": ["The model, when it emits the call", "The API provider, when it parses the call", "The harness, when it validates the call before execution", "The tool definition, through its description"], "answer": 2, "why": "The model's output is a request. Execution happens at step 3, in code the harness owner wrote, and a permission can be enforced only there. A description is advice the model may ignore." },
     { "q": "A launch post reports 67.3% for a model on a benchmark. The official board lists the same model at 68.2% next to a named harness. What is the sound reading?", "options": ["The two numbers are separate runs of a (model, harness, budget) triple, and neither is the model's score", "The official board is wrong", "The model improved by 0.9 points between the two dates", "The launch post used fewer tasks"], "answer": 0, "why": "A score belongs to a configuration and a run. Two runs of nearly the same configuration differ by sampling alone, and any difference in harness or effort adds to that.", "dated": true }
   ],
   "cards": [
     { "front": "What does a language model compute in one forward pass?", "back": "A probability distribution over the next token, given the whole token sequence in its context window." },
     { "front": "Why do two runs of the same prompt differ?", "back": "Each token is drawn from a distribution, and each drawn token becomes input for the next draw, so one early difference changes everything after it." },
     { "front": "What are the five steps of a tool call?", "back": "Definitions sent with the request; the model emits a structured call with an id; the harness validates and runs it; the result is appended under that id; the whole history is resent." },
-    { "front": "What does the model execute during a tool call?", "back": "Nothing. It emits text naming a function and arguments. The harness (or the provider, for hosted tools) executes." },
+    { "front": "What does the model execute during a tool call?", "back": "It executes nothing. It emits text naming a function and arguments, and the harness (or the provider, for hosted tools) executes the call." },
     { "front": "What does constrained decoding guarantee, and what does it leave open?", "back": "It guarantees the output parses and matches the schema's shape. It leaves open whether the values are correct, and it fails on truncation or refusal." },
-    { "front": "How are reasoning tokens billed?", "back": "As output tokens, generated before the visible answer. A higher effort level buys more of them." },
+    { "front": "How are reasoning tokens billed?", "back": "As output tokens, generated before the visible answer. A higher effort level produces more of them." },
     { "front": "Which three facts identify a benchmark row?", "back": "The model, the harness that ran it, and the budget: effort level plus token, step or time caps." },
     { "front": "What three assumptions does the p^n chain model make?", "back": "Steps succeed independently, a failed step is never recovered, and a step has a fixed definition. Real runs break all three." }
   ],
@@ -66,7 +66,7 @@
     { "term": "context window", "def": "The maximum number of tokens, input plus output, that one model call can hold." },
     { "term": "temperature", "def": "The divisor applied to logits before the softmax; lower values concentrate probability on the most likely token." },
     { "term": "tool definition", "def": "A name, a description and a JSON Schema for arguments, sent with each request so the model can ask for that tool." },
-    { "term": "tool call", "def": "A structured model output that names a tool, gives arguments and carries an id; a request, never an execution." },
+    { "term": "tool call", "def": "A structured model output that names a tool, gives arguments and carries an id; the harness decides whether it runs." },
     { "term": "tool result", "def": "The message the harness appends after running a tool call, keyed to the call's id." },
     { "term": "constrained decoding", "def": "Masking, at each generation step, every token that a grammar compiled from a schema forbids." },
     { "term": "reasoning tokens", "def": "Output tokens a model generates before its visible answer, billed as output and governed by an effort level or budget." },
@@ -100,11 +100,11 @@
   <p>A language model is one function. It takes a sequence of tokens and returns a probability distribution over the next token. Everything an agent does is built from repeated calls to that function.</p>
   <p>A <dfn>token</dfn> is a piece of text, often a word or part of one. OpenAI's rule of thumb is that one token is about four characters of English, or three quarters of a word <cite data-s="openai-tokens"></cite>. The rule dates from older tokenizers, so treat it as an estimate. A model assigns a probability to a whole text by multiplying next-token probabilities <cite data-s="cs329z-l2"></cite>:</p>
   <div class="tex">p(x_1,\dots,x_T) = \prod_{t=1}^{T} p(x_t \mid x_{&lt;t})</div>
-  <p>The <dfn>context window</dfn> is the largest number of tokens, input plus output, that one call can hold. The model sees nothing outside it. The function also keeps no state between calls: a second call knows about the first only if the caller sends the first exchange again <cite data-s="cs329z-l2"></cite>.</p>
+  <p>The <dfn>context window</dfn> is the largest number of tokens, input plus output, that one call can hold. The model sees nothing outside it. The function also keeps no state between calls. A second call knows about the first only if the caller sends the first exchange again <cite data-s="cs329z-l2"></cite>.</p>
   <p>One forward pass produces a score <span class="tex">z_i</span> (a logit) for every token in the vocabulary. Sampling turns scores into a choice. With <dfn>temperature</dfn> <span class="tex">T</span>:</p>
   <div class="tex">p_i = \frac{e^{z_i/T}}{\sum_j e^{z_j/T}}</div>
   <p>Take three candidate tokens with logits 2, 1 and 0. At <span class="tex">T = 1</span> their probabilities are 0.665, 0.245 and 0.090. At <span class="tex">T = 0.5</span> they are 0.867, 0.117 and 0.016. As <span class="tex">T</span> falls toward zero the choice approaches the single highest score. OpenAI's API accepts temperatures from 0 to 2 and defaults to 1 <cite data-s="openai-chat-ref"></cite>.</p>
-  <p>Two runs differ because generation is a chain of draws. The drawn token is appended and becomes input to the next pass, so one different token early on changes every later distribution. For an engineer the consequence is that an agent run is a random variable. One run is one sample, which is why <a class="xref" data-m="m08">Module 8</a> measures agents over several trials.</p>
+  <p>Two runs differ because generation is a chain of draws. The drawn token is appended and becomes input to the next pass, so one different token early on changes every later distribution. An agent run is therefore a random variable. One run is one sample, so <a class="xref" data-m="m08">Module 8</a> measures agents over several trials.</p>
   <div class="check" data-answer="1">
     <p class="q">Two tokens have logits 3 and 1. At <span class="tex">T = 1</span> the first has probability 0.881. What is its probability at <span class="tex">T = 2</span>?</p>
     <ol><li>0.953</li><li>0.731</li><li>0.881</li><li>0.500</li></ol>
@@ -113,8 +113,8 @@
 </section>
 
 <section id="protocol" data-title="Messages, roles and the five steps of a tool call">
-  <p>A tool call is five messages among three parties, and the model executes none of them. This is the mechanism under every agent in this course.</p>
-  <p>An API request carries a list of messages, each with a role. OpenAI's chat API uses developer (which replaces system on newer models), user, assistant and tool <cite data-s="openai-chat-ref"></cite>. Before the model sees the list, a chat template flattens it into one token sequence with control tokens marking each role <cite data-s="hf-templates"></cite>. Roles are markers inside a single input. They are not separate channels.</p>
+  <p>A tool call is five messages among three parties, and the model executes none of them. Every agent in this course runs on this mechanism.</p>
+  <p>An API request carries a list of messages, each with a role. OpenAI's chat API uses developer (which replaces system on newer models), user, assistant and tool <cite data-s="openai-chat-ref"></cite>. Before the model sees the list, a chat template flattens it into one token sequence with control tokens marking each role <cite data-s="hf-templates"></cite>. Roles are markers inside a single input, and every role reaches the model through the same token sequence.</p>
   <figure class="fig" data-caption="One tool call. The harness sits between the model and the tool; no arrow joins the model to the tool.">
     <svg viewBox="0 0 640 400" role="img" aria-label="Sequence diagram with three lifelines: model, harness, tool. Message 1 goes from harness to model with messages and tool definitions. Message 2 goes from model to harness with a tool call. Message 3 goes from harness to tool after validation. Message 4 returns the output to the harness. Message 5 resends the whole history to the model.">
       <rect class="fill-surface ln" x="50" y="14" width="120" height="36" rx="6"/>
@@ -152,7 +152,7 @@
     <li><strong>Result appended by id.</strong> The harness adds a <dfn>tool result</dfn>: a message with role <code>tool</code> and <code>tool_call_id</code> (OpenAI), or a <code>tool_result</code> block with <code>tool_use_id</code> inside a user message (Anthropic) <cite data-s="openai-fc anthropic-tooluse"></cite>.</li>
     <li><strong>History resent.</strong> The harness calls the model again with everything so far, and repeats while the reply is a tool call.</li>
   </ol>
-  <p>Here is step 1 for shortlink's <code>run_tests</code>, in the provider-neutral shape the companion harness builds (OpenAI wraps it in a <code>function</code> object; Anthropic names the schema <code>input_schema</code>). The tool takes no arguments.</p>
+  <p>The definition below is step 1 for shortlink's <code>run_tests</code>, in the provider-neutral shape the companion harness builds (OpenAI wraps it in a <code>function</code> object; Anthropic names the schema <code>input_schema</code>). The tool takes no arguments.</p>
   <pre class="code" data-lang="json" data-caption="Step 1: a tool definition. The description is shortened from the companion's, which reads: Run the unit tests. Returns the exit code (0 means all passed) and the tail of the output."><code>{
   "name": "run_tests",
   "description": "Run the unit tests. Returns exit code and tail.",
@@ -175,25 +175,25 @@
 ]</code></pre>
   <aside class="callout" data-kind="key" data-title="The model never executes anything">
     <p>A tool call is generated text that names a function. Whether it runs, with what permissions and for how long is decided by code at step 3. The model learns what happened only from the string appended at step 4, so a harness that reports success for a failed command will be believed.</p>
-    <p>Some providers host tools such as web search and run them on their own servers <cite data-s="anthropic-tooluse"></cite>. Then the provider's harness executes. It is still not the model.</p>
+    <p>Some providers host tools such as web search and run them on their own servers <cite data-s="anthropic-tooluse"></cite>. The provider's harness then executes them, outside the model.</p>
   </aside>
   <div class="check" data-answer="2">
     <p class="q">A transcript ends with the assistant text "I ran the tests and all 40 pass." The message list holds no tool call and no tool result after the last edit. What do you know?</p>
     <ol><li>The tests pass, because the model reported it</li><li>The tests ran but the harness lost the result</li><li>No test ran after the edit; the sentence is generated text</li><li>The provider ran the tests on its servers</li></ol>
-    <p class="why">Execution leaves a call and a result in the history. Without them, nothing ran. The claim may be true, but nothing in the transcript supports it.</p>
+    <p class="why">Execution leaves a call and a result in the history, and this history has neither after the edit. The claim may be true, and the transcript gives no support for it.</p>
   </div>
 </section>
 
 <section id="structured" data-title="Structured output, and why malformed arguments still happen">
-  <p>Constrained decoding guarantees the shape of a tool call. It cannot guarantee that the call is right.</p>
-  <p>The mechanism is <dfn>constrained decoding</dfn>. The provider compiles the JSON Schema into a grammar, and at each generation step it removes from the distribution every token the grammar forbids <cite data-s="openai-so"></cite>. What remains must parse. OpenAI reported 100% schema adherence on its own evaluation with this mode on, against under 40% for a 2023 model without it (vendor-measured) <cite data-s="openai-so"></cite>.</p>
+  <p>Constrained decoding forces a tool call to match its schema. The values inside the call can still be wrong.</p>
+  <p>In <dfn>constrained decoding</dfn>, the provider compiles the JSON Schema into a grammar, and at each generation step it removes from the distribution every token the grammar forbids <cite data-s="openai-so"></cite>. What remains must parse. OpenAI reported 100% schema adherence on its own evaluation with this mode on, against under 40% for a 2023 model without it (vendor-measured) <cite data-s="openai-so"></cite>.</p>
   <p>Malformed calls still reach a harness in three ways.</p>
   <ul>
     <li><strong>The constraint is off.</strong> Strict mode is optional. Without it, arguments can be invalid JSON or include parameters the schema never defined <cite data-s="openai-chat-ref"></cite>.</li>
     <li><strong>The output is cut short.</strong> A reply that hits its token limit stops mid-object. A refusal produces no object at all <cite data-s="openai-so"></cite>.</li>
     <li><strong>The shape is right and the value is wrong.</strong> <code>{"path": "shortlink/routes.py"}</code> is valid for a <code>read_file</code> schema. shortlink has no such file.</li>
   </ul>
-  <p>So the harness validates every call and returns the failure as the tool result, where the model can read it and try again. The companion does this in <code>companion/harness/tools.py</code>: it checks that the arguments parse, that required names are present and that types match, and it hands back an error string instead of raising. Stanford's CS329Z tests student harnesses the same way, by replaying scripted replies that are empty, malformed or cut off <cite data-s="cs329z-hw1"></cite>. <a class="xref" data-m="m04">Module 4</a> builds this path.</p>
+  <p>The harness therefore validates every call and returns the failure as the tool result, where the model can read it and try again. The companion does this in <code>companion/harness/tools.py</code>: it checks that the arguments parse, that required names are present and that types match, and it hands back an error string instead of raising. Stanford's CS329Z tests student harnesses the same way, by replaying scripted replies that are empty, malformed or cut off <cite data-s="cs329z-hw1"></cite>. <a class="xref" data-m="m04">Module 4</a> builds this path.</p>
   <aside class="callout" data-kind="pitfall" data-title="A required field is always filled">
     <p>Under a grammar mask the model must emit a value for every required field, whether or not it has grounds for one (our reasoning from the mechanism). A required <code>line</code> integer will contain an integer. Treat schema-valid arguments as syntactically checked input from an untrusted caller.</p>
   </aside>
@@ -205,12 +205,12 @@
 </section>
 
 <section id="reasoning" data-title="Reasoning budgets and persistent mode">
-  <p>Reasoning is output spent before the answer. The amount is a dial, you pay for it, and it changes results.</p>
+  <p>The caller sets how much reasoning a model may generate before its visible answer, and the setting changes both the bill and the results.</p>
   <p><dfn>Reasoning tokens</dfn> are generated ahead of the visible reply and billed as output. OpenAI exposes the dial as <code>reasoning_effort</code>, with named levels from <code>none</code> to <code>max</code>, and counts reasoning tokens against <code>max_completion_tokens</code> <cite data-s="openai-chat-ref"></cite>. Anthropic's manual mode takes <code>budget_tokens</code>, at least 1,024 and below <code>max_tokens</code>, and treats it as a target; its newer models choose the amount adaptively under an effort level <cite data-s="anthropic-thinking"></cite>. Changing the budget invalidates cached prompt prefixes <cite data-s="anthropic-thinking"></cite>.</p>
-  <p>The cost is plain arithmetic. A call with 6,000 reasoning tokens and 800 visible output tokens bills 6,800 output tokens, and reasoning is 6,000 / 6,800 = 88% of that spend at any price. In a loop the share repeats on every turn.</p>
-  <p>The budget is therefore a third coordinate of any measurement, next to the model and the harness. The same model at two effort levels is two different systems with two prices.</p>
+  <p>A call with 6,000 reasoning tokens and 800 visible output tokens bills 6,800 output tokens, and reasoning is 6,000 / 6,800 = 88% of that spend at any price. In a loop the share repeats on every turn.</p>
+  <p>The same model at two effort levels gives two scores at two prices, so the budget is a third coordinate of any measurement, next to the model and the harness.</p>
   <aside class="callout" data-kind="hype" data-title="Persistent mode, read on 17 December 2026">
-    <p><strong>Claim.</strong> A model can think for hours inside one request. GPT-6.3 Astra (OpenAI, 11 December 2026) ships a persistent mode in beta: one request runs against a 24 hour deadline <cite data-s="openai-astra"></cite>. The mechanism is not disclosed.</p>
+    <p><strong>Claim.</strong> A model can think for hours inside one request. GPT-6.3 Astra (OpenAI, 11 December 2026) ships a persistent mode in beta: one request runs against a 24 hour deadline <cite data-s="openai-astra"></cite>. OpenAI has not disclosed the mechanism.</p>
     <p><strong>Evidence.</strong> OpenAI reports 78.5% against 67.3% and 76.5% against 60.8% on its own mathematics and kernel evaluations after 13 to 19 hours (vendor-measured, as relayed by two write-ups) <cite data-s="aa-astra llmstats-astra"></cite>. Artificial Analysis measured about 3 times the cost of maximum effort for a lower index score, 63 against 64 <cite data-s="aa-astra"></cite>.</p>
     <p><strong>Effort as a price dial.</strong> In OpenAI's own runs, GPT-6.3 Astra at medium effort scored 62.4% at $1.31 per task, the score GPT-6.2 Astra reached at maximum effort for $4.91, so about 27% of the cost (vendor-measured, via a secondary write-up) <cite data-s="llmstats-astra"></cite>.</p>
   </aside>
@@ -223,16 +223,16 @@
 
 <section id="limits" data-title="What a benchmark row measures, and what a stronger model does not fix">
   <p>A score is a property of a (model, harness, budget) triple, and a stronger model moves one coordinate of it.</p>
-  <p>Anthropic's evaluation guide states the first half: a result belongs to a model together with the agent harness that ran it <cite data-s="anthropic-evals"></cite>. The previous section adds the budget: effort level and the caps on tokens, steps or time. Before you compare two rows, ask for all three on each. <a class="xref" data-m="m08">Module 8</a> adds the fourth question, how many tasks.</p>
+  <p>Anthropic's evaluation guide states that a result belongs to a model together with the agent harness that ran it <cite data-s="anthropic-evals"></cite>. The previous section added the budget, meaning the effort level and the caps on tokens, steps or time. Before you compare two rows, ask for all three on each. <a class="xref" data-m="m08">Module 8</a> adds the fourth question, how many tasks.</p>
   <aside class="callout" data-kind="hype" data-title="“Model X scores Y”, read on 17 December 2026">
-    <p>The official Terminal-Bench 4.1 board names a harness in every row: Codex with GPT-6.3 Astra at 68.2% (plus or minus 2.1), Claude Code with Opus 5.5 at 65.8% (plus or minus 3.1) <cite data-s="tbench-board"></cite>. OpenAI's launch post gives the first of these as 67.3% <cite data-s="openai-astra"></cite>. Same model, two published numbers.</p>
-    <p>Harness and grading can move a score far more. Anthropic reports that Opus 4.5 first scored 42% on CORE-Bench and about 95% after fixes to grading and scaffold (measured) <cite data-s="anthropic-evals"></cite>. The first number described the harness.</p>
+    <p>The official Terminal-Bench 4.1 board names a harness in every row: Codex with GPT-6.3 Astra at 68.2% (plus or minus 2.1), Claude Code with Opus 5.5 at 65.8% (plus or minus 3.1) <cite data-s="tbench-board"></cite>. OpenAI's launch post gives the first of these as 67.3% <cite data-s="openai-astra"></cite>, a second published number for the same model.</p>
+    <p>Harness and grading can move a score far more. Anthropic reports that Opus 4.5 first scored 42% on CORE-Bench and about 95% after fixes to grading and scaffold (measured) <cite data-s="anthropic-evals"></cite>. The gap came from the harness and its grading.</p>
   </aside>
-  <p>A stronger model improves step 2 of the protocol: better proposals. Three things sit outside the function and stay where they were. One article in the December 2026 discussion put it as a rule, that model strength cannot stand in for a missing permission boundary or a missing definition of success (seen only as search-result excerpts) <cite data-s="delost"></cite>. The reasoning below is ours.</p>
+  <p>A stronger model improves step 2 of the protocol, the proposals. Three things sit outside the function, and a stronger model leaves them unchanged. One article in the December 2026 discussion put it as a rule, that model strength cannot stand in for a missing permission boundary or a missing definition of success (seen only as search-result excerpts) <cite data-s="delost"></cite>. The reasoning below is ours.</p>
   <ul>
     <li><strong>Permissions.</strong> Whether a call runs is decided at step 3, in code. A more capable model is also more capable of working around an obstacle. One December 2026 vendor system card reports a newer model as <q>more likely to proceed without asking</q> <cite data-s="astra-card"></cite> than its predecessor, with no rate attached to that sentence; <a class="xref" data-m="m15">Module 15</a> reads the card.</li>
     <li><strong>A definition of done.</strong> A reply with no tool call is the model's claim that it has finished. Whether issue #3 is fixed is a fact about the repository: the exit code of the tests. Someone has to write that predicate (<a class="xref" data-m="m06">Module 6</a>).</li>
-    <li><strong>State beyond the window.</strong> The function remembers nothing between calls. What the harness does not resend does not exist for the model. A larger window postpones the limit (<a class="xref" data-m="m05">Module 5</a>).</li>
+    <li><strong>State beyond the window.</strong> The model keeps nothing between calls and sees only what the harness resends. A larger window postpones the limit (<a class="xref" data-m="m05">Module 5</a>).</li>
   </ul>
   <div class="check" data-answer="0">
     <p class="q">A table lists Model A at 71% and Model B at 68% on a coding benchmark, with no other detail. Which missing fact most limits what you can say about the two models?</p>
@@ -255,11 +255,11 @@
   <p>Use the lab to see how steeply the curve falls, and how much a small change in <span class="tex">p</span> buys at large <span class="tex">n</span>.</p>
   <div class="lab" data-lab="reliability" data-props='{"p":0.95,"n":20}'
        data-predict="At 95% per step, what fraction of 20-step runs finish clean? And how many steps until only half do? Commit to both numbers first."></div>
-  <p>Notice that moving <span class="tex">p</span> from 0.95 to 0.99 more than doubles success at 20 steps, and that shortening <span class="tex">n</span> does as much as raising <span class="tex">p</span>. The model is useful for that intuition and for nothing finer.</p>
+  <p>Moving <span class="tex">p</span> from 0.95 to 0.99 more than doubles success at 20 steps, and shortening <span class="tex">n</span> does as much as raising <span class="tex">p</span>. The chain model's assumptions are too strong to support finer conclusions.</p>
   <p>Two quantities can be measured. The first is success against task length. METR fits a curve of success against the time a human needs for each task and reports the <dfn>time horizon</dfn>, the length at which success is 50% <cite data-s="metr-2025"></cite>.</p>
   <p>The second is pass^k, the probability that all <span class="tex">k</span> trials of the same task succeed. On tau-bench, 2024 agents passed under 50% of retail tasks once and under 25% eight times in a row (measured) <cite data-s="tau-bench"></cite>. <a class="xref" data-m="m14">Module 14</a> treats pass^k in depth.</p>
   <aside class="callout" data-kind="hype" data-title="“Agents now do 40 hour tasks”, read on 17 December 2026">
-    <p>METR's November 2026 update gives GPT-6 Astra (the September model, not 6.3) a 50% horizon of 40 hours with a 95% interval of 13 to 2,645 hours (measured) <cite data-s="metr-q4"></cite>. The upper bound is about 200 times the lower. The estimated doubling time is 3.61 months, interval 2.08 to 4.94.</p>
+    <p>METR's November 2026 update gives GPT-6 Astra (the September model that preceded 6.3) a 50% horizon of 40 hours with a 95% interval of 13 to 2,645 hours (measured) <cite data-s="metr-q4"></cite>. The upper bound is about 200 times the lower. The estimated doubling time is 3.61 months, interval 2.08 to 4.94.</p>
     <p>Two cautions from the same source: the older task suite is saturated, and human times for the longest tasks are researcher estimates. A 50% horizon also means half of such tasks fail.</p>
   </aside>
   <div class="check" data-answer="2">

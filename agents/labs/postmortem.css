@@ -14,8 +14,8 @@
 .lab-postmortem .lab-postmortem-m { grid-column: 3 / -1; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-1); color: var(--ink-3); }
 .lab-postmortem .lab-postmortem-row.is-error .lab-postmortem-t { color: var(--fail); font-weight: var(--w-bold); }
 .lab-postmortem .lab-postmortem-row.is-picked { background: var(--hl-line); }
-.lab-postmortem .lab-postmortem-row.is-bad { background: var(--fail-wash); box-shadow: inset var(--stroke-heavy) 0 0 var(--fail); }
-.lab-postmortem .lab-postmortem-row.is-fire { background: var(--mark-soft); box-shadow: inset var(--stroke-heavy) 0 0 var(--accent-line); }
+.lab-postmortem .lab-postmortem-row.is-bad { background: var(--fail-wash); box-shadow: inset 3px 0 0 var(--fail); }
+.lab-postmortem .lab-postmortem-row.is-fire { background: var(--hl-line); box-shadow: inset 3px 0 0 var(--ink); }
 .lab-postmortem .lab-postmortem-tag { display: inline-block; padding: 0 var(--s-1); border: 1px solid var(--line-strong); font-family: var(--font-ui); font-size: var(--fs-1); font-weight: var(--w-bold); color: var(--ink); white-space: nowrap; }
 .lab-postmortem .lab-postmortem-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--s-2); }
 .lab-postmortem .lab-postmortem-opt { justify-content: space-between; gap: var(--s-2); height: auto; min-height: var(--tap); padding-block: var(--s-2); text-align: left; white-space: normal; }
