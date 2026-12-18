@@ -1,0 +1,329 @@
+<script type="application/json" id="module">
+{
+  "id": "m13",
+  "n": 13,
+  "part": 3,
+  "title": "Graph engineering",
+  "subtitle": "Typed state, durable nodes, and what a graph adds over one loop",
+  "summary": "A graph makes the order of work, the state and the recovery path explicit. This module builds the shortlink graph, makes its nodes safe to re-run, bounds its speedup, and separates the old distributed-systems content from the new part.",
+  "capability": "Draw a task graph with typed state, make its nodes safe to re-run, and say what a graph adds over one loop.",
+  "objectives": [
+    "Define node, edge, typed state, conditional edge, fan-out and join, and write a node as a function from state to state.",
+    "Make a node safe to re-run with a checkpoint, a recorded model output and an idempotency key.",
+    "Compute work, span and the bounds on wall-clock time for a task graph with <span class=\"tex\">P</span> workers.",
+    "Separate what graph engineering inherits from distributed systems from what is new."
+  ],
+  "takeaways": [
+    "A graph is nodes, edges and a state object. A loop is a graph with one cycle, so a graph is worth building only when position, parallelism, resume or ownership must be explicit.",
+    "A resumed node runs again from its start. Execution is at-least-once, so every external effect needs an idempotency key.",
+    "A re-run model call returns a different output. Resume must replay the recorded output, and each effect must be derived from that recording.",
+    "With <span class=\"tex\">P</span> workers, <span class=\"tex\">\\max(T_1/P, T_\\infty) \\le T_P \\le T_1/P + T_\\infty</span>. Speedup never exceeds <span class=\"tex\">T_1/T_\\infty</span>, and tokens follow <span class=\"tex\">T_1</span>.",
+    "State machines, DAG schedulers, Pregel and durable execution supply the mechanics. The new parts are stochastic nodes that need evaluators and graphs a model may rewrite.",
+    "A statistic with an organisation's name and no link is unverified until you find it in the primary source."
+  ],
+  "quiz": [
+    {
+      "q": "A graph has a planner (4 min), 8 parallel workers (6 min each) and a synthesiser (2 min). What is the largest speedup any number of workers can give?",
+      "options": ["8", "4.5", "6", "13.5"],
+      "answer": 1,
+      "why": "Work is 4 + 48 + 2 = 54 minutes and span is 4 + 6 + 2 = 12 minutes. Speedup is at most 54 / 12 = 4.5. Choosing 8 forgets the serial planner and synthesiser."
+    },
+    {
+      "q": "The fix node called the model, pushed a branch with an idempotency key, and crashed before its checkpoint. On resume the node re-runs. What goes wrong if the model output was not recorded?",
+      "options": [
+        "The branch is pushed twice.",
+        "Nothing: the idempotency key covers the case.",
+        "The checkpoint is corrupted.",
+        "The state holds a new patch while the branch holds the old one."
+      ],
+      "answer": 3,
+      "why": "The key stops the duplicate push, so the first patch stays on the branch. The re-run model call returns a different patch, which lands in state. State and world now disagree. Recording the output before the effect removes the gap."
+    },
+    {
+      "q": "For the same graph (work 54 min, span 12 min) and 4 workers, which interval contains the wall-clock time of any greedy schedule?",
+      "options": ["13.5 to 25.5 minutes", "12 to 13.5 minutes", "4.5 to 12 minutes", "25.5 to 54 minutes"],
+      "answer": 0,
+      "why": "The lower bound is max(54/4, 12) = 13.5 and the upper bound is 54/4 + 12 = 25.5. The real schedule takes 4 + 12 + 2 = 18 minutes, inside the interval."
+    },
+    {
+      "q": "Which of these is new in agent graphs, with no close precedent in workflow engines?",
+      "options": [
+        "A guarded transition between states.",
+        "A snapshot from which a run resumes.",
+        "A node whose output varies between runs and needs an evaluator.",
+        "A join that waits for all predecessors."
+      ],
+      "answer": 2,
+      "why": "Guarded transitions, snapshots and joins come from state machines and workflow engines. A stochastic node that must be checked before the graph trusts its output is the part without a close precedent (our reasoning)."
+    },
+    {
+      "q": "An article says a named company's report found that over 60% of agent incidents are state failures. It gives no link. What is the right first step?",
+      "options": [
+        "Cite the article as a secondary source.",
+        "Cite the company's report directly.",
+        "Open the report and search it for the figure.",
+        "Average it with other estimates."
+      ],
+      "answer": 2,
+      "why": "Only the primary source can confirm the figure. In this case the report pages contain neither the number nor the words around it, so the claim is a false attribution. Citing the report directly would repeat the error."
+    },
+    {
+      "q": "Issue #12 threads one column through store, API and stats. Which design fits?",
+      "options": [
+        "One loop in one context, with a review node after it.",
+        "Three parallel fix nodes joined by a merge.",
+        "A swarm racing five attempts.",
+        "A graph the model rewrites at run time."
+      ],
+      "answer": 0,
+      "why": "The three changes share decisions, so the work is one long dependency path and the span equals the work. Fan-out buys no speedup and adds conflicting implicit decisions. A fresh reviewer is the part of a graph that still pays."
+    }
+  ],
+  "cards": [
+    { "front": "What three things make up a control graph?", "back": "Nodes (bounded units of work), edges (what may run next) and a state object every node reads and writes." },
+    { "front": "Why is execution in a checkpointed graph at-least-once?", "back": "A crash between a node's effect and its checkpoint leaves no record of completion, so resume runs the node again." },
+    { "front": "Why is an idempotency key not enough when a node contains a model call?", "back": "The re-run call returns a different output. The key suppresses the second effect, but state now holds an output the world never saw. Record the output first." },
+    { "front": "What are work and span?", "back": "Work <span class=\"tex\">T_1</span> is the sum of node durations. Span <span class=\"tex\">T_\\infty</span> is the longest dependency path, also called the critical path." },
+    { "front": "What bounds wall-clock time with P workers?", "back": "<span class=\"tex\">\\max(T_1/P, T_\\infty) \\le T_P \\le T_1/P + T_\\infty</span> for a greedy schedule." },
+    { "front": "What does a wait-for-all join over n branches wait for?", "back": "The slowest branch. For independent exponential durations with mean m the expected wait is <span class=\"tex\">m H_n</span>." },
+    { "front": "What does a prompt chain lack that a task graph stores?", "back": "Its position, the ability to run two things at once, a point to resume from, and a claim that stops two workers taking one job." },
+    { "front": "In what order should harness, loop and graph be built?", "back": "Harness, then loop, then graph. A graph over an unreliable loop multiplies the unreliability (practitioner view)." }
+  ],
+  "exercise": {
+    "title": "Capstone stage 3: test whether a graph beats your loop",
+    "phone": "In the shortlink graph, the merge node crashes after the merge request was sent and before the checkpoint was written. List what must already be on disk for resume to be safe, and say what happens if each item is missing.",
+    "desk": {
+      "brief": "Stage 3 of the capstone asks whether a graph beats the single agent from stage 1 on the 20 tasks from stage 2, at the same token budget. Build it in two evenings: 3a adds one fresh verifier node, 3b adds parallel workers on issue #7. A result of no detectable difference, or a loss for the team, earns full marks if the comparison is sound.",
+      "steps": [
+        "Before any run, write down the token budget per task, a spend cap in dollars for the whole stage, the number of trials per task (at least 3) and the smallest gap you could detect. With 20 paired tasks, a pass rate near 0.7 and a per-task correlation of 0.5, the standard error of the difference is about 0.10, so only gaps near 29 points are detectable at 80% power.",
+        "Write the typed state as a dataclass and each node as a function from state to state. Checkpoint after every node to a JSONL file and record every model output before any effect uses it.",
+        "3a: add a review node that runs in a fresh context and sees the issue, the diff and the test output only. Add the conditional edge back to fix with a cap of 3. Crash the run inside each node once and confirm that resume produces no duplicate write in the ledger of <code>companion/harness/records.py</code>.",
+        "Run the single agent and the 3a graph on the same 20 tasks with the same total tokens per task. Give the single agent the spare tokens as extra steps or as best-of-k attempts. Use <code>companion/eval/run_eval.py</code> and the dollar cap in <code>companion/harness/harness.py</code>.",
+        "3b: for issue #7 only, fan out to three workers (code, tests, docs) with one owner per file, then join and review. Record wall-clock time, tokens, collisions and the checker result. Compare with the single agent at matched tokens.",
+        "Report the paired difference with its interval, the tokens and dollars per accepted patch for each arm, and the first bad step of every run that the graph lost."
+      ],
+      "deliverable": "A one-page report: the graph drawing with its state type, the crash-and-resume log, and a paired, matched-token comparison of single agent, 3a and 3b with intervals and cost per accepted patch.",
+      "rubric": [
+        "The budget, spend cap, trial count and minimum detectable gap were written before the runs.",
+        "Both arms used the same tasks and the same tokens per task, and the report states the estimand.",
+        "Every node was crashed once and resume left exactly one copy of each effect.",
+        "The conclusion matches the interval. If the interval includes zero the report says no difference was detected, and a loss for the team is reported as plainly as a win."
+      ]
+    },
+    "transfer": "Pick one multi-step process in your own system. Which step has an effect you cannot undo, what would its idempotency key be built from, and what is recorded today that a resume could replay?"
+  },
+  "glossary": [
+    { "term": "typed state", "def": "The one object every node of a graph reads and returns, declared with named, typed fields so that each node's inputs and outputs can be checked." },
+    { "term": "conditional edge", "def": "An edge whose target is chosen by a function of the state, the equivalent of a guarded transition in a state machine." },
+    { "term": "join", "def": "A node that waits for a set of predecessor branches (all, any, or k of n) before it runs; the branches come from a fan-out." },
+    { "term": "checkpoint", "def": "A persisted snapshot of graph state, written at a node boundary, from which a run can resume." },
+    { "term": "durable execution", "def": "Running a workflow so that it survives a crash: completed steps are recorded and a restart continues from the record." },
+    { "term": "at-least-once execution", "def": "The guarantee a checkpointed engine gives: a step runs one or more times, so its effects must tolerate repetition." },
+    { "term": "deterministic replay", "def": "Resuming by re-running the control code while returning recorded results for steps that already finished, which requires the control code to make the same calls every time." },
+    { "term": "span", "def": "The duration of the longest dependency path in a task graph, written T-infinity; the wall-clock floor at any worker count. Work, T1, is the sum of all node durations." },
+    { "term": "approval edge", "def": "An edge that a person, not a program, must traverse: the graph pauses with its state saved until the decision is recorded." }
+  ],
+  "sources": [
+    { "id": "feng-survey", "title": "Graph Engineering in the Era of LLM Agents", "by": "Feng et al.", "date": "2026-08-21", "url": "https://arxiv.org/abs/2608.21156", "kind": "primary" },
+    { "id": "langgraph-api", "title": "LangGraph Graph API", "by": "LangChain docs", "date": "2026-12", "url": "https://docs.langchain.com/oss/python/langgraph/graph-api", "kind": "primary" },
+    { "id": "langgraph-persist", "title": "LangGraph persistence", "by": "LangChain docs", "date": "2026-12", "url": "https://docs.langchain.com/oss/python/langgraph/persistence", "kind": "primary" },
+    { "id": "plouffe", "title": "Graph engineering for agents: what a prompt chain forgets", "by": "Dominic Plouffe", "date": "2026-11-04", "url": "https://dplouffe.ca/2026/11/04/graph-engineering-yaaf-agents/", "kind": "report" },
+    { "id": "temporal-activity", "title": "Activity Definition", "by": "Temporal docs", "date": "2026-12", "url": "https://docs.temporal.io/activity-definition", "kind": "primary" },
+    { "id": "cc-workflows", "title": "Orchestrate subagents at scale with dynamic workflows", "by": "Claude Code docs (Anthropic)", "date": "2026-12", "url": "https://code.claude.com/docs/en/workflows", "kind": "primary" },
+    { "id": "cc-teams", "title": "Orchestrate teams of Claude Code sessions", "by": "Claude Code docs (Anthropic)", "date": "2026-12", "url": "https://code.claude.com/docs/en/agent-teams.md", "kind": "primary" },
+    { "id": "anthropic-mars", "title": "How we built our multi-agent research system", "by": "Anthropic", "date": "2025-06-13", "url": "https://www.anthropic.com/engineering/built-multi-agent-research-system", "kind": "primary" },
+    { "id": "kim-scaling", "title": "Towards a Science of Scaling Agent Systems (v3)", "by": "Kim et al.", "date": "2026-04", "url": "https://arxiv.org/abs/2512.08296", "kind": "primary" },
+    { "id": "turingpost", "title": "FOD#159: Is Graph Engineering Real?", "by": "Ksenia Se, Turing Post", "date": "2026-07-20", "url": "https://www.turingpost.com/p/is-graph-engineering-real-why-everyone-is-talking-about-it", "kind": "secondary" },
+    { "id": "quack", "title": "Harness, Loop, Graph", "by": "Axel Quack", "date": "2026-09-13", "url": "https://www.capturetheflag.today/agent-harness-loop-graph-engineering/", "kind": "secondary" },
+    { "id": "neyzis", "title": "Harness, Loops, Graphs: What Each Layer Fixes and What It Breaks", "by": "Neyzis, Towards AI", "date": "2026-11-21", "url": "https://pub.towardsai.net/harness-loops-graphs-what-each-layer-fixes-and-what-it-breaks-2fdd60fcee9c", "kind": "weak" },
+    { "id": "delost", "title": "Harness, Loops and Graphs: How to Build AI Agents That Actually Finish the Job (X article, seen only as search excerpts)", "by": "@thedelost", "date": "2026-12", "url": "https://x.com/thedelost/status/2130631025994629299", "kind": "weak" },
+    { "id": "langchain-2026", "title": "State of Agent Engineering (2026 page)", "by": "LangChain", "date": "2026", "url": "https://www.langchain.com/2026-state-of-agent-engineering", "kind": "primary" },
+    { "id": "langchain-2027", "title": "2027 State of Agent Engineering", "by": "LangChain", "date": "2026", "url": "https://langchain.com/state-of-agent-engineering", "kind": "primary" },
+    { "id": "deshmukh", "title": "Graph Engineering for AI Agents", "by": "Y. Deshmukh, Towards AI", "date": "2026-08", "url": "https://pub.towardsai.net/graph-engineering-9986f8d5bdbd", "kind": "weak" }
+  ]
+}
+</script>
+
+<section id="parts" data-title="Nodes, edges and typed state">
+<p>A control graph has three parts: nodes, edges and state. A node is a bounded unit of work: a model call, an agent loop, plain code or a human decision. An edge says what may run next. The state is one object that every node reads and returns. <cite data-s="langgraph-api feng-survey"></cite> This graph controls execution and has nothing to do with knowledge graphs or GraphRAG.</p>
+<p>The state should be typed. A <dfn>typed state</dfn> declares its fields, so a node that reads <code>patch</code> before any node wrote it is a visible error. A node is then a function from state to state, and a <dfn>conditional edge</dfn> is a function from state to the name of the next node.</p>
+<pre class="code" data-lang="python" data-caption="The shortlink state, one node and one conditional edge. fresh_reviewer stands for a model call in a new context."><code>from dataclasses import dataclass, replace
+
+@dataclass(frozen=True)
+class IssueState:
+    run_id: str
+    issue: int
+    kind: str = ""          # triage: "bug" or "feature"
+    patch: str = ""         # fix: a unified diff
+    verdict: str = ""       # review: "approve" or "revise"
+    notes: str = ""         # review: feedback for fix
+    fix_attempts: int = 0
+    approved_by: str = ""   # approval edge: a person
+    merged: bool = False
+
+def review(s: IssueState) -> IssueState:
+    verdict, notes = fresh_reviewer(s.issue, s.patch)
+    return replace(s, verdict=verdict, notes=notes)
+
+def after_review(s: IssueState) -> str:
+    if s.verdict == "approve":
+        return "approval"
+    return "fix" if s.fix_attempts &lt; 3 else "escalate"</code></pre>
+<p>Two more terms complete the vocabulary. A fan-out starts several successors in parallel. A <dfn>join</dfn> waits for a set of predecessors: all of them, any one, or a number known only at run time. <cite data-s="langgraph-api"></cite> When parallel nodes write the same field, the graph needs a merge rule per field. LangGraph calls it a reducer, and its default overwrites. <cite data-s="langgraph-api"></cite></p>
+<figure class="fig" data-caption="The shortlink graph and its state. The dashed box is a human decision. The right column names the node that writes each field.">
+<svg viewBox="0 0 640 400" role="img" aria-label="A graph of five steps in a column: triage, fix, review, approval and merge. Review has an edge back to fix labelled revise, at most 3. Approval is a human step. Beside the graph is the state object with fields issue, kind, patch, verdict, notes, fix_attempts, approved_by and merged, each tagged with the node that writes it.">
+<rect class="ln fill-surface" x="30" y="20" width="140" height="40"/>
+<text class="tx" x="100" y="45" font-size="15" text-anchor="middle">triage</text>
+<rect class="ln fill-surface" x="30" y="100" width="140" height="40"/>
+<text class="tx" x="100" y="125" font-size="15" text-anchor="middle">fix (a loop)</text>
+<rect class="ln fill-surface" x="30" y="180" width="140" height="40"/>
+<text class="tx" x="100" y="205" font-size="15" text-anchor="middle">review</text>
+<rect class="ln dash fill-surface" x="30" y="260" width="140" height="40"/>
+<text class="tx" x="100" y="285" font-size="15" text-anchor="middle">approval</text>
+<rect class="ln fill-accent" x="30" y="340" width="140" height="40"/>
+<text class="tx" x="100" y="365" font-size="15" text-anchor="middle">merge</text>
+<line class="ln" x1="100" y1="60" x2="100" y2="96" marker-end="url(#arr)"/>
+<line class="ln" x1="100" y1="140" x2="100" y2="176" marker-end="url(#arr)"/>
+<line class="ln" x1="100" y1="220" x2="100" y2="256" marker-end="url(#arr)"/>
+<line class="ln" x1="100" y1="300" x2="100" y2="336" marker-end="url(#arr)"/>
+<path class="ln-accent" fill="none" d="M170 200 H215 V120 H176" marker-end="url(#arr-accent)"/>
+<text class="tx2" x="224" y="155" font-size="14">revise,</text>
+<text class="tx2" x="224" y="173" font-size="14">at most 3</text>
+<text class="tx2" x="108" y="244" font-size="14">approve</text>
+<text class="tx2" x="108" y="324" font-size="14">a person signs</text>
+<rect class="ln fill-surface" x="330" y="60" width="290" height="250"/>
+<text class="tx" x="344" y="86" font-size="15">IssueState</text>
+<line class="ln2" x1="330" y1="96" x2="620" y2="96"/>
+<text class="tx-mono" x="344" y="120" font-size="14">issue: int</text>
+<text class="tx2" x="520" y="120" font-size="14">input</text>
+<text class="tx-mono" x="344" y="146" font-size="14">kind: str</text>
+<text class="tx2" x="520" y="146" font-size="14">triage</text>
+<text class="tx-mono" x="344" y="172" font-size="14">patch: str</text>
+<text class="tx2" x="520" y="172" font-size="14">fix</text>
+<text class="tx-mono" x="344" y="198" font-size="14">fix_attempts: int</text>
+<text class="tx2" x="520" y="198" font-size="14">fix</text>
+<text class="tx-mono" x="344" y="224" font-size="14">verdict: str</text>
+<text class="tx2" x="520" y="224" font-size="14">review</text>
+<text class="tx-mono" x="344" y="250" font-size="14">notes: str</text>
+<text class="tx2" x="520" y="250" font-size="14">review</text>
+<text class="tx-mono" x="344" y="276" font-size="14">approved_by: str</text>
+<text class="tx2" x="520" y="276" font-size="14">approval</text>
+<text class="tx-mono" x="344" y="302" font-size="14">merged: bool</text>
+<text class="tx2" x="520" y="302" font-size="14">merge</text>
+</svg>
+</figure>
+<p>A loop is a graph with one cycle: attempt, evaluate, and an edge back. The agent loop of <a class="xref" data-m="m07">Module 7</a> appears in the figure as the single node named fix. The graph adds nothing to that node. It adds the structure around it.</p>
+<div class="check" data-answer="1">
+<p class="q">In the code above, what does <code>after_review</code> return when the verdict is "revise" and <code>fix_attempts</code> is 3?</p>
+<ol><li>"fix"</li><li>"escalate"</li><li>"approval"</li><li>It raises an error.</li></ol>
+<p class="why">The cap is part of the edge. After three attempts the cycle ends and the run goes to a person, which bounds the cost of the cycle.</p>
+</div>
+</section>
+
+<section id="chain" data-title="What a prompt chain forgets">
+<p>A prompt chain keeps its state in prompt text, and that loses four things. Plouffe, who built a task board for agents and wrote up the result (one practitioner's account), lists them: the chain cannot say where it is, cannot run two things at once, cannot resume after a crash, and cannot stop two workers from taking the same job. <cite data-s="plouffe"></cite></p>
+<p>Each loss maps to a part of the graph (the mapping is our reasoning):</p>
+<div class="table"><table>
+<thead><tr><th>The chain cannot</th><th>The graph stores</th></tr></thead>
+<tbody>
+<tr><td>say where it is</td><td>the current node and the state, outside any context window</td></tr>
+<tr><td>run two things at once</td><td>dependency edges, so independent nodes are known</td></tr>
+<tr><td>resume after a crash</td><td>a checkpoint per node boundary</td></tr>
+<tr><td>prevent double work</td><td>a claim: one owner per task (<a class="xref" data-m="m10">Module 10</a>)</td></tr>
+</tbody>
+</table></div>
+<p>Plouffe's board uses three kinds of edge. Dependency edges are append-only and checked for cycles on insert. Claim edges allow one claimant per task. Approval edges route spending, legal and human-only actions to a person at every autonomy setting. <cite data-s="plouffe"></cite> He states that he did not test the claim race in his own system, so treat the design as a report and test yours.</p>
+<p>The same idea appears in the December 2026 X article by @thedelost, which we could not open and know only as excerpted in search results: a node is a bounded operation, an edge is a dependency or a state transition, and the graph holds the lifecycle. <cite data-s="delost"></cite> The survey by Feng and co-authors defines graph engineering as the use of explicit, changing graphs to organise task execution, agent coordination and runtime state. <cite data-s="feng-survey"></cite></p>
+<aside class="callout" data-kind="key" data-title="Compared to what?">
+<p>The baseline is one loop in one context. Sequential work, shared files and dense dependencies favour a single session, according to the vendor's own documentation for agent teams. <cite data-s="cc-teams"></cite> Issue #3 is a one-file fix and needs no graph. Build in the order harness, loop, graph: a graph over an unreliable loop multiplies the unreliability (practitioner view). <cite data-s="quack"></cite></p>
+</aside>
+<div class="check" data-answer="2">
+<p class="q">A nightly chain of five prompts dies at step 4. Nobody can tell whether step 3 sent its email. Which missing part caused that?</p>
+<ol><li>A conditional edge</li><li>A fan-out</li><li>Recorded position and effects outside the prompt</li><li>A larger context window</li></ol>
+<p class="why">The chain's only record was the conversation, which died with the process. A stored position and a ledger of effects answer the question. A larger window stores nothing after a crash.</p>
+</div>
+</section>
+
+<section id="durable" data-title="Durable execution: resume without repeating or reinventing">
+<p>A graph that checkpoints gives at-least-once execution, and that fact drives every rule in this section. A <dfn>checkpoint</dfn> is a saved copy of the state at a node boundary. LangGraph writes one at each step boundary, so a resumed node runs again from its first line and any effect it had before the crash repeats. <cite data-s="langgraph-api langgraph-persist"></cite> Temporal states the same contract for its activities: the code may execute more than once, while the engine records completion once. <cite data-s="temporal-activity"></cite> This is <dfn>durable execution</dfn>: the run survives the process.</p>
+<p>The first rule is the one from <a class="xref" data-m="m04">Module 4</a>, where the side-effect ledger was introduced: give every external effect an idempotency key that is the same on every retry. Temporal suggests the workflow run id joined to the activity id, and notes that the receiving service must enforce the key. <cite data-s="temporal-activity"></cite> For the merge node, <code>run_id:merge</code> will do.</p>
+<p>The second rule is specific to model calls, and a classical workflow engine does not need it. A deterministic step that re-runs computes the same value. A model call that re-runs returns a different one.</p>
+<p>Suppose fix produced patch A, pushed it under a key, and crashed before its checkpoint. On resume the model writes patch B. The key suppresses the second push, so the branch holds A while the state holds B. The effect happened once and the system is still wrong.</p>
+<pre class="code" data-lang="python" data-caption="Record first. A finished node is replayed from the log; an effect is built from the recording and carries a stable key."><code>def run_node(name, fn, s, log):
+    key = f"{s.run_id}:{name}:{s.fix_attempts}"
+    if key in log:            # finished before the crash
+        return log[key]       # replay; no model call
+    out = fn(s)               # stochastic: differs per run
+    log[key] = out            # durable before any effect
+    return out
+
+def merge(s, api):
+    api.merge(s.patch, idempotency_key=f"{s.run_id}:merge")
+    return replace(s, merged=True)</code></pre>
+<aside class="callout" data-kind="math" data-title="Effectively once">
+<p>Our reasoning: one visible effect per intended effect requires three things together. At-least-once execution (the engine retries). An idempotent effect (the key). A recorded output (the payload of the effect is read from the log, never regenerated). Remove the third and the retry is safe but the state is false.</p>
+</aside>
+<p>The same principle at the level of the whole graph is <dfn>deterministic replay</dfn>. Claude Code's workflow scripts resume by running the script again: finished agents return their saved results until the first agent whose prompt differs. Clock and random calls throw inside those scripts so that a relaunch makes the same calls. <cite data-s="cc-workflows"></cite> In Temporal, completed activities are not executed again during replay. <cite data-s="temporal-activity"></cite></p>
+<div class="check" data-answer="0">
+<p class="q">A node calls the model, then posts a comment built from the answer. Where must the log write go?</p>
+<ol><li>After the model call and before the post</li><li>After the post</li><li>Before the model call</li><li>Anywhere, if the post has a key</li></ol>
+<p class="why">Written after the post, a crash in between loses the answer and the re-run invents a new one. Written before the post, resume replays the recorded answer and the keyed post is safe to repeat.</p>
+</div>
+</section>
+
+<section id="span" data-title="Joins, timeouts and the critical path">
+<p>Parallel nodes shorten wall-clock time up to a limit set by the longest dependency path. Call the sum of all node durations the work, <span class="tex">T_1</span>. Call the longest path the <dfn>span</dfn>, <span class="tex">T_\infty</span>; it is also named the critical path. With <span class="tex">P</span> workers and a greedy scheduler (no worker idles while a node is ready), the wall-clock time <span class="tex">T_P</span> satisfies a standard bound:</p>
+<div class="tex">\max\!\left(\frac{T_1}{P},\; T_\infty\right) \;\le\; T_P \;\le\; \frac{T_1}{P} + T_\infty</div>
+<p>The assumptions: durations are fixed and known, workers are identical, and coordination is free. <a class="xref" data-m="m09">Module 9</a> adds the coordination term to Amdahl's law. Speedup <span class="tex">T_1/T_P</span> is therefore at most <span class="tex">\min(P,\; T_1/T_\infty)</span>.</p>
+<aside class="callout" data-kind="math" data-title="Planner, 16 workers, synthesiser">
+<p>A planner runs 2 minutes, 16 workers run 5 minutes each, a synthesiser runs 3. Work is <span class="tex">2 + 16 \times 5 + 3 = 85</span> minutes. Span is <span class="tex">2 + 5 + 3 = 10</span> minutes.</p>
+<p>At <span class="tex">P = 16</span> the bound gives <span class="tex">10 \le T_{16} \le 15.3</span>; the real schedule takes 10, a speedup of 8.5. No worker count beats 8.5. At <span class="tex">P = 4</span> the bound gives <span class="tex">21.25 \le T_4 \le 31.25</span>; the real schedule takes <span class="tex">2 + 4 \times 5 + 3 = 25</span>, a speedup of 3.4.</p>
+</aside>
+<p>Tokens follow the work, and parallelism only changes the clock. All 85 minutes of model time are paid for at any <span class="tex">P</span>, plus what the planner and synthesiser spend on coordination. Anthropic reports (vendor-measured) that its multi-agent research system used about 15 times the tokens of a chat, against about 4 times for one agent. <cite data-s="anthropic-mars"></cite></p>
+<p>A join adds its own delay. A wait-for-all join waits for the slowest branch. If branch durations are independent and exponential with mean <span class="tex">m</span> (a modelling choice; real tails are often heavier), the expected wait is <span class="tex">m H_n</span>, where <span class="tex">H_n = 1 + 1/2 + \dots + 1/n</span>. For 16 branches <span class="tex">H_{16} = 3.38</span>, so the join waits 3.38 times the mean branch. This is the case for a timeout on every node and for joins that proceed on a quorum.</p>
+<div class="check" data-answer="3">
+<p class="q">A wait-for-all join has 4 branches with independent exponential durations, mean 5 minutes. What is the expected wait?</p>
+<ol><li>5 minutes</li><li>20 minutes</li><li>6.7 minutes</li><li>10.4 minutes</li></ol>
+<p class="why"><span class="tex">H_4 = 1 + 1/2 + 1/3 + 1/4 = 2.083</span>, and <span class="tex">5 \times 2.083 = 10.4</span>. The join waits for the maximum, which is about twice the mean here.</p>
+</div>
+</section>
+
+<section id="shortlink" data-title="The shortlink graph, run and crashed">
+<p>The shortlink graph has four working nodes and one human edge, and each part exists to prevent a named failure. Triage reads the issue and sets <code>kind</code>. Fix is the loop from <a class="xref" data-m="m07">Module 7</a> with its tests as the done criterion. Review is a verifier in a fresh context, as in <a class="xref" data-m="m10">Module 10</a>. Merge is the only node with an effect outside the working copy.</p>
+<p>The conditional edge from review to fix carries the reviewer's notes and a cap of three. Without the cap, a patch the reviewer will never accept cycles until the budget ends. The plateau argument of Module 7 applies: if the task is one this model cannot solve, more passes do not help.</p>
+<p>The <dfn>approval edge</dfn> sits before merge because merge is the step that is hard to undo. One practitioner essay (a weak source, though the rule is sound) gates by reversibility and never by model confidence. <cite data-s="neyzis"></cite> Approval only at the end is safe only when every earlier step is reversible (our reasoning). Here triage, fix and review change a sandboxed copy, so one gate is enough.</p>
+<p>Some engines cannot pause mid-run at all: Claude Code workflows take no input during a run, so a sign-off between stages means two workflows. <cite data-s="cc-workflows"></cite> <a class="xref" data-m="m15">Module 15</a> asks when a human click carries information.</p>
+<p>Step through the graph in the lab, then break it.</p>
+<div class="lab" data-lab="graph" data-props='{"scenario":"shortlink"}' data-predict="Set Crash to During merge: the run crashes in the merge node after its effect was sent and before the checkpoint. On resume without an idempotency key, how many times does the effect happen? And how many tokens does a full restart spend compared with a resume?"></div>
+<p>What to notice. First, the state: each node changes only its own fields, and the run's position is a value you can read. Second, the crash (choose During merge, then try each of the three recoveries): resume without a key repeats the effect, resume with a key does not, and a restart pays again for every model call already made. Third, the review node is paid for on every run, whether or not it catches anything.</p>
+<aside class="callout" data-kind="field" data-title="What a gate can cost">
+<p>Plouffe reports that the quality gate in one of his pipelines consumed 51.5% of that pipeline's spend. <cite data-s="plouffe"></cite> This is a single account with no comparison run. It is a reason to measure the review node's cost per accepted patch.</p>
+</aside>
+<p>What does the graph add over one loop for shortlink? A resume point, a reviewer that did not write the patch, and a recorded human decision. It does not make the fix node better.</p>
+<p>Whether the total beats one agent with the same tokens is an empirical question. A study of 260 configurations on 6 benchmarks at matched tokens (v3, April 2026) measured a mean change of -0.3% (standard deviation 37.5%) for multi-agent systems, with a range from +80.8% to -70.0% (relative to the single-agent score). <cite data-s="kim-scaling"></cite> The desk exercise runs that comparison on your own tasks.</p>
+</section>
+
+<section id="hype" data-title="Hype check: what is old and what is new">
+<p>Most of graph engineering is distributed systems under a new name, and two parts are new. The term spread in July 2026. A widely read newsletter concluded within days that a loop is already a graph and that the label, more than the architecture, was the news. <cite data-s="turingpost"></cite> Plouffe calls the ideas older than language models. <cite data-s="plouffe"></cite> The survey treats graph engineering as a system-level discipline of its own. <cite data-s="feng-survey"></cite></p>
+<div class="table"><table>
+<thead><tr><th>2026 term</th><th>Older name</th></tr></thead>
+<tbody>
+<tr><td>node, conditional edge</td><td>state, guarded transition (state machines)</td></tr>
+<tr><td>dependency edges, fan-out, join</td><td>DAG schedulers and build systems</td></tr>
+<tr><td>steps that run in parallel rounds</td><td>Pregel (2010), which LangGraph follows <cite data-s="langgraph-api plouffe"></cite></td></tr>
+<tr><td>checkpoint, resume, replay</td><td>durable execution engines</td></tr>
+<tr><td>claim</td><td>lease or lock on a queue item</td></tr>
+</tbody>
+</table></div>
+<p>Two things have no close precedent (our reasoning). A node can be stochastic: its output differs between runs, so the graph needs an evaluator before it trusts the output and a recording before it replays it. And a model may rewrite the graph at run time, adding nodes the designer never drew. The survey calls the second one system evolution. <cite data-s="feng-survey"></cite> Classical engines assume the workflow definition is fixed and its steps are repeatable.</p>
+<aside class="callout" data-kind="pitfall" data-title="A statistic that does not exist">
+<p>An August 2026 article states that over 60% of production agent incidents are state management failures and credits LangChain's 2026 report, with no link. <cite data-s="deshmukh"></cite> The 2026 report page (1,340 responses) and its successor (1,106 responses) contain neither the figure nor the words "incident" or "state management". <cite data-s="langchain-2026 langchain-2027"></cite> The number supports this module's argument, and it is still false as attributed. Open the primary source before repeating a figure, most of all when the figure agrees with you.</p>
+</aside>
+<p>On frameworks: LangGraph, Google's ADK, CrewAI Flows and Claude Code's workflows all implement the parts above with different defaults, and the dated comparison table is in <a class="xref" data-m="m17">Module 17</a>.</p>
+<p>What would show the graph was the wrong choice? A single agent at the same tokens that matches its pass rate, or a critical path equal to the work, as in issue #12. In both cases the graph costs tokens and joins and returns nothing.</p>
+<div class="check" data-answer="1">
+<p class="q">Which statement about a 2026 agent graph would a workflow-engine designer from 2015 find unfamiliar?</p>
+<ol><li>A crashed step runs again on resume.</li><li>Re-running a completed step can yield a different result.</li><li>Parallel branches meet at a join.</li><li>A transition depends on the state.</li></ol>
+<p class="why">Retries, joins and guarded transitions are standard. A step whose result changes on every run is the new element, and it is why recorded outputs matter.</p>
+</div>
+</section>

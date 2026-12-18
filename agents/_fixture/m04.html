@@ -1,0 +1,279 @@
+<script type="application/json" id="module">
+{
+ "id": "m04",
+ "n": 4,
+ "part": 2,
+ "title": "Building a harness",
+ "subtitle": "From one chat-completion call",
+ "summary": "Fixture text for app development. The real module replaces it.",
+ "capability": "Write the loop, the tool dispatch and the policy check yourself.",
+ "objectives": [
+  "Explain the fixture objective one.",
+  "Compute the fixture objective two.",
+  "Choose the fixture objective three."
+ ],
+ "takeaways": [
+  "Fixture takeaway one, short and standalone.",
+  "Fixture takeaway two with math <span class=\"tex\">p^n</span>.",
+  "Fixture takeaway three.",
+  "Fixture takeaway four."
+ ],
+ "quiz": [
+  {
+   "q": "Fixture question 1 for Building a harness. Which option is marked correct?",
+   "options": [
+    "Option one",
+    "Option two",
+    "Option three",
+    "Option four"
+   ],
+   "answer": 0,
+   "why": "Fixture explanation: option one is the marked answer for this item."
+  },
+  {
+   "q": "A step succeeds with probability <span class=\"tex\">q = 0.8</span> and is retried up to 3 times with a perfect check. What is the step reliability?",
+   "options": [
+    "0.800",
+    "0.992",
+    "0.512",
+    "0.960"
+   ],
+   "answer": 1,
+   "why": "<span class=\"tex\">1 - 0.2^3 = 0.992</span>. The value 0.512 is three steps chained, which is the opposite effect."
+  },
+  {
+   "q": "Fixture question 3 for Building a harness. Which option is marked correct?",
+   "options": [
+    "Option one",
+    "Option two",
+    "Option three",
+    "Option four"
+   ],
+   "answer": 2,
+   "why": "Fixture explanation: option three is the marked answer for this item."
+  },
+  {
+   "q": "Fixture question 4 for Building a harness. Which option is marked correct?",
+   "options": [
+    "Option one",
+    "Option two",
+    "Option three",
+    "Option four"
+   ],
+   "answer": 3,
+   "why": "Fixture explanation: option four is the marked answer for this item."
+  },
+  {
+   "q": "Fixture question 5 for Building a harness. Which option is marked correct?",
+   "options": [
+    "Option one",
+    "Option two",
+    "Option three",
+    "Option four"
+   ],
+   "answer": 0,
+   "why": "Fixture explanation: option one is the marked answer for this item."
+  }
+ ],
+ "cards": [
+  {
+   "front": "Fixture card 1: what does tool dispatch mean?",
+   "back": "The harness code that maps a proposed call to a function and runs it."
+  },
+  {
+   "front": "Fixture card 2: what does trace mean?",
+   "back": "The ordered record of every request, proposal, verdict and result in a run."
+  },
+  {
+   "front": "Fixture card 3: what does idempotency mean?",
+   "back": "The property that running an action twice has the same effect as running it once."
+  },
+  {
+   "front": "Fixture card 4: what does step budget mean?",
+   "back": "A bound on the number of loop passes, which guarantees termination."
+  },
+  {
+   "front": "Fixture card: what bounds the loop?",
+   "back": "The step budget."
+  },
+  {
+   "front": "Fixture card: who decides whether a call runs?",
+   "back": "The harness, by policy."
+  }
+ ],
+ "exercise": {
+  "title": "Fixture exercise for Building a harness",
+  "phone": "Fixture phone prompt: name one place in the shortlink agent where this module's idea applies, and say why.",
+  "desk": {
+   "brief": "Fixture desk brief. Build the smallest thing that shows the idea, using the companion code.",
+   "steps": [
+    "Fixture step one.",
+    "Fixture step two.",
+    "Fixture step three."
+   ],
+   "deliverable": "A fixture deliverable.",
+   "rubric": [
+    "Fixture rubric item one.",
+    "Fixture rubric item two."
+   ]
+  },
+  "transfer": "Fixture transfer prompt: where does this idea apply in your own system?"
+ },
+ "glossary": [
+  {
+   "term": "tool dispatch",
+   "def": "The harness code that maps a proposed call to a function and runs it."
+  },
+  {
+   "term": "trace",
+   "def": "The ordered record of every request, proposal, verdict and result in a run."
+  },
+  {
+   "term": "idempotency",
+   "def": "The property that running an action twice has the same effect as running it once."
+  },
+  {
+   "term": "step budget",
+   "def": "A bound on the number of loop passes, which guarantees termination."
+  }
+ ],
+ "sources": [
+  {
+   "id": "fx1",
+   "title": "Fixture source 1 for module 04",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m04/1",
+   "kind": "primary"
+  },
+  {
+   "id": "fx2",
+   "title": "Fixture source 2 for module 04",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m04/2",
+   "kind": "secondary"
+  },
+  {
+   "id": "fx3",
+   "title": "Fixture source 3 for module 04",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m04/3",
+   "kind": "report"
+  },
+  {
+   "id": "fx4",
+   "title": "Fixture source 4 for module 04",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m04/4",
+   "kind": "weak"
+  },
+  {
+   "id": "fx5",
+   "title": "Fixture source 5 for module 04",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m04/5",
+   "kind": "primary"
+  },
+  {
+   "id": "fx6",
+   "title": "Fixture source 6 for module 04",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m04/6",
+   "kind": "report"
+  }
+ ]
+}
+</script>
+<section id="one-call" data-title="Start from one call">
+<p>A harness starts as one request to a chat-completion endpoint. Everything else is code you add around it. <cite data-s="fx1"></cite></p>
+<pre class="code" data-lang="python" data-caption="The whole model interface: messages in, one reply out."><code>import json, urllib.request
+
+def model(messages, tools=None):
+    body = {"model": MODEL, "messages": messages}
+    if tools:
+        body["tools"] = tools
+    req = urllib.request.Request(URL, json.dumps(body).encode(),
+                                 {"Authorization": "Bearer " + KEY})
+    with urllib.request.urlopen(req) as r:
+        return json.load(r)["choices"][0]["message"]</code></pre>
+<p>The reply is data. Nothing has happened in the world yet.</p>
+<div class="check" data-answer="1"><p class="q">After <code>model()</code> returns a tool call, what has changed outside the process?</p><ol><li>The tool has run</li><li>Nothing</li><li>The file has been edited</li></ol><p class="why">A tool call in a reply is a proposal. The harness has not dispatched it.</p></div>
+</section>
+<section id="dispatch" data-title="Tool dispatch">
+<p>This is the code-heavy fixture section. <dfn>Tool dispatch</dfn> maps a proposed call to a function. <cite data-s="fx2"></cite></p>
+<pre class="code" data-lang="python" data-caption="Dispatch with argument validation. A malformed call becomes an observation."><code>TOOLS = {"read_file": read_file, "run_tests": run_tests}
+
+def dispatch(call):
+    fn = TOOLS.get(call["name"])
+    if fn is None:
+        return "error: unknown tool " + call["name"]
+    try:
+        args = json.loads(call["arguments"])
+    except ValueError as e:
+        return "error: arguments are not JSON: " + str(e)
+    try:
+        return str(fn(**args))[:8000]       # cap the observation
+    except Exception as e:                  # never crash the loop
+        return "error: " + type(e).__name__ + ": " + str(e)</code></pre>
+<p>The tool schema the model reads is plain JSON:</p>
+<pre class="code" data-lang="json"><code>{
+  "name": "read_file",
+  "description": "Read a UTF-8 text file from the repository.",
+  "parameters": {
+    "type": "object",
+    "properties": { "path": { "type": "string" } },
+    "required": ["path"]
+  }
+}</code></pre>
+<p>And the policy can live in a config file:</p>
+<pre class="code" data-lang="yaml" data-caption="policy.yaml"><code># deny by default
+allow:
+  - read_file
+  - run_tests
+deny_patterns:
+  - "pip install"
+max_steps: 20</code></pre>
+<pre class="code" data-lang="bash"><code>python agent.py --task "fix issue 3" --max-steps 20
+echo "exit code: $?"</code></pre>
+<div class="check" data-answer="2"><p class="q">The model sends arguments that are not valid JSON. What should the harness do?</p><ol><li>Raise and end the run</li><li>Guess the arguments</li><li>Return the parse error as the tool result</li><li>Retry the same request silently</li></ol><p class="why">An error the model can read is an observation it can recover from on the next pass.</p></div>
+</section>
+<section id="the-loop" data-title="The loop in 30 lines">
+<p>The loop joins the two halves. It needs a <dfn>step budget</dfn> and a <dfn>trace</dfn>. <cite data-s="fx3"></cite></p>
+<pre class="code" data-lang="js" data-caption="The same loop in JavaScript, to exercise the js highlighter."><code>async function agent(task, maxSteps = 20) {
+  const messages = [system(), user(task)];
+  for (let step = 0; step < maxSteps; step++) {
+    const reply = await model(messages);   // propose
+    messages.push(reply);
+    if (!reply.tool_calls) return reply.content;
+    for (const call of reply.tool_calls) {
+      const result = allowed(call) ? await dispatch(call)
+                                   : `denied: ${reason(call)}`;
+      messages.push({ role: "tool", id: call.id, content: result });
+    }
+  }
+  return "stopped: step budget exhausted";
+}</code></pre>
+<div class="lab" data-lab="loop" data-props='{"scenario":"fix-test","mode":"faults"}' data-predict="With a tool timeout injected on pass 2, how many extra passes will the run need? Commit to a number first."></div>
+<p>Notice which faults the loop absorbs and which end the run.</p>
+<div class="check" data-answer="0"><p class="q">Which line guarantees that <code>agent</code> returns?</p><ol><li>The bound on <code>step</code></li><li>The check for <code>tool_calls</code></li><li>The call to <code>dispatch</code></li></ol><p class="why">The model may ask for tools forever. Only the bound on the loop variable forces a return.</p></div>
+</section>
+<section id="retries" data-title="Retries and idempotency">
+<p>A retry repeats an action. If the action has a side effect, the harness needs <dfn>idempotency</dfn> or it will do the thing twice. <cite data-s="fx4"></cite></p>
+<aside class="callout" data-kind="pitfall" data-title="The duplicate side effect"><p>A timeout does not mean the action failed. The request may have landed and only the reply was lost.</p><ul><li>Attach an idempotency key to every write.</li><li>Record the key in the trace before the call.</li></ul></aside>
+<aside class="callout" data-kind="math" data-title="Expected attempts"><p>With per-attempt success <span class="tex">q</span> and a cap of <span class="tex">k</span>, the expected number of attempts is</p><div class="tex">E[A] = \frac{1 - (1-q)^{k}}{q}</div><p>At <span class="tex">q = 0.8</span> and <span class="tex">k = 3</span> that is <span class="tex">0.992 / 0.8 = 1.24</span>.</p></aside>
+<aside class="callout" data-kind="hype" data-title="self-healing agents"><p>A retry with a check is a control loop. The phrase adds nothing to that description. <cite data-s="fx5"></cite></p></aside>
+</section>
+<section id="traces" data-title="Traces first">
+<p>Write the trace before the features. Every request, proposal, verdict and result goes in, with token counts. <cite data-s="fx6"></cite></p>
+<aside class="callout" data-kind="key"><p>If a run cannot be replayed from its trace, the harness is not finished.</p></aside>
+<pre class="code" data-lang="text" data-caption="One line per event."><code>12:00:01 request   tokens=4512
+12:00:03 proposal  run_tests()
+12:00:03 verdict   allow
+12:00:09 result    2 failed, 39 passed   tokens=+3290</code></pre>
+<p><a class="xref" data-m="m00">Module 00</a> introduced the stack this harness sits in.</p>
+</section>

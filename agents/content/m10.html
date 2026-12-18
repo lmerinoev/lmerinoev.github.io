@@ -1,0 +1,191 @@
+<section id="m10-brief" data-title="Brief: all a worker knows"><h2>Brief: all a worker knows</h2>
+  <p>A worker in a separate context window knows what its <dfn data-term="brief" tabindex="0">brief</dfn> says and nothing else. Coordination engineering is the set of mechanisms that let several such workers produce one coherent result. This module files them under three heads: the brief (what each worker knows), ownership (who may change what) and verification (who checks, and with what context). Each mechanism below is given with the failure it prevents and its cost.</p>
+  <p>The cheapest mechanism is to need none: one agent in sequence has no briefs to write and nothing to merge. <a class="xref" data-m="m09" href="#/m/m09">Module 9</a> decided when a team is justified. Everything here assumes the task passed that test, as issue #7 does.</p>
+  <p><a class="xref" data-m="m06" href="#/m/m06">Module 6</a> taught the fields: objective, output format, tools and sources, and task boundaries (Anthropic's four), plus a checkable done criterion <sup class="cite"><a href="#src-m10-1" data-src="1">1</a></sup>. For a subagent, three additions matter. The brief carries the shared decisions, because the worker cannot ask what the others chose. The output format is a short verdict with evidence and a reference to files, so the orchestrator's window stays small. And the brief says what to do when blocked, because a worker with no exit will improvise outside its lane.</p>
+  <figure class="codeblock" data-lang="md"><div class="codeblock-bar"><span class="codeblock-lang">md</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code># Brief: docs for issue #7 (rate limiting)
+
+## Objective
+Document rate limiting (every route) in docs/api.md so that a
+client author can handle a refusal without reading the code.
+
+## Contract (fixed; do not change, do not re-derive)
+- Over the limit: status 429, body
+  {"error": "rate_limited", "retry_after": seconds}.
+- Two new Config fields: rate_limit (requests per minute) and
+  rate_burst (bucket capacity). rate_limit = 0 disables limiting.
+
+## Tools and sources
+read_file, search, write_file. Read docs/api.md and
+shortlink/config.py. Do not open the other workers' branches.
+
+## Boundaries
+- You may write docs/api.md only. Everything else is read-only.
+- Rate limiting only. Other doc errors go under ISSUES, unfixed.
+- Budget: 15 tool calls. Stop and report when it is spent.
+
+## Done when
+- docs/api.md has a "Rate limiting" section that covers the 429
+  response and names both Config fields.
+- `grep -c rate_limited docs/api.md` prints 1 or more.
+- No file other than docs/api.md differs from trunk.
+
+## Return (at most 150 words)
+PASS, ISSUES or BLOCKED on line one. Then the sections you
+changed, the grep output, and anything you saw but did not fix.</code></pre><figcaption>The complete brief for the docs worker on issue #7. Contract values are the orchestrator's; yours may differ.</figcaption></figure>
+  <p><strong>Effort budgets.</strong> A lead with no sizing rule over-spawns. Anthropic's research lead carries rules in its prompt: one agent and 3 to 10 tool calls for a fact lookup, 2 to 4 subagents with 10 to 15 calls each for a comparison, more than 10 subagents only for complex research. Early versions without them spawned 50 subagents for simple queries (self-reported) <sup class="cite"><a href="#src-m10-1" data-src="1">1</a></sup>.</p>
+  <p><strong>Prevents:</strong> duplicated work, off-target work, and reports too long to read. <strong>Costs:</strong> the orchestrator's time and tokens to write it, which is the per-channel term of Module 9, and the design work of fixing the contract first. If you cannot write the contract, the task does not split.</p>
+  <div class="lab" data-lab="brief" data-props="{&quot;preset&quot;:&quot;subagent&quot;}" data-predict="Remove the Boundaries field from a subagent brief for issue #7. What does the worker do that it should not, and which other worker pays for it?"></div>
+  <p>What to notice: each empty field maps to one specific failure, and the boundaries field is the one whose absence damages another worker's lane instead of this worker's own output.</p>
+</section>
+
+<section id="m10-ownership" data-title="Ownership: one writer per path, one workspace per writer"><h2>Ownership: one writer per path, one workspace per writer</h2>
+  <p><dfn data-term="write ownership" tabindex="0">Write ownership</dfn> means each file or module has exactly one agent allowed to change it during a run. It prevents the most direct team failure: two agents edit one file and one overwrites the other, which Claude Code's documentation names as the result of two teammates on the same file <sup class="cite"><a href="#src-m10-2" data-src="2">2</a></sup>. In ParallACT, assigning explicit subtask ownership was the intervention that helped most (measured, preprint) <sup class="cite"><a href="#src-m10-3" data-src="3">3</a></sup>.</p>
+  <p>Cognition's 2026 position is the limiting case: <q>writes stay single-threaded</q> <sup class="cite"><a href="#src-m10-4" data-src="4">4</a></sup>, with extra agents supplying search, review and advice. Per-path ownership relaxes that to several writers on disjoint paths. It is safe only when the paths are disjoint in decisions as well as in bytes, which the contract in the brief is there to guarantee.</p>
+  <p>Ownership stated in prose is a request. Make it a policy. The companion harness has a <code>Policy</code> with <code>allow</code> and <code>read_only</code> roots, and a write to a read-only root comes back to the model as a denial it can read (<a class="xref" data-m="m04" href="#/m/m04">Module 4</a>). Give the docs worker a policy in which everything but <code>docs</code> is read-only, and the boundary no longer depends on the worker remembering it.</p>
+  <p><strong>Isolated workspaces.</strong> Ownership stops two writers changing one file. It does not stop one writer's half-finished edit breaking another's test run in a shared directory, so give each writer its own working copy.</p>
+  <p>A git <dfn data-term="worktree" tabindex="0">worktree</dfn> is a second working directory on the same repository with its own HEAD, index and files, and git refuses by default to check out one branch in two worktrees <sup class="cite"><a href="#src-m10-5" data-src="5">5</a></sup>. A container per agent, each cloning a bare repository, is the heavier form used in the 16-agent compiler build <sup class="cite"><a href="#src-m10-6" data-src="6">6</a></sup>. Use a container when workers also need separate processes, ports or credentials.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 640 430" role="img" aria-label="Diagram. An orchestrator sends a brief to each of three workers. The code worker owns api.py, ratelimit.py, config.py and store.py under shortlink/, the tests worker owns tests, the docs worker owns docs/api.md, each in its own worktree. All three send branches to a merge queue, the only writer to trunk. A fresh verifier reads the candidate and returns a verdict to the queue.">
+      <rect class="fill-surface ln" x="220" y="12" width="200" height="50" rx="6"></rect>
+      <text class="tx" x="320" y="34" font-size="15" text-anchor="middle">orchestrator</text>
+      <text class="tx2" x="320" y="53" font-size="14" text-anchor="middle">contract, 3 briefs</text>
+      <line class="ln" x1="260" y1="62" x2="115" y2="116" marker-end="url(#arr)"></line>
+      <line class="ln" x1="320" y1="62" x2="320" y2="116" marker-end="url(#arr)"></line>
+      <line class="ln" x1="380" y1="62" x2="525" y2="116" marker-end="url(#arr)"></line>
+      <text class="tx2" x="150" y="88" font-size="14" text-anchor="end">brief</text>
+      <rect class="fill-surface ln" x="20" y="120" width="190" height="96" rx="6"></rect>
+      <text class="tx" x="115" y="142" font-size="15" text-anchor="middle">code worker</text>
+      <text class="tx-mono" x="115" y="163" font-size="14" text-anchor="middle">api.py, ratelimit.py</text>
+      <text class="tx-mono" x="115" y="182" font-size="14" text-anchor="middle">config.py, store.py</text>
+      <text class="tx2" x="115" y="204" font-size="14" text-anchor="middle">worktree A</text>
+      <rect class="fill-surface ln" x="225" y="120" width="190" height="96" rx="6"></rect>
+      <text class="tx" x="320" y="142" font-size="15" text-anchor="middle">tests worker</text>
+      <text class="tx-mono" x="320" y="172" font-size="14" text-anchor="middle">tests/</text>
+      <text class="tx2" x="320" y="204" font-size="14" text-anchor="middle">worktree B</text>
+      <rect class="fill-surface ln" x="430" y="120" width="190" height="96" rx="6"></rect>
+      <text class="tx" x="525" y="142" font-size="15" text-anchor="middle">docs worker</text>
+      <text class="tx-mono" x="525" y="172" font-size="14" text-anchor="middle">docs/api.md</text>
+      <text class="tx2" x="525" y="204" font-size="14" text-anchor="middle">worktree C</text>
+      <line class="ln" x1="115" y1="216" x2="225" y2="268" marker-end="url(#arr)"></line>
+      <line class="ln" x1="320" y1="216" x2="300" y2="268" marker-end="url(#arr)"></line>
+      <line class="ln" x1="525" y1="216" x2="375" y2="268" marker-end="url(#arr)"></line>
+      <text class="tx2" x="120" y="250" font-size="14" text-anchor="middle">branch</text>
+      <rect class="fill-surface ln-accent" x="180" y="272" width="240" height="56" rx="6"></rect>
+      <text class="tx" x="300" y="295" font-size="15" text-anchor="middle">merge queue (serial)</text>
+      <text class="tx2" x="300" y="315" font-size="14" text-anchor="middle">tests on trunk + branch</text>
+      <line class="ln-accent" x1="300" y1="328" x2="300" y2="372" marker-end="url(#arr-accent)"></line>
+      <text class="tx2" x="310" y="356" font-size="14">only writer</text>
+      <rect class="fill-accent" x="180" y="376" width="240" height="40" rx="6"></rect>
+      <text class="tx" x="300" y="401" font-size="15" text-anchor="middle">trunk</text>
+      <rect class="fill-surface ln dash" x="470" y="272" width="150" height="72" rx="6"></rect>
+      <text class="tx" x="545" y="295" font-size="15" text-anchor="middle">fresh verifier</text>
+      <text class="tx2" x="545" y="315" font-size="14" text-anchor="middle">diff + criteria</text>
+      <text class="tx2" x="545" y="334" font-size="14" text-anchor="middle">no transcripts</text>
+      <line class="ln dash" x1="470" y1="300" x2="424" y2="300" marker-end="url(#arr)"></line>
+      <text class="tx2" x="545" y="366" font-size="14" text-anchor="middle">PASS / ISSUES</text>
+    </svg>
+  <figcaption><span class="fig-n">Figure 10.1</span> The structured team for issue #7. Briefs go down, branches go to one queue, and only the queue writes to trunk. The verifier starts fresh and sees the candidate, not the workers' transcripts.</figcaption></figure>
+  <p><strong>Prevents:</strong> overwrites and broken shared state. <strong>Costs:</strong> a worker that sees a bug outside its paths can only report it, and each workspace needs setup, disk and cleanup. The work now exists as three branches that still have to become one.</p>
+  <div class="check" data-answer="2">
+    <p class="q">The tests worker finds that its new test fails because of a typo in <code>shortlink/config.py</code>, which the code worker owns. What is the correct behaviour under the structure above?</p>
+    <ol>
+      <li>Fix the typo, since it blocks the test.</li>
+      <li>Delete the failing test.</li>
+      <li>Return ISSUES with the failing output and the file and line, and leave the file alone.</li>
+      <li>Message the docs worker.</li>
+    </ol>
+    <p class="why">The policy would deny the write anyway. The report goes to the orchestrator, which owns routing between lanes. Deleting the test hides the only evidence.</p>
+  </div>
+</section>
+
+<section id="m10-claims" data-title="Ownership: claims, leases and caps"><h2>Ownership: claims, leases and caps</h2>
+  <p>When workers pick their own tasks from a board, the claim must be atomic and it must expire. An <dfn data-term="atomic claim" tabindex="0">atomic claim</dfn> succeeds for exactly one worker. Without it two workers take the same task and you pay twice for one result.</p>
+  <p>Three implementations appear in the field. Claude Code's teams use file locking on a shared task list with three states (pending, in progress, completed) and block a task until its dependencies complete <sup class="cite"><a href="#src-m10-2" data-src="2">2</a></sup>. The compiler build used a lock file per task committed to git: when two agents claim the same task, the second one's push fails and it picks another <sup class="cite"><a href="#src-m10-6" data-src="6">6</a></sup>. A database row updated under a lock is the third.</p>
+  <p>Atomicity is half the problem. Cursor reports that with a coarse lock on a shared coordination file, agents held locks too long, failed while holding them, or wrote without acquiring them, and twenty agents ran at the throughput of two or three (self-reported) <sup class="cite"><a href="#src-m10-7" data-src="7">7</a></sup>. Optimistic concurrency fixed the brittleness, but without a hierarchy agents became risk-averse and avoided hard tasks <sup class="cite"><a href="#src-m10-7" data-src="7">7</a></sup>. The same docs for Claude Code list a milder form: a teammate fails to mark a task complete and its dependents stay blocked <sup class="cite"><a href="#src-m10-2" data-src="2">2</a></sup>.</p>
+  <p>The standard remedy is older than agents. A <dfn data-term="lease" tabindex="0">lease</dfn> is a claim valid for a limited time; the idea was introduced for distributed file caches in 1989 so that a crashed holder delays others only until the term ends <sup class="cite"><a href="#src-m10-8" data-src="8">8</a></sup>. The holder renews it with a <dfn data-term="heartbeat" tabindex="0">heartbeat</dfn>. Applying it to agent task boards is our recommendation:</p>
+  <figure class="codeblock" data-lang="json"><div class="codeblock-bar"><span class="codeblock-lang">json</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>{
+  <span class="tk-k">"id"</span>: "issue7-docs",
+  <span class="tk-k">"state"</span>: "in_progress",
+  <span class="tk-k">"owner"</span>: "worker-c",
+  <span class="tk-k">"attempt"</span>: <span class="tk-n">2</span>,
+  <span class="tk-k">"lease_until"</span>: <span class="tk-n">1766000150</span>,
+  <span class="tk-k">"heartbeat_every_s"</span>: <span class="tk-n">30</span>,
+  <span class="tk-k">"blocked_by"</span>: []
+}</code></pre><figcaption>A task record with a lease. A sweeper returns any task whose lease_until has passed to pending and removes its worktree.</figcaption></figure>
+  <p>Set the term longer than the longest single step (one model call plus one tool call), and heartbeat from the harness loop, not from the model.</p>
+  <p>Two costs follow. A dead worker's task waits up to one term before anyone else may take it. And a slow worker whose lease lapsed may still finish and push. The merge queue of the next section is the fence: a stale branch is tested against current trunk and rejected, so a duplicate costs tokens and cannot corrupt trunk. Count attempts on the record, so a task that kills every worker escalates instead of cycling.</p>
+  <p><strong>Rate limits and concurrency caps.</strong> Workers share one provider quota. Anthropic's API sets limits per organisation in requests, input tokens and output tokens per minute, answers an excess with status 429 and a <code>retry-after</code> header, and separately limits sharp increases in usage, so a burst can be refused while under the per-minute limits <sup class="cite"><a href="#src-m10-9" data-src="9">9</a></sup>. Sixteen workers started in the same second are such a burst.</p>
+  <p>Cap concurrency in the scheduler, stagger starts, back off on 429 with jitter, and give each worker its own token budget so one runaway cannot spend the team's. Products ship caps for the same reason: Claude Code's workflow scripts default to 16 concurrent agents and 1,000 agent calls per run, and its teams documentation suggests starting with 3 to 5 teammates (both dated December 2026) <sup class="cite"><a href="#src-m10-10" data-src="10">10</a><span>,</span><a href="#src-m10-2" data-src="2">2</a></sup>.</p>
+  <div class="check" data-answer="1">
+    <p class="q">A lease term is 120 s with a 30 s heartbeat. A worker's last renewal is at t = 30 s and it dies at t = 40 s. When does the task return to the board?</p>
+    <ol>
+      <li>t = 40 s</li>
+      <li>t = 150 s</li>
+      <li>t = 120 s</li>
+      <li>t = 60 s</li>
+    </ol>
+    <p class="why">Expiry is 120 s after the last renewal: 30 + 120 = 150 s. The wait is the price of not needing a failure detector.</p>
+  </div>
+</section>
+
+<section id="m10-trunk" data-title="Ownership: one writer to trunk"><h2>Ownership: one writer to trunk</h2>
+  <p>Three green branches do not make a green trunk. Each worker's tests ran against the trunk it started from, and the contradiction between two branches exists only in their combination. A <dfn data-term="merge queue" tabindex="0">merge queue</dfn> is the single serial path that closes this gap.</p>
+  <p>GitHub's implementation is a clear reference. The queue groups each change with the latest base branch and the changes ahead of it, runs the required checks on that temporary combination, merges first in first out when the checks pass, and removes a change that fails or conflicts <sup class="cite"><a href="#src-m10-11" data-src="11">11</a></sup>. For shortlink the required check is the full test suite plus the done predicates of issue #7. The rule that makes it work is exclusivity: no worker and no orchestrator pushes to trunk by any other path.</p>
+  <p>A third-party port of pstack (the plugin by Lauren Tan, who builds Grok Bot at SpaceXAI, the merged SpaceX and xAI) describes this arrangement as practised: each unit of work in its own worktree, a reviewer from a different model family checking the commit when one is available, and a landing queue as the only writer to trunk <sup class="cite"><a href="#src-m10-12" data-src="12">12</a></sup>. This is one practitioner's repository; we read its description and one pull request, not its full documentation. Whether a different model family reviews better is taken up in <a class="xref" data-m="m12" href="#/m/m12">Module 12</a>, where the measured support is mixed.</p>
+  <p><strong>Prevents:</strong> an integrated result that fails although every part passed, and stale work landing after a lease lapsed. <strong>Costs:</strong> serial time. The queue is part of the serial fraction of Module 9: three branches with a four-minute check add twelve minutes that no extra worker removes. A rejected branch also needs a route back to its owner with the failure attached.</p>
+  <p>The queue should be code, not an agent. Cursor tried a dedicated integrator role and removed it because it created more bottlenecks than it solved (self-reported) <sup class="cite"><a href="#src-m10-7" data-src="7">7</a></sup>.</p>
+  <p>The simulator now runs issue #7 with all of the above switched on.</p>
+  <div class="lab" data-lab="team" data-props="{&quot;preset&quot;:&quot;structured&quot;}" data-predict="Three workers with briefs, owned paths, worktrees and a merge queue. Is wall-clock time shorter than the single agent, and where does the team spend the time it does not save?"></div>
+  <p>What to notice: collisions drop to zero and the remaining cost moves to the serial ends, briefing at the start and the queue and verifier at the end. Turn off file ownership alone, then isolated workspaces alone, and see which failure each one was holding back. Then check the last row: with tokens capped at the single agent's total, the structured team runs out of budget before it finishes on almost every seed. Its wall-clock gain is bought with extra tokens. That is the outcome Module 9 told you to expect on a task this small.</p>
+  <div class="check" data-answer="0">
+    <p class="q">The code branch and the tests branch each pass their own run. In the queue, the combination fails. Which statement is correct?</p>
+    <ol>
+      <li>The queue did its job; the failing branch returns to its owner with the output.</li>
+      <li>The queue is misconfigured, since both branches were green.</li>
+      <li>The orchestrator should edit the tests on trunk to pass.</li>
+      <li>The verifier should have caught it earlier.</li>
+    </ol>
+    <p class="why">A failure visible only in combination is what the queue exists to find. A hand edit on trunk would break the single-writer rule and ownership at once.</p>
+  </div>
+</section>
+
+<section id="m10-verify" data-title="Verification: fresh context, files, gates"><h2>Verification: fresh context, files, gates</h2>
+  <p>Verification by the author is a weak check, and verification by a reader of the author's transcript is not much stronger. A <dfn data-term="fresh-context verifier" tabindex="0">fresh-context verifier</dfn> receives the artifact, the done criteria and tools to test with, and none of the author's reasoning <sup class="cite"><a href="#src-m10-4" data-src="4">4</a><span>,</span><a href="#src-m10-13" data-src="13">13</a></sup>. It prevents the false "done": in the notation of <a class="xref" data-m="m07" href="#/m/m07">Module 7</a> it is the team's means of lowering a.</p>
+  <p>Three rules make it worth its tokens.</p>
+  <ul>
+    <li><strong>Evidence, not opinion.</strong> The verifier runs the tests, exercises the behaviour and reads the diff, and returns PASS or ISSUES with output attached. The reported failure is early victory: it runs a couple of checks and passes the work <sup class="cite"><a href="#src-m10-13" data-src="13">13</a></sup>. A minimum list of checks in its brief counters that.</li>
+    <li><strong>The verdict binds to a patch.</strong> pstack's merge flow, as described in a secondary write-up, requires a verdict on the exact patch plus passing checks on a fresh rebase, and the author's own opinion does not count <sup class="cite"><a href="#src-m10-14" data-src="14">14</a></sup>. A change after the verdict needs a new verdict.</li>
+    <li><strong>A channel back.</strong> Cognition notes that the author needs a way to filter review findings against the user's instructions, since the reviewer never saw them <sup class="cite"><a href="#src-m10-4" data-src="4">4</a></sup>. Findings go to the owner; the verifier does not edit.</li>
+  </ul>
+  <p><strong>Costs:</strong> a second read of everything, and its own error rates. A model verifier has a false-accept rate you must estimate (<a class="xref" data-m="m08" href="#/m/m08">Module 8</a>). Where a deterministic check exists, run it first and spend the model on what the check cannot see.</p>
+  <p><strong>Durable state in files.</strong> Workers write their output to files and return a reference with a short summary. Passing full outputs through the orchestrator copies them lossily and fills its window; Anthropic's research system moved to file references for that reason <sup class="cite"><a href="#src-m10-1" data-src="1">1</a></sup>. Files also survive a crashed worker. The cost is a naming convention and cleanup.</p>
+  <p><strong>Gates as code.</strong> A rule the harness enforces cannot be argued with. In Claude Code a <code>TaskCompleted</code> hook that exits with code 2 blocks the task from being marked complete and sends its message back to the worker <sup class="cite"><a href="#src-m10-2" data-src="2">2</a></sup>. Put the done predicates of the brief there. The cost is that a gate checks only what someone wrote down.</p>
+  <aside class="callout" data-kind="key" data-title="Who reviews the output"><div class="callout-head"><span class="callout-kind">Key idea</span><span class="callout-title">Who reviews the output</span></div>
+    <p>In this structure three things review a change before a person does: the worker's own done predicates, the queue's checks on the combination, and a verifier with no stake in the patch. A person's attention then goes to what none of them can judge: whether the contract was the right one.</p>
+  </aside>
+</section>
+
+<section id="m10-swarms" data-title="Swarms, hierarchies and the oracle each one needed"><h2>Swarms, hierarchies and the oracle each one needed</h2>
+  <p>Larger structures are built from the same three heads, and the ones that worked had a trusted check behind them. In 2026 coding usage a <dfn data-term="swarm" tabindex="0">swarm</dfn> is orchestrated fan-out, and pstack's swarm skill defines two shapes <sup class="cite"><a href="#src-m10-15" data-src="15">15</a></sup>. A partition cuts the work into slices with one worker each, for coverage. A race gives N workers the same brief and applies a selection rule declared before spawning, which is best-of-k from Module 9. In both, each brief stands alone, each worker returns PASS, ISSUES or BLOCKED with evidence, and a worker that drops out is reported as a gap and never counted as a pass <sup class="cite"><a href="#src-m10-15" data-src="15">15</a></sup>.</p>
+  <p>A hierarchy adds coordinators that write no code and delegate to workers. Cognition reports the failure modes it had to fix: managers that over-prescribe without knowing the codebase, parents that assume children share their state, and children that do not report discoveries upward <sup class="cite"><a href="#src-m10-4" data-src="4">4</a></sup>. Each is a brief or a return-format defect one level up.</p>
+  <aside class="callout" data-kind="field" data-title="Cursor's browser, January 2026 (self-reported)"><div class="callout-head"><span class="callout-kind">Field report</span><span class="callout-title">Cursor's browser, January 2026 (self-reported)</span></div>
+    <p>Hundreds of concurrent agents ran for close to a week and produced over a million lines. The structure that survived was planners that create tasks, workers that do not coordinate with each other, and a judge agent that decides at the end of each cycle whether to continue <sup class="cite"><a href="#src-m10-7" data-src="7">7</a></sup>. The oracle was the weakest of the three cases: the post names the judge and no test suite for the browser. An outside reader found the build failing at announcement and later saw pages render with glitches <sup class="cite"><a href="#src-m10-16" data-src="16">16</a></sup>.</p>
+  </aside>
+  <aside class="callout" data-kind="field" data-title="Carlini's C compiler, February 2026 (self-reported)"><div class="callout-head"><span class="callout-kind">Field report</span><span class="callout-title">Carlini's C compiler, February 2026 (self-reported)</span></div>
+    <p>Sixteen agents with no orchestrator, lock-file claims and a container each produced about 100,000 lines for just under $20,000. Parallelism was easy while many independent tests were failing. It broke on the Linux kernel build, one giant task where every agent hit the same bug. The fix was an oracle: compile most files with GCC and the rest with the new compiler, so each agent could isolate a different failing file <sup class="cite"><a href="#src-m10-6" data-src="6">6</a></sup>. The oracles were existing compiler test suites and GCC itself.</p>
+  </aside>
+  <aside class="callout" data-kind="field" data-title="Cognition's follow-up, April 2026 (self-reported)"><div class="callout-head"><span class="callout-kind">Field report</span><span class="callout-title">Cognition's follow-up, April 2026 (self-reported)</span></div>
+    <p>What works in their product: one writer with read-only helpers, a clean-context reviewer, and manager-to-child delegation after considerable work. Parallel writers still lack adoption. The oracle is the reviewer plus the single writer's own tests, and the post observes that the two builds above had a simple, verifiable success criterion that most software lacks <sup class="cite"><a href="#src-m10-4" data-src="4">4</a></sup>.</p>
+  </aside>
+  <p>None of the three ran a single agent with the same checks and budget, so none shows that the team beat one agent. What they show is narrower and still useful: an oracle converts one large coupled task into many independent ones, and that conversion is what parallel writers need. Shortlink has such a check for issue #7 in its tests and predicates. Where your work has none, the structure of this module does not create one, and the migration order of Module 9 stops at step two.</p>
+  <div class="check" data-answer="3">
+    <p class="q">A team proposes 12 parallel writers to redesign an onboarding flow, judged by whether the product lead likes it. What is the first objection from this module?</p>
+    <ol>
+      <li>Twelve worktrees use too much disk.</li>
+      <li>The lease term will be too short.</li>
+      <li>The merge queue will reject everything.</li>
+      <li>There is no oracle, so nothing can split the work into independent, checkable pieces.</li>
+    </ol>
+    <p class="why">Every case above that scaled writers had a cheap trusted check. With success as one person's judgment, keep one writer and use extra agents for options and review.</p>
+  </div>
+</section>

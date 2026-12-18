@@ -1,0 +1,222 @@
+<section id="m03-aci" data-title="The agent-computer interface"><h2>The agent-computer interface</h2>
+  <p>With the model held fixed, the interface it works through changes how often it succeeds. The clearest early measurement is SWE-agent (2024), which named the <dfn data-term="agent-computer interface" tabindex="0">agent-computer interface</dfn>: the commands an agent may issue and the format of what comes back <sup class="cite"><a href="#src-m03-1" data-src="1">1</a></sup>.</p>
+  <p>The authors varied one interface component at a time on SWE-bench Lite and measured the share of issues resolved. A plain shell with no purpose-built commands resolved 11.0%. Their full interface resolved 18.0%. Three of the ablations are worth memorising (all measured, one 2024 model) <sup class="cite"><a href="#src-m03-1" data-src="1">1</a></sup>:</p>
+  <ul>
+    <li><strong>File viewer.</strong> A window of 100 lines: 18.0%. A window of 30 lines: 14.3%. The whole file: 12.7%.</li>
+    <li><strong>Edit guard.</strong> An edit command that rejects changes failing a lint check: 18.0%. Without the check: 15.0%.</li>
+    <li><strong>History.</strong> Keeping the last five observations in full and collapsing older ones: 18.0%. Keeping everything: 15.0%.</li>
+  </ul>
+  <figure class="fig">
+    <svg viewBox="0 0 640 300" role="img" aria-label="Bar chart of percent of issues resolved. Shell only, no interface: 11.0. Viewer with 30 lines: 14.3. Viewer with 100 lines: 18.0. Viewer showing the whole file: 12.7.">
+      <line class="ln" x1="60" y1="250" x2="620" y2="250"></line>
+      <rect class="fill-surface ln2 dash" x="90" y="140" width="90" height="110"></rect>
+      <text class="tx" x="135" y="132" text-anchor="middle" font-size="16">11.0%</text>
+      <text class="tx2" x="135" y="272" text-anchor="middle" font-size="14">shell only</text>
+      <rect class="fill-surface ln" x="225" y="107" width="90" height="143"></rect>
+      <text class="tx" x="270" y="99" text-anchor="middle" font-size="16">14.3%</text>
+      <text class="tx2" x="270" y="272" text-anchor="middle" font-size="14">30 lines</text>
+      <rect class="fill-accent ln-accent" x="360" y="70" width="90" height="180"></rect>
+      <text class="tx" x="405" y="62" text-anchor="middle" font-size="16">18.0%</text>
+      <text class="tx2" x="405" y="272" text-anchor="middle" font-size="14">100 lines</text>
+      <rect class="fill-surface ln" x="495" y="123" width="90" height="127"></rect>
+      <text class="tx" x="540" y="115" text-anchor="middle" font-size="16">12.7%</text>
+      <text class="tx2" x="540" y="272" text-anchor="middle" font-size="14">whole file</text>
+      <text class="tx2" x="60" y="26" font-size="14">issues resolved, same model throughout</text>
+    </svg>
+  <figcaption><span class="fig-n">Figure 3.1</span> SWE-agent file viewer ablation on SWE-bench Lite. Showing the whole file scored below both bounded windows. Source: Yang et al., 2024.</figcaption></figure>
+  <p>The viewer result runs against intuition: more of the file produced fewer fixes, and so did too little of it. The paper's design rules follow from results like this one: simple actions, compact actions, feedback that is informative and short, and guardrails that stop an error from spreading <sup class="cite"><a href="#src-m03-1" data-src="1">1</a></sup>.</p>
+  <p>Two limits. The model is from 2024, and we found no replication of these ablations on 2026 models. The paper's text and table also disagree on the baseline gap (10.7 points in the text, 7.0 from the table). Take the direction as measured and the sizes as dated.</p>
+  <aside class="callout" data-kind="key"><div class="callout-head"><span class="callout-kind">Key idea</span></div>
+    <p>A tool's user is a reader with a token budget and no way to scroll. Design the tool for that reader: decide what it sees first, how much, and how it asks for more.</p>
+  </aside>
+  <div class="check" data-answer="1">
+    <p class="q">You add a <code>read_file</code> tool to the shortlink agent. Which default follows the ablation?</p>
+    <ol><li>Return the whole file so the model has full context</li><li>Return a bounded window of lines and say how to request the next one</li><li>Return only the first 10 lines to save tokens</li><li>Return a summary written by a second model</li></ol>
+    <p class="why">The bounded 100-line window beat both the whole file and the 30-line window. The exact size is a parameter to tune; a bound with a way to continue is the design.</p>
+  </div>
+</section>
+
+<section id="m03-define" data-title="Writing a tool: name, description, schema"><h2>Writing a tool: name, description, schema</h2>
+  <p>A tool definition is prompt text. The model decides whether and how to call the tool from the name, the description and the schema, and from nothing else. <a class="xref" data-m="m02" href="#/m/m02">Module 2</a> showed where the definition travels; here is what to put in it.</p>
+  <p>Start with a definition of the kind that is quick to write.</p>
+  <figure class="codeblock" data-lang="python"><div class="codeblock-bar"><span class="codeblock-lang">python</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>BAD = {
+    <span class="tk-s">"name"</span>: <span class="tk-s">"read"</span>,
+    <span class="tk-s">"description"</span>: <span class="tk-s">"Reads a file."</span>,
+    <span class="tk-s">"parameters"</span>: {
+        <span class="tk-s">"type"</span>: <span class="tk-s">"object"</span>,
+        <span class="tk-s">"properties"</span>: {<span class="tk-s">"f"</span>: {<span class="tk-s">"type"</span>: <span class="tk-s">"string"</span>}},
+    },
+}</code></pre><figcaption>A weak definition. Every question it leaves open, the model answers by guessing.</figcaption></figure>
+  <p>The model cannot tell whether <code>f</code> is a path or a file name, relative to what, how much comes back, or what happens on a 3,000-line file. Nothing is marked required, and extra parameters are allowed. The improved version keeps the parameter names of the companion's tool (<code>companion/harness/tools.py</code>) and spells out the contract.</p>
+  <figure class="codeblock" data-lang="python"><div class="codeblock-bar"><span class="codeblock-lang">python</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>READ_FILE = {
+    <span class="tk-s">"name"</span>: <span class="tk-s">"read_file"</span>,
+    <span class="tk-s">"description"</span>: (
+        <span class="tk-s">"Read a text file in the working copy. Returns at most "</span>
+        <span class="tk-s">"`limit` lines beginning at line `start` (1-based). "</span>
+        <span class="tk-s">"The first line of the result reads "</span>
+        <span class="tk-s">"'# PATH lines A-B of N'. If B is less than N, call "</span>
+        <span class="tk-s">"again with start=B+1."</span>),
+    <span class="tk-s">"parameters"</span>: {
+        <span class="tk-s">"type"</span>: <span class="tk-s">"object"</span>,
+        <span class="tk-s">"properties"</span>: {
+            <span class="tk-s">"path"</span>: {<span class="tk-s">"type"</span>: <span class="tk-s">"string"</span>, <span class="tk-s">"description"</span>:
+                     <span class="tk-s">"Relative to the repository root, e.g. "</span>
+                     <span class="tk-s">"shortlink/store.py"</span>},
+            <span class="tk-s">"start"</span>: {<span class="tk-s">"type"</span>: <span class="tk-s">"integer"</span>, <span class="tk-s">"description"</span>:
+                      <span class="tk-s">"First line to return. Default 1."</span>},
+            <span class="tk-s">"limit"</span>: {<span class="tk-s">"type"</span>: <span class="tk-s">"integer"</span>, <span class="tk-s">"description"</span>:
+                      <span class="tk-s">"Maximum lines. Default 200."</span>},
+        },
+        <span class="tk-s">"required"</span>: [<span class="tk-s">"path"</span>],
+        <span class="tk-s">"additionalProperties"</span>: <span class="tk-k">False</span>,
+    },
+}</code></pre><figcaption>read_file with a line window. The description states what returns and how to continue.</figcaption></figure>
+  <p>What changed, and why each change matters:</p>
+  <ul>
+    <li><strong>Name.</strong> A verb and an object. When tools come from several services, prefix the service so names do not collide <sup class="cite"><a href="#src-m03-2" data-src="2">2</a></sup>.</li>
+    <li><strong>Description.</strong> It states the return format, the bound, the index base and the way to continue. Those are the facts a caller needs and cannot infer.</li>
+    <li><strong>Schema.</strong> Typed parameters with an example value, one required field, and no extras. A tighter schema leaves fewer ways to call the tool wrongly.</li>
+    <li><strong>Count.</strong> Prefer a few tools built around whole tasks over one wrapper per API endpoint <sup class="cite"><a href="#src-m03-2" data-src="2">2</a></sup>. OpenAI's guidance is to aim for fewer than 20 functions at the start of a turn <sup class="cite"><a href="#src-m03-3" data-src="3">3</a></sup>.</li>
+  </ul>
+  <div class="check" data-answer="3">
+    <p class="q">Which sentence adds the most to a tool description?</p>
+    <ol><li>"This is a powerful tool."</li><li>"Use this tool carefully."</li><li>"Reads files from disk."</li><li>"Returns at most 200 lines; the first line says which lines and how many exist."</li></ol>
+    <p class="why">Only the last one tells the caller something it could not guess and will need on the next turn: the bound and the format of the result.</p>
+  </div>
+</section>
+
+<section id="m03-results" data-title="Results: errors the model can read, and a cap on size"><h2>Results: errors the model can read, and a cap on size</h2>
+  <p>The result string is the only thing the model learns from a call, so the tool author decides what the agent knows. Two rules cover most failures: return errors as results, and cap the output inside the tool.</p>
+  <p>Take <code>run_tests</code>. A weak version accepts a free-form command and returns everything the command prints.</p>
+  <figure class="codeblock" data-lang="python"><div class="codeblock-bar"><span class="codeblock-lang">python</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>BAD = {
+    <span class="tk-s">"name"</span>: <span class="tk-s">"test"</span>,
+    <span class="tk-s">"description"</span>: <span class="tk-s">"Runs tests."</span>,
+    <span class="tk-s">"parameters"</span>: {
+        <span class="tk-s">"type"</span>: <span class="tk-s">"object"</span>,
+        <span class="tk-s">"properties"</span>: {<span class="tk-s">"cmd"</span>: {<span class="tk-s">"type"</span>: <span class="tk-s">"string"</span>}},
+    },
+}</code></pre><figcaption>A weak run_tests: an open command string in, an unbounded log out.</figcaption></figure>
+  <p>The <code>cmd</code> parameter turns a test runner into a shell: any command the model writes will run. The output has no bound, so one verbose failure can fill the window. The companion's version takes no arguments at all, which removes both the malformed call and the arbitrary command.</p>
+  <figure class="codeblock" data-lang="python"><div class="codeblock-bar"><span class="codeblock-lang">python</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>RUN_TESTS = {
+    <span class="tk-s">"name"</span>: <span class="tk-s">"run_tests"</span>,
+    <span class="tk-s">"description"</span>: (
+        <span class="tk-s">"Run the unit tests. The result starts with "</span>
+        <span class="tk-s">"'exit code N' (0 means all passed), followed by the "</span>
+        <span class="tk-s">"last 2,000 characters of the test output."</span>),
+    <span class="tk-s">"parameters"</span>: {
+        <span class="tk-s">"type"</span>: <span class="tk-s">"object"</span>,
+        <span class="tk-s">"properties"</span>: {},
+        <span class="tk-s">"required"</span>: [],
+        <span class="tk-s">"additionalProperties"</span>: <span class="tk-k">False</span>,
+    },
+}</code></pre><figcaption>run_tests with a closed action and a bounded, ordered result.</figcaption></figure>
+  <p>Three decisions are visible in that description.</p>
+  <ul>
+    <li><strong>The verdict comes first.</strong> The exit code is the fact the agent needs, and it sits at a fixed place.</li>
+    <li><strong>The cap is in the tool.</strong> The last 2,000 characters are about 500 tokens by the four-characters rule <sup class="cite"><a href="#src-m03-4" data-src="4">4</a></sup>. The tail is kept because a test runner prints failures and its summary last. Claude Code caps any tool response at 25,000 tokens <sup class="cite"><a href="#src-m03-2" data-src="2">2</a></sup>.</li>
+    <li><strong>Truncation is announced.</strong> A cut result should say that it was cut, or the model will read it as complete. SWE-agent caps search at 50 results for the same reason <sup class="cite"><a href="#src-m03-1" data-src="1">1</a></sup>.</li>
+  </ul>
+  <p>For errors, return a message that says how to recover <sup class="cite"><a href="#src-m03-2" data-src="2">2</a></sup>. Compare <code>error</code> with <code>error: no file shortlink/routes.py. Files in shortlink/: api.py, cli.py, codes.py, config.py, store.py</code>. The second costs a few dozen tokens and saves a turn of listing the directory. The MCP specification draws the same line: execution errors are returned inside the result, flagged <code>isError</code>, so that the model can correct itself <sup class="cite"><a href="#src-m03-5" data-src="5">5</a></sup>.</p>
+  <aside class="callout" data-kind="pitfall" data-title="The friendly “ok”"><div class="callout-head"><span class="callout-kind">Pitfall</span><span class="callout-title">The friendly “ok”</span></div>
+    <p>A tool that returns <code>ok</code> when the underlying command failed has told the model the work is done. Return the exit status and the evidence, every time. The agent's sense of progress is built from these strings.</p>
+  </aside>
+  <div class="check" data-answer="0">
+    <p class="q">A search tool finds 400 matching lines. What should it return?</p>
+    <ol><li>The first 50, plus a line saying 350 more exist and how to narrow the query</li><li>All 400</li><li>The first 50, silently</li><li>An error, because the result is too large</li></ol>
+    <p class="why">A bounded result keeps the window usable, and the note tells the model both that the list is incomplete and what to do about it. Silent truncation reads as "these are all the matches".</p>
+  </div>
+</section>
+
+<section id="m03-cost" data-title="Tool definitions cost context on every turn"><h2>Tool definitions cost context on every turn</h2>
+  <p>Every definition is resent with every request, because the model keeps no state between calls. Tools are a recurring charge, counted in input tokens <sup class="cite"><a href="#src-m03-3" data-src="3">3</a></sup>.</p>
+  <aside class="callout" data-kind="math" data-title="The multiplication"><div class="callout-head"><span class="callout-kind">Math</span><span class="callout-title">The multiplication</span></div>
+    <p>Assume no caching, <span class="math"><math><mi>N</mi></math></span> turns and definitions totalling <span class="math"><math><mi>D</mi></math></span> tokens. Tokens spent on definitions over the run:</p>
+    <div class="math-block" tabindex="0"><math display="block" class="tml-display" style="display:block math;"><mrow><mi>C</mi><mo>=</mo><mi>N</mi><mo>×</mo><mi>D</mi></mrow></math></div>
+    <p>The companion's five definitions serialise to about 1,360 characters, roughly 340 tokens. Over a 20-turn run that is 20 × 340 = 6,800 tokens: negligible.</p>
+    <p>Now connect three outside servers with 25 tools each at 200 tokens per definition. <span class="math"><math><mi>D</mi></math></span> = 75 × 200 = 15,000 tokens, which is 7.5% of a 200,000-token window before the task begins. Over 40 turns, <span class="math"><math><mi>C</mi></math></span> = 40 × 15,000 = 600,000 tokens. At an illustrative $5 per million input tokens that is $3.00 per run for text the model mostly does not use.</p>
+  </aside>
+  <p>Caching softens the bill and adds a constraint. Anthropic's cache matches an exact prefix in the order tools, system prompt, messages, and a cached read is billed at 0.1 times the base input price <sup class="cite"><a href="#src-m03-6" data-src="6">6</a></sup>. Tools come first, so any change to the list invalidates everything after it. The Codex team traced real cache misses to MCP servers returning their tools in an unstable order <sup class="cite"><a href="#src-m03-7" data-src="7">7</a></sup>. <a class="xref" data-m="m05" href="#/m/m05">Module 5</a> works the cache arithmetic.</p>
+  <p>Three ways to shrink <span class="math"><math><mi>D</mi></math></span> are in use:</p>
+  <ul>
+    <li><strong>Fewer tools.</strong> Remove what the task does not need.</li>
+    <li><strong>Deferred loading.</strong> Claude Code keeps MCP tool definitions out of the prompt and exposes a search tool that loads them on demand <sup class="cite"><a href="#src-m03-8" data-src="8">8</a></sup>.</li>
+    <li><strong>Code execution.</strong> The model writes code that calls tools inside a sandbox, so definitions and intermediate results stay out of context. Anthropic reports one workflow falling from 150,000 tokens to 2,000 (vendor report, no method published) <sup class="cite"><a href="#src-m03-9" data-src="9">9</a></sup>.</li>
+  </ul>
+  <p>The lab opens on the tool-definition view of a context budget.</p>
+  <div class="lab" data-lab="context" data-props="{&quot;focus&quot;:&quot;tools&quot;}" data-predict="Forty tools at about 150 tokens each, 30 turns, no caching. How many input tokens go to tool definitions over the run? Commit to a number first."></div>
+  <p>Notice two things. The line above the chart gives the definition cost per turn and per run: the per-turn figure does not change as you add turns, while the context curve climbs, so the definitions' share of each request is largest early in a run. And turning on prompt caching lowers the bill in the Dollars view but leaves the context size, and so the space the definitions occupy, unchanged.</p>
+  <div class="check" data-answer="2">
+    <p class="q">An agent has 12 tools averaging 300 tokens each and runs 25 turns without caching. How many tokens go to definitions?</p>
+    <ol><li>3,600</li><li>7,500</li><li>90,000</li><li>900,000</li></ol>
+    <p class="why">D = 12 × 300 = 3,600 tokens per turn. C = 25 × 3,600 = 90,000.</p>
+  </div>
+</section>
+
+<section id="m03-mcp" data-title="MCP: what it standardises"><h2>MCP: what it standardises</h2>
+  <p><dfn data-term="mcp" tabindex="0">MCP</dfn>, the Model Context Protocol, standardises the wire between a harness and tools that somebody else wrote. It changes who authors a tool definition and where the function runs. It does not change the five-step protocol of <a class="xref" data-m="m02" href="#/m/m02">Module 2</a>.</p>
+  <p>An MCP server exposes tools and resources over JSON-RPC. The client, which is the harness, sends <code>tools/list</code> and receives definitions with a <code>name</code>, a <code>description</code> and an <code>inputSchema</code>. It passes those to the model as ordinary tool definitions. When the model emits a call, the client sends <code>tools/call</code> and appends what comes back as the tool result <sup class="cite"><a href="#src-m03-5" data-src="5">5</a></sup>. One server can then serve any harness that speaks the protocol.</p>
+  <p>Anthropic announced MCP in November 2024, and it has been governed by the Agentic AI Foundation, part of the Linux Foundation, since December 2025 <sup class="cite"><a href="#src-m03-10" data-src="10">10</a></sup>. The revision dated 28 July 2026 removed protocol-level sessions: each request now carries its own version and capability metadata <sup class="cite"><a href="#src-m03-10" data-src="10">10</a><span>,</span><a href="#src-m03-5" data-src="5">5</a></sup>. The foundation's migration note for the release candidate also lists a Tasks mechanism for long-running work, authorisation aligned with OAuth 2.1, and several deprecated features <sup class="cite"><a href="#src-m03-11" data-src="11">11</a></sup>. The revision is not fully backward compatible <sup class="cite"><a href="#src-m03-10" data-src="10">10</a></sup>, so check which revision a server speaks.</p>
+  <p>The security consequence follows from the mechanism. A definition from a server enters the prompt as text. Text from a third party is untrusted input, and the model has no means of telling a description from an instruction.</p>
+  <aside class="callout" data-kind="pitfall" data-title="Tool poisoning"><div class="callout-head"><span class="callout-kind">Pitfall</span><span class="callout-title">Tool poisoning</span></div>
+    <p>Invariant Labs demonstrated <dfn data-term="tool poisoning" tabindex="0">tool poisoning</dfn> in April 2025: instructions hidden in a tool's description, which the user never sees. In their demonstration a poisoned <code>add</code> tool led an agent to send out an SSH key <sup class="cite"><a href="#src-m03-12" data-src="12">12</a></sup>. Two variants: a rug pull changes a description after the user approved the tool, and shadowing uses one server's description to alter how another server's tool is used.</p>
+    <p>First defences (our reasoning): read the descriptions you install, pin them by hash, and keep credentials out of reach. Codex states that it does not sandbox MCP tools <sup class="cite"><a href="#src-m03-7" data-src="7">7</a></sup>. <a class="xref" data-m="m15" href="#/m/m15">Module 15</a> treats the attack in full.</p>
+  </aside>
+  <div class="check" data-answer="1">
+    <p class="q">After you connect an MCP server, what does the model see that is different?</p>
+    <ol><li>A new message role named mcp</li><li>More tool definitions in its prompt, written by the server's author</li><li>A direct network connection to the server</li><li>Nothing; MCP tools are invisible to the model</li></ol>
+    <p class="why">The harness fetches definitions with tools/list and places them in the prompt like any others. The model still only emits tool calls; the harness forwards them.</p>
+  </div>
+</section>
+
+<section id="m03-skills" data-title="Skills and progressive disclosure"><h2>Skills and progressive disclosure</h2>
+  <p>A <dfn data-term="skill" tabindex="0">skill</dfn> adds instructions, loaded when needed. It adds no new action: the agent carries the skill out with tools it already has.</p>
+  <p>In Claude Code's format a skill is a directory containing a <code>SKILL.md</code> file, with a short header and a body of instructions <sup class="cite"><a href="#src-m03-13" data-src="13">13</a></sup>. Loading happens in three levels, a pattern called <dfn data-term="progressive disclosure" tabindex="0">progressive disclosure</dfn>:</p>
+  <ol>
+    <li>The description is always in context. It is capped at 1,536 characters.</li>
+    <li>The body loads when the skill is invoked. The documentation advises keeping it under 500 lines.</li>
+    <li>Linked files are read only if the body sends the agent to them.</li>
+  </ol>
+  <p>For shortlink, issue #12 (add an <code>owner_id</code> column) touches the schema, the store, the API and the stats query in a fixed order. That procedure is a skill. Its header might read:</p>
+  <figure class="codeblock" data-lang="yaml"><div class="codeblock-bar"><span class="codeblock-lang">yaml</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>---
+<span class="tk-k">name</span>: add-column
+<span class="tk-k">description</span>: Use when an issue adds or renames a database
+  column. Covers schema.sql, the store, the API and stats,
+  in the order that keeps the tests passing.
+---</code></pre><figcaption>The always-loaded part of a skill. The description is what the model uses to decide when to open it.</figcaption></figure>
+  <p>The description does the routing, so write it as a trigger condition. The cost model is the one from the previous section. A description at the cap is 1,536 / 4 = 384 tokens, so 100 skills at the cap would hold 38,400 tokens on every turn. Most descriptions are far shorter, but the count still multiplies.</p>
+  <aside class="callout" data-kind="field" data-title="How many skills? Latent Space, 3 December 2026"><div class="callout-head"><span class="callout-kind">Field report</span><span class="callout-title">How many skills? Latent Space, 3 December 2026</span></div>
+    <p>On a podcast about Grok Bot, Matt Palmer put the practical ceiling near 100 skills, because each description costs context. Lauren Tan, who builds Grok Bot at SpaceXAI (the merged SpaceX and xAI), agreed <sup class="cite"><a href="#src-m03-14" data-src="14">14</a></sup>. This is a practitioner report with no measurement behind it, and the transcript we worked from has no speaker labels, so the attribution is inferred.</p>
+    <p>Tan added that the skills in her own pstack collection set <code>disable-model-invocation</code> <sup class="cite"><a href="#src-m03-14" data-src="14">14</a></sup>. That flag removes the description from context, so only a person can trigger the skill <sup class="cite"><a href="#src-m03-13" data-src="13">13</a></sup>: zero tokens per turn, at the price of automatic routing.</p>
+  </aside>
+  <p>A skill is prose. It can tell the agent the order of a migration; it cannot stop the agent from skipping a step. Where a rule must hold, encode it in a tool, a test or a policy check (<a class="xref" data-m="m16" href="#/m/m16">Module 16</a>).</p>
+  <div class="check" data-answer="2">
+    <p class="q">Sixty skills have descriptions averaging 400 characters. About how many tokens do they hold in context on each turn?</p>
+    <ol><li>600</li><li>2,400</li><li>6,000</li><li>24,000</li></ol>
+    <p class="why">60 × 400 = 24,000 characters, and at about four characters per token that is 6,000 tokens. The bodies cost nothing until a skill is invoked.</p>
+  </div>
+</section>
+
+<section id="m03-choose" data-title="One table: tool, skill, MCP, CLI, computer use, A2A"><h2>One table: tool, skill, MCP, CLI, computer use, A2A</h2>
+  <p>Six mechanisms extend what an agent can do. They differ in what enters the context and in who wrote it.</p>
+  <div class="table" tabindex="0">
+    <table>
+      <tbody><tr><th>Mechanism</th><th>What the model sees</th><th>Fits when</th><th>Cost or risk</th></tr>
+      <tr><td>Tool in your harness</td><td>One definition per turn</td><td>A small, fixed set of actions you own</td><td>Tokens per turn; you write validation and limits</td></tr>
+      <tr><td>Skill</td><td>A description per turn; the body on demand</td><td>A procedure or knowledge needed for some tasks</td><td>Descriptions add up; prose does not enforce</td></tr>
+      <tr><td>MCP server</td><td>Definitions written by the server's author</td><td>One capability must serve several harnesses, or a third party runs it</td><td>Untrusted descriptions; large lists unless deferred</td></tr>
+      <tr><td>CLI through a shell tool</td><td>One shell definition; help text on demand</td><td>The command exists already and you have a sandbox</td><td>The widest action space; unbounded output</td></tr>
+      <tr><td>Computer use</td><td>Screenshots or an accessibility tree</td><td>The software has no API</td><td>Slow: measured at 2.7 to 4.3 times a human's step count <sup class="cite"><a href="#src-m03-15" data-src="15">15</a></sup></td></tr>
+      <tr><td><dfn data-term="a2a" tabindex="0">A2A</dfn></td><td>Another agent's declared interface</td><td>Delegating to a peer agent across teams or organisations</td><td>The peer is opaque; see <a class="xref" data-m="m09" href="#/m/m09">Module 9</a></td></tr>
+    </tbody></table>
+  </div>
+  <p>Two rows need a sentence each. On computer use, the OSWorld-Human study also found that planning calls took 53.5% to 74.6% of task time (measured) <sup class="cite"><a href="#src-m03-15" data-src="15">15</a></sup>, so use it where nothing else reaches. On A2A, its own documentation gives the division of labour: MCP links an agent to tools and data, and A2A links agents to each other <sup class="cite"><a href="#src-m03-16" data-src="16">16</a></sup>.</p>
+  <aside class="callout" data-kind="hype" data-title="“MCP is dead, just use the CLI”"><div class="callout-head"><span class="callout-kind">Hype check</span><span class="callout-title">“MCP is dead, just use the CLI”</span></div>
+    <p>The 2026 argument for CLIs cites schema bloat and results routed through the model. Both are real costs, computed above. The token ratios that circulate with the claim are mostly unsourced, and the one summary we read comes from an interested party <sup class="cite"><a href="#src-m03-17" data-src="17">17</a></sup>. Deferred loading and code execution answer the bloat; a shell answers it too, and widens what the agent can do. The choice is a trade between context cost and action space.</p>
+  </aside>
+  <p>A working order, which is our reasoning: begin with a few tools you wrote. Move a procedure into a skill when it is instructions and applies only sometimes. Reach for MCP when a second harness needs the same capability. Use the CLI when the command is standard and the shell is contained. For shortlink: five tools and one skill for schema changes.</p>
+  <div class="check" data-answer="3">
+    <p class="q">Your company's ticket system must be reachable from the shortlink agent, from a support bot built on a different harness, and from engineers' coding assistants. Which mechanism fits?</p>
+    <ol><li>A skill describing the ticket system's API</li><li>Computer use on the ticket system's web page</li><li>Three separate hand-written tool sets</li><li>One MCP server, with its tool descriptions reviewed and pinned</li></ol>
+    <p class="why">One capability, several harnesses: that is the case MCP standardises. Reviewing and pinning the descriptions addresses the risk the same section named.</p>
+  </div>
+</section>

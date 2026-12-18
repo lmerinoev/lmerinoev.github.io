@@ -1,0 +1,12 @@
+/* context lab: the three things labkit.css does not have. Tokens only. */
+.lab-context .lab-context-num input {
+  min-height: var(--tap); width: 100%; max-width: 9rem; padding: 0 var(--s-2);
+  border: var(--stroke) solid var(--ink); border-radius: var(--r-1);
+  background: var(--paper); color: var(--ink); font: inherit; font-weight: var(--w-bold);
+  font-variant-numeric: tabular-nums;
+}
+.lab-context .lab-context-model summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: var(--w-bold); }
+.lab-context .lab-context-model[open] summary { margin-bottom: var(--s-2); }
+.lab-context .lab-context-eq { font-family: var(--font-code); line-height: 1.6; overflow-wrap: anywhere; color: var(--ink-2); }
+.lab-context .lab-context-eq b { color: var(--ink); }
+.lab-context .lab-context-dots { background: radial-gradient(var(--ink) 1px, transparent 1.4px) 0 0 / 4px 4px; }

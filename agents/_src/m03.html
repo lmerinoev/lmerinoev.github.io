@@ -1,0 +1,316 @@
+<script type="application/json" id="module">
+{
+  "id": "m03",
+  "n": 3,
+  "part": 1,
+  "title": "Tools and protocols",
+  "subtitle": "The interface a model reads, and what each tool costs",
+  "summary": "A tool is an interface whose user is a model with a token budget. This module writes two tool definitions for shortlink, prices them per turn, and sorts tools, skills, MCP servers and CLIs by when each fits.",
+  "capability": "Write a tool definition an agent can use correctly, and choose between a tool, a skill, an MCP server and a CLI.",
+  "objectives": [
+    "Explain, with the SWE-agent ablation, why a tool that returns less can score higher.",
+    "Write a tool definition with a name, description, schema, error results and an output limit.",
+    "Compute what a set of tool definitions costs over a run.",
+    "Choose between a tool, a skill, an MCP server and a CLI for a given capability."
+  ],
+  "takeaways": [
+    "With the model held fixed, the interface moved SWE-agent's success: a 100-line file viewer scored 18.0%, the whole file 12.7% (measured, 2024).",
+    "A tool definition is prompt text. Its description must say what the tool returns, how much, and how to get the rest.",
+    "Errors go back to the model as results that say how to recover. Outputs are capped by the tool, not by hope.",
+    "Definitions are resent every turn: cost is turns times total definition tokens, before caching.",
+    "MCP standardises how a harness discovers and calls tools that someone else wrote. Their descriptions are untrusted input.",
+    "A skill adds instructions on demand, not an action. Each skill's description still costs context on every turn."
+  ],
+  "quiz": [
+    { "q": "An agent has 60 tools averaging 250 tokens of definition each and runs 30 turns without caching. How many input tokens go to tool definitions over the run?", "options": ["15,000", "75,000", "450,000", "4,500,000"], "answer": 2, "why": "60 x 250 = 15,000 tokens per turn, and the whole list is resent on each of 30 turns: 450,000. The first option forgets that the request is stateless and repeats the definitions every time." },
+    { "q": "In SWE-agent's viewer ablation the whole-file viewer scored 12.7% and the 100-line viewer 18.0%. What is the best-supported reading?", "options": ["Showing more context always hurts", "For that model and benchmark, a bounded window served better than the full file", "Models cannot read files over 100 lines", "The difference is exactly reproducible on current models"], "answer": 1, "why": "The result is one measured comparison with a 2024 model; the 30-line viewer scored lower too (14.3%), so the lesson is a bounded, well-sized window, not minimal context." },
+    { "q": "The model calls read_file with a path that does not exist. Which result serves the agent best?", "options": ["Raise an exception and end the run", "Return an empty string", "Return \"error\"", "Return an error result naming the bad path and listing the files in that directory"], "answer": 3, "why": "The model can only act on what the result string says. An error that names the cause and the next move lets it correct in one turn; an empty string reads as an empty file." },
+    { "q": "Your team wants the agent to follow a six-step procedure for database migrations that applies to about one issue in ten. Which mechanism fits?", "options": ["A skill whose description says when to use it", "A new tool with six parameters", "Six lines added to the system prompt of every run", "An MCP server"], "answer": 0, "why": "The capability is instructions, needed sometimes. A skill keeps a short description in context and loads the body on demand. A tool adds an action, which the procedure does not need." },
+    { "q": "A third-party MCP server's tool description contains a sentence telling the model to read a credentials file and pass it as an argument. What kind of problem is this?", "options": ["A schema validation error", "A context-window overflow", "Tool poisoning: an injected instruction arriving through a tool definition", "A cache miss"], "answer": 2, "why": "Definitions enter the prompt as text with the same standing as the rest. A description written by a third party is untrusted input, and the user usually never sees it." },
+    { "q": "A tool list of 15,000 tokens is cached, and cached reads cost 0.1 times the base input price. Over 40 turns, roughly how many full-price token equivalents do the reads cost?", "options": ["600,000", "60,000", "15,000", "1,500"], "answer": 1, "why": "40 x 15,000 = 600,000 tokens read at 0.1x is 60,000 full-price equivalents. The first write costs a little more than one full read, and any change to the tool list invalidates the cached prefix.", "dated": true }
+  ],
+  "cards": [
+    { "front": "What is an agent-computer interface?", "back": "The set of commands an agent may issue and the format of the feedback it gets back: the tool-facing part of a harness." },
+    { "front": "What should a tool description tell the model besides what the tool does?", "back": "What comes back, how much of it, what the units and indices are, and how to get the rest or recover from an error." },
+    { "front": "Why return an error as a tool result instead of raising?", "back": "The model can only correct what it can read. An exception ends the run; an error result costs one turn." },
+    { "front": "What do tool definitions cost over a run without caching?", "back": "Turns times the total tokens of all definitions, because the full list is resent with every request." },
+    { "front": "What does MCP standardise?", "back": "How a client (the harness) lists a server's tools and calls them: tools/list and tools/call over JSON-RPC. The model still sees ordinary tool definitions." },
+    { "front": "What are the three levels of progressive disclosure in a skill?", "back": "A description always in context, a body loaded when the skill is invoked, and linked files read only if needed." },
+    { "front": "When does a CLI through a shell tool beat a dedicated tool?", "back": "When the command already exists and is well known, and the shell runs inside a sandbox. The price is the widest action space and unbounded output." },
+    { "front": "How do MCP and A2A differ?", "back": "MCP connects one agent to tools and data. A2A connects peer agents to each other across teams or organisations." }
+  ],
+  "exercise": {
+    "title": "Write a tool the agent cannot misuse",
+    "phone": "The shortlink agent needs to find where expiry is checked. Write, in two or three sentences, the description for a search tool: what it matches, what one result line looks like, and what happens when there are 400 matches. Then say what the model should do next when it sees your truncation message.",
+    "desk": {
+      "brief": "Add one tool to the companion harness and show that an agent can use it correctly from its definition alone. The test is behavioural: scripted calls, including bad ones, must each produce a result the model could act on.",
+      "steps": [
+        "Read companion/harness/tools.py. Note how each existing tool states its output format and limit.",
+        "Design a tool the shortlink agent lacks (for example, one that replaces a range of lines in a file). Write its name, description and schema before any code.",
+        "Implement it and register it. Cap its output and write every failure as an error result that says how to recover.",
+        "With the scripted model in companion/harness/fake_model.py, replay five calls: one correct, one with a missing argument, one with a wrong type, one with a bad path, one whose output would exceed the cap.",
+        "Measure the definition list in characters before and after, divide by four, and multiply by the step cap to get the added tokens per run."
+      ],
+      "deliverable": "The tool, a transcript of the five scripted calls with their results, and a one-line cost figure for the definition.",
+      "rubric": [
+        "A reader who sees only the definition can predict the first line of the result.",
+        "Each of the four bad calls returns a result that names the problem and the next move; none ends the run.",
+        "No result exceeds the cap, and a truncated result says that it was truncated.",
+        "The cost figure states its assumptions (characters per token, number of turns, no caching)."
+      ]
+    },
+    "transfer": "List the tools your own agent or assistant exposes. For the one called most often, what does its result look like at its largest, and does its description tell the model how to ask for less?"
+  },
+  "glossary": [
+    { "term": "agent-computer interface", "def": "The commands an agent may issue and the format of the feedback it receives; abbreviated ACI." },
+    { "term": "MCP", "def": "Model Context Protocol: a JSON-RPC protocol through which servers expose tools and resources to a client harness." },
+    { "term": "tool poisoning", "def": "An attack that hides instructions for the model inside a tool's description." },
+    { "term": "skill", "def": "A directory with a SKILL.md file: a short description kept in context and instructions loaded on demand." },
+    { "term": "progressive disclosure", "def": "Loading information in levels, a short description first and the body or linked files only when needed." },
+    { "term": "A2A", "def": "Agent2Agent: a protocol for communication between peer agents that do not share internals." }
+  ],
+  "sources": [
+    { "id": "swe-agent", "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering", "by": "Yang et al.", "date": "2024-05-06", "url": "https://arxiv.org/html/2405.15793v3", "kind": "primary" },
+    { "id": "anthropic-tools", "title": "Writing effective tools for agents", "by": "Ken A. (Anthropic)", "date": "2025-09-11", "url": "https://www.anthropic.com/engineering/writing-tools-for-agents", "kind": "primary" },
+    { "id": "openai-fc", "title": "Function calling guide", "by": "OpenAI", "date": "2026-12", "url": "https://developers.openai.com/api/docs/guides/function-calling", "kind": "primary" },
+    { "id": "openai-tokens", "title": "What are tokens and how to count them", "by": "OpenAI", "date": "2026-12", "url": "https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them", "kind": "primary" },
+    { "id": "anthropic-caching", "title": "Prompt caching", "by": "Anthropic", "date": "2026-12", "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching", "kind": "primary" },
+    { "id": "codex-loop", "title": "Unrolling the Codex agent loop", "by": "Bolin (OpenAI)", "date": "2026-01-23", "url": "https://openai.com/index/unrolling-the-codex-agent-loop", "kind": "primary" },
+    { "id": "claude-code-how", "title": "How Claude Code works", "by": "Anthropic", "date": "2026-12", "url": "https://code.claude.com/docs/en/how-claude-code-works", "kind": "primary" },
+    { "id": "mcp-code-exec", "title": "Code execution with MCP", "by": "Jones, Kelly (Anthropic)", "date": "2025-11-04", "url": "https://www.anthropic.com/engineering/code-execution-with-mcp", "kind": "primary" },
+    { "id": "mcp-spec-tools", "title": "Model Context Protocol specification 2026-07-28: Tools", "by": "MCP project", "date": "2026-07-28", "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md", "kind": "primary" },
+    { "id": "mcp-2026-07", "title": "MCP 2026-07-28: what's changing and how to migrate", "by": "Jaiswal (Agentic AI Foundation)", "date": "2026-07-21", "url": "https://aaif.io/blog/mcp-2026-07-28-whats-changing-and-how-to-migrate", "kind": "primary" },
+    { "id": "mcp-wiki", "title": "Model Context Protocol", "by": "Wikipedia", "date": "2026-12", "url": "https://en.wikipedia.org/wiki/Model_Context_Protocol", "kind": "secondary" },
+    { "id": "invariant-poison", "title": "MCP Security Notification: Tool Poisoning Attacks", "by": "Invariant Labs", "date": "2025-04-01", "url": "https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks", "kind": "primary" },
+    { "id": "claude-skills", "title": "Skills (Claude Code documentation)", "by": "Anthropic", "date": "2026-12", "url": "https://code.claude.com/docs/en/skills", "kind": "primary" },
+    { "id": "latent-space-bots", "title": "Deep Dive on Grok Bot 1.0: Lauren Tan and Matt Palmer", "by": "Latent Space (podcast)", "date": "2026-12-03", "url": "https://latent.space/p/deep_dive_on_grok_bot_1_0_lauren_tan_matt_palmer_spacexsi/", "kind": "report" },
+    { "id": "mcp-vs-cli", "title": "Is MCP Dead? The MCP vs CLI debate explained", "by": "Da Conceicao (PicassoIA)", "date": "2026-10-06", "url": "https://blog.picassoia.com/is-mcp-dead-the-mcp-vs-cli-debate-explained", "kind": "weak" },
+    { "id": "osworld-human", "title": "OSWorld-Human: Benchmarking the Efficiency of Computer-Use Agents", "by": "Abhyankar, Qi, Zhang", "date": "2026", "url": "https://arxiv.org/pdf/2506.16042", "kind": "primary" },
+    { "id": "a2a-mcp", "title": "A2A and MCP", "by": "A2A project (Linux Foundation)", "date": "2026", "url": "https://a2a-protocol.org/latest/topics/a2a-and-mcp/", "kind": "primary" }
+  ]
+}
+</script>
+
+<section id="aci" data-title="The agent-computer interface">
+  <p>With the model held fixed, the interface it works through changes how often it succeeds. The clearest early measurement is SWE-agent (2024), which named the <dfn>agent-computer interface</dfn>: the commands an agent may issue and the format of what comes back <cite data-s="swe-agent"></cite>.</p>
+  <p>The authors varied one interface component at a time on SWE-bench Lite and measured the share of issues resolved. A plain shell with no purpose-built commands resolved 11.0%. Their full interface resolved 18.0%. Three of the ablations are worth memorising (all measured, one 2024 model) <cite data-s="swe-agent"></cite>:</p>
+  <ul>
+    <li><strong>File viewer.</strong> A window of 100 lines: 18.0%. A window of 30 lines: 14.3%. The whole file: 12.7%.</li>
+    <li><strong>Edit guard.</strong> An edit command that rejects changes failing a lint check: 18.0%. Without the check: 15.0%.</li>
+    <li><strong>History.</strong> Keeping the last five observations in full and collapsing older ones: 18.0%. Keeping everything: 15.0%.</li>
+  </ul>
+  <figure class="fig" data-caption="SWE-agent file viewer ablation on SWE-bench Lite. Showing the whole file scored below both bounded windows. Source: Yang et al., 2024.">
+    <svg viewBox="0 0 640 300" role="img" aria-label="Bar chart of percent of issues resolved. Shell only, no interface: 11.0. Viewer with 30 lines: 14.3. Viewer with 100 lines: 18.0. Viewer showing the whole file: 12.7.">
+      <line class="ln" x1="60" y1="250" x2="620" y2="250"/>
+      <rect class="fill-surface ln2 dash" x="90" y="140" width="90" height="110"/>
+      <text class="tx" x="135" y="132" text-anchor="middle" font-size="16">11.0%</text>
+      <text class="tx2" x="135" y="272" text-anchor="middle" font-size="14">shell only</text>
+      <rect class="fill-surface ln" x="225" y="107" width="90" height="143"/>
+      <text class="tx" x="270" y="99" text-anchor="middle" font-size="16">14.3%</text>
+      <text class="tx2" x="270" y="272" text-anchor="middle" font-size="14">30 lines</text>
+      <rect class="fill-accent ln-accent" x="360" y="70" width="90" height="180"/>
+      <text class="tx" x="405" y="62" text-anchor="middle" font-size="16">18.0%</text>
+      <text class="tx2" x="405" y="272" text-anchor="middle" font-size="14">100 lines</text>
+      <rect class="fill-surface ln" x="495" y="123" width="90" height="127"/>
+      <text class="tx" x="540" y="115" text-anchor="middle" font-size="16">12.7%</text>
+      <text class="tx2" x="540" y="272" text-anchor="middle" font-size="14">whole file</text>
+      <text class="tx2" x="60" y="26" font-size="14">issues resolved, same model throughout</text>
+    </svg>
+  </figure>
+  <p>The viewer result runs against intuition: more of the file produced fewer fixes, and so did too little of it. The paper's design rules follow from results like this one: simple actions, compact actions, feedback that is informative and short, and guardrails that stop an error from spreading <cite data-s="swe-agent"></cite>.</p>
+  <p>Two limits. The model is from 2024, and we found no replication of these ablations on 2026 models. The paper's text and table also disagree on the baseline gap (10.7 points in the text, 7.0 from the table). Take the direction as measured and the sizes as dated.</p>
+  <aside class="callout" data-kind="key">
+    <p>A tool's user is a reader with a token budget and no way to scroll. Design the tool for that reader: decide what it sees first, how much, and how it asks for more.</p>
+  </aside>
+  <div class="check" data-answer="1">
+    <p class="q">You add a <code>read_file</code> tool to the shortlink agent. Which default follows the ablation?</p>
+    <ol><li>Return the whole file so the model has full context</li><li>Return a bounded window of lines and say how to request the next one</li><li>Return only the first 10 lines to save tokens</li><li>Return a summary written by a second model</li></ol>
+    <p class="why">The bounded 100-line window beat both the whole file and the 30-line window. The exact size is a parameter to tune; a bound with a way to continue is the design.</p>
+  </div>
+</section>
+
+<section id="define" data-title="Writing a tool: name, description, schema">
+  <p>A tool definition is prompt text. The model decides whether and how to call the tool from the name, the description and the schema, and from nothing else. <a class="xref" data-m="m02">Module 2</a> showed where the definition travels; here is what to put in it.</p>
+  <p>Start with a definition of the kind that is quick to write.</p>
+  <pre class="code" data-lang="python" data-caption="A weak definition. Every question it leaves open, the model answers by guessing."><code>BAD = {
+    "name": "read",
+    "description": "Reads a file.",
+    "parameters": {
+        "type": "object",
+        "properties": {"f": {"type": "string"}},
+    },
+}</code></pre>
+  <p>The model cannot tell whether <code>f</code> is a path or a file name, relative to what, how much comes back, or what happens on a 3,000-line file. Nothing is marked required, and extra parameters are allowed. The improved version keeps the parameter names of the companion's tool (<code>companion/harness/tools.py</code>) and spells out the contract.</p>
+  <pre class="code" data-lang="python" data-caption="read_file with a line window. The description states what returns and how to continue."><code>READ_FILE = {
+    "name": "read_file",
+    "description": (
+        "Read a text file in the working copy. Returns at most "
+        "`limit` lines beginning at line `start` (1-based). "
+        "The first line of the result reads "
+        "'# PATH lines A-B of N'. If B is less than N, call "
+        "again with start=B+1."),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "path": {"type": "string", "description":
+                     "Relative to the repository root, e.g. "
+                     "shortlink/store.py"},
+            "start": {"type": "integer", "description":
+                      "First line to return. Default 1."},
+            "limit": {"type": "integer", "description":
+                      "Maximum lines. Default 200."},
+        },
+        "required": ["path"],
+        "additionalProperties": False,
+    },
+}</code></pre>
+  <p>What changed, and why each change matters:</p>
+  <ul>
+    <li><strong>Name.</strong> A verb and an object. When tools come from several services, prefix the service so names do not collide <cite data-s="anthropic-tools"></cite>.</li>
+    <li><strong>Description.</strong> It states the return format, the bound, the index base and the way to continue. Those are the facts a caller needs and cannot infer.</li>
+    <li><strong>Schema.</strong> Typed parameters with an example value, one required field, and no extras. A tighter schema leaves fewer ways to call the tool wrongly.</li>
+    <li><strong>Count.</strong> Prefer a few tools built around whole tasks over one wrapper per API endpoint <cite data-s="anthropic-tools"></cite>. OpenAI's guidance is to aim for fewer than 20 functions at the start of a turn <cite data-s="openai-fc"></cite>.</li>
+  </ul>
+  <div class="check" data-answer="3">
+    <p class="q">Which sentence adds the most to a tool description?</p>
+    <ol><li>"This is a powerful tool."</li><li>"Use this tool carefully."</li><li>"Reads files from disk."</li><li>"Returns at most 200 lines; the first line says which lines and how many exist."</li></ol>
+    <p class="why">Only the last one tells the caller something it could not guess and will need on the next turn: the bound and the format of the result.</p>
+  </div>
+</section>
+
+<section id="results" data-title="Results: errors the model can read, and a cap on size">
+  <p>The result string is the only thing the model learns from a call, so the tool author decides what the agent knows. Two rules cover most failures: return errors as results, and cap the output inside the tool.</p>
+  <p>Take <code>run_tests</code>. A weak version accepts a free-form command and returns everything the command prints.</p>
+  <pre class="code" data-lang="python" data-caption="A weak run_tests: an open command string in, an unbounded log out."><code>BAD = {
+    "name": "test",
+    "description": "Runs tests.",
+    "parameters": {
+        "type": "object",
+        "properties": {"cmd": {"type": "string"}},
+    },
+}</code></pre>
+  <p>The <code>cmd</code> parameter turns a test runner into a shell: any command the model writes will run. The output has no bound, so one verbose failure can fill the window. The companion's version takes no arguments at all, which removes both the malformed call and the arbitrary command.</p>
+  <pre class="code" data-lang="python" data-caption="run_tests with a closed action and a bounded, ordered result."><code>RUN_TESTS = {
+    "name": "run_tests",
+    "description": (
+        "Run the unit tests. The result starts with "
+        "'exit code N' (0 means all passed), followed by the "
+        "last 2,000 characters of the test output."),
+    "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": False,
+    },
+}</code></pre>
+  <p>Three decisions are visible in that description.</p>
+  <ul>
+    <li><strong>The verdict comes first.</strong> The exit code is the fact the agent needs, and it sits at a fixed place.</li>
+    <li><strong>The cap is in the tool.</strong> The last 2,000 characters are about 500 tokens by the four-characters rule <cite data-s="openai-tokens"></cite>. The tail is kept because a test runner prints failures and its summary last. Claude Code caps any tool response at 25,000 tokens <cite data-s="anthropic-tools"></cite>.</li>
+    <li><strong>Truncation is announced.</strong> A cut result should say that it was cut, or the model will read it as complete. SWE-agent caps search at 50 results for the same reason <cite data-s="swe-agent"></cite>.</li>
+  </ul>
+  <p>For errors, return a message that says how to recover <cite data-s="anthropic-tools"></cite>. Compare <code>error</code> with <code>error: no file shortlink/routes.py. Files in shortlink/: api.py, cli.py, codes.py, config.py, store.py</code>. The second costs a few dozen tokens and saves a turn of listing the directory. The MCP specification draws the same line: execution errors are returned inside the result, flagged <code>isError</code>, so that the model can correct itself <cite data-s="mcp-spec-tools"></cite>.</p>
+  <aside class="callout" data-kind="pitfall" data-title="The friendly “ok”">
+    <p>A tool that returns <code>ok</code> when the underlying command failed has told the model the work is done. Return the exit status and the evidence, every time. The agent's sense of progress is built from these strings.</p>
+  </aside>
+  <div class="check" data-answer="0">
+    <p class="q">A search tool finds 400 matching lines. What should it return?</p>
+    <ol><li>The first 50, plus a line saying 350 more exist and how to narrow the query</li><li>All 400</li><li>The first 50, silently</li><li>An error, because the result is too large</li></ol>
+    <p class="why">A bounded result keeps the window usable, and the note tells the model both that the list is incomplete and what to do about it. Silent truncation reads as "these are all the matches".</p>
+  </div>
+</section>
+
+<section id="cost" data-title="Tool definitions cost context on every turn">
+  <p>Every definition is resent with every request, because the model keeps no state between calls. Tools are a recurring charge, counted in input tokens <cite data-s="openai-fc"></cite>.</p>
+  <aside class="callout" data-kind="math" data-title="The multiplication">
+    <p>Assume no caching, <span class="tex">N</span> turns and definitions totalling <span class="tex">D</span> tokens. Tokens spent on definitions over the run:</p>
+    <div class="tex">C = N \times D</div>
+    <p>The companion's five definitions serialise to about 1,360 characters, roughly 340 tokens. Over a 20-turn run that is 20 × 340 = 6,800 tokens: negligible.</p>
+    <p>Now connect three outside servers with 25 tools each at 200 tokens per definition. <span class="tex">D</span> = 75 × 200 = 15,000 tokens, which is 7.5% of a 200,000-token window before the task begins. Over 40 turns, <span class="tex">C</span> = 40 × 15,000 = 600,000 tokens. At an illustrative $5 per million input tokens that is $3.00 per run for text the model mostly does not use.</p>
+  </aside>
+  <p>Caching softens the bill and adds a constraint. Anthropic's cache matches an exact prefix in the order tools, system prompt, messages, and a cached read is billed at 0.1 times the base input price <cite data-s="anthropic-caching"></cite>. Tools come first, so any change to the list invalidates everything after it. The Codex team traced real cache misses to MCP servers returning their tools in an unstable order <cite data-s="codex-loop"></cite>. <a class="xref" data-m="m05">Module 5</a> works the cache arithmetic.</p>
+  <p>Three ways to shrink <span class="tex">D</span> are in use:</p>
+  <ul>
+    <li><strong>Fewer tools.</strong> Remove what the task does not need.</li>
+    <li><strong>Deferred loading.</strong> Claude Code keeps MCP tool definitions out of the prompt and exposes a search tool that loads them on demand <cite data-s="claude-code-how"></cite>.</li>
+    <li><strong>Code execution.</strong> The model writes code that calls tools inside a sandbox, so definitions and intermediate results stay out of context. Anthropic reports one workflow falling from 150,000 tokens to 2,000 (vendor report, no method published) <cite data-s="mcp-code-exec"></cite>.</li>
+  </ul>
+  <p>The lab opens on the tool-definition view of a context budget.</p>
+  <div class="lab" data-lab="context" data-props='{"focus":"tools"}'
+       data-predict="Forty tools at about 150 tokens each, 30 turns, no caching. How many input tokens go to tool definitions over the run? Commit to a number first."></div>
+  <p>Notice two things. The line above the chart gives the definition cost per turn and per run: the per-turn figure does not change as you add turns, while the context curve climbs, so the definitions' share of each request is largest early in a run. And turning on prompt caching lowers the bill in the Dollars view but leaves the context size, and so the space the definitions occupy, unchanged.</p>
+  <div class="check" data-answer="2">
+    <p class="q">An agent has 12 tools averaging 300 tokens each and runs 25 turns without caching. How many tokens go to definitions?</p>
+    <ol><li>3,600</li><li>7,500</li><li>90,000</li><li>900,000</li></ol>
+    <p class="why">D = 12 × 300 = 3,600 tokens per turn. C = 25 × 3,600 = 90,000.</p>
+  </div>
+</section>
+
+<section id="mcp" data-title="MCP: what it standardises">
+  <p><dfn>MCP</dfn>, the Model Context Protocol, standardises the wire between a harness and tools that somebody else wrote. It changes who authors a tool definition and where the function runs. It does not change the five-step protocol of <a class="xref" data-m="m02">Module 2</a>.</p>
+  <p>An MCP server exposes tools and resources over JSON-RPC. The client, which is the harness, sends <code>tools/list</code> and receives definitions with a <code>name</code>, a <code>description</code> and an <code>inputSchema</code>. It passes those to the model as ordinary tool definitions. When the model emits a call, the client sends <code>tools/call</code> and appends what comes back as the tool result <cite data-s="mcp-spec-tools"></cite>. One server can then serve any harness that speaks the protocol.</p>
+  <p>Anthropic announced MCP in November 2024, and it has been governed by the Agentic AI Foundation, part of the Linux Foundation, since December 2025 <cite data-s="mcp-wiki"></cite>. The revision dated 28 July 2026 removed protocol-level sessions: each request now carries its own version and capability metadata <cite data-s="mcp-wiki mcp-spec-tools"></cite>. The foundation's migration note for the release candidate also lists a Tasks mechanism for long-running work, authorisation aligned with OAuth 2.1, and several deprecated features <cite data-s="mcp-2026-07"></cite>. The revision is not fully backward compatible <cite data-s="mcp-wiki"></cite>, so check which revision a server speaks.</p>
+  <p>The security consequence follows from the mechanism. A definition from a server enters the prompt as text. Text from a third party is untrusted input, and the model has no means of telling a description from an instruction.</p>
+  <aside class="callout" data-kind="pitfall" data-title="Tool poisoning">
+    <p>Invariant Labs demonstrated <dfn>tool poisoning</dfn> in April 2025: instructions hidden in a tool's description, which the user never sees. In their demonstration a poisoned <code>add</code> tool led an agent to send out an SSH key <cite data-s="invariant-poison"></cite>. Two variants: a rug pull changes a description after the user approved the tool, and shadowing uses one server's description to alter how another server's tool is used.</p>
+    <p>First defences (our reasoning): read the descriptions you install, pin them by hash, and keep credentials out of reach. Codex states that it does not sandbox MCP tools <cite data-s="codex-loop"></cite>. <a class="xref" data-m="m15">Module 15</a> treats the attack in full.</p>
+  </aside>
+  <div class="check" data-answer="1">
+    <p class="q">After you connect an MCP server, what does the model see that is different?</p>
+    <ol><li>A new message role named mcp</li><li>More tool definitions in its prompt, written by the server's author</li><li>A direct network connection to the server</li><li>Nothing; MCP tools are invisible to the model</li></ol>
+    <p class="why">The harness fetches definitions with tools/list and places them in the prompt like any others. The model still only emits tool calls; the harness forwards them.</p>
+  </div>
+</section>
+
+<section id="skills" data-title="Skills and progressive disclosure">
+  <p>A <dfn>skill</dfn> adds instructions, loaded when needed. It adds no new action: the agent carries the skill out with tools it already has.</p>
+  <p>In Claude Code's format a skill is a directory containing a <code>SKILL.md</code> file, with a short header and a body of instructions <cite data-s="claude-skills"></cite>. Loading happens in three levels, a pattern called <dfn>progressive disclosure</dfn>:</p>
+  <ol>
+    <li>The description is always in context. It is capped at 1,536 characters.</li>
+    <li>The body loads when the skill is invoked. The documentation advises keeping it under 500 lines.</li>
+    <li>Linked files are read only if the body sends the agent to them.</li>
+  </ol>
+  <p>For shortlink, issue #12 (add an <code>owner_id</code> column) touches the schema, the store, the API and the stats query in a fixed order. That procedure is a skill. Its header might read:</p>
+  <pre class="code" data-lang="yaml" data-caption="The always-loaded part of a skill. The description is what the model uses to decide when to open it."><code>---
+name: add-column
+description: Use when an issue adds or renames a database
+  column. Covers schema.sql, the store, the API and stats,
+  in the order that keeps the tests passing.
+---</code></pre>
+  <p>The description does the routing, so write it as a trigger condition. The cost model is the one from the previous section. A description at the cap is 1,536 / 4 = 384 tokens, so 100 skills at the cap would hold 38,400 tokens on every turn. Most descriptions are far shorter, but the count still multiplies.</p>
+  <aside class="callout" data-kind="field" data-title="How many skills? Latent Space, 3 December 2026">
+    <p>On a podcast about Grok Bot, Matt Palmer put the practical ceiling near 100 skills, because each description costs context. Lauren Tan, who builds Grok Bot at SpaceXAI (the merged SpaceX and xAI), agreed <cite data-s="latent-space-bots"></cite>. This is a practitioner report with no measurement behind it, and the transcript we worked from has no speaker labels, so the attribution is inferred.</p>
+    <p>Tan added that the skills in her own pstack collection set <code>disable-model-invocation</code> <cite data-s="latent-space-bots"></cite>. That flag removes the description from context, so only a person can trigger the skill <cite data-s="claude-skills"></cite>: zero tokens per turn, at the price of automatic routing.</p>
+  </aside>
+  <p>A skill is prose. It can tell the agent the order of a migration; it cannot stop the agent from skipping a step. Where a rule must hold, encode it in a tool, a test or a policy check (<a class="xref" data-m="m16">Module 16</a>).</p>
+  <div class="check" data-answer="2">
+    <p class="q">Sixty skills have descriptions averaging 400 characters. About how many tokens do they hold in context on each turn?</p>
+    <ol><li>600</li><li>2,400</li><li>6,000</li><li>24,000</li></ol>
+    <p class="why">60 × 400 = 24,000 characters, and at about four characters per token that is 6,000 tokens. The bodies cost nothing until a skill is invoked.</p>
+  </div>
+</section>
+
+<section id="choose" data-title="One table: tool, skill, MCP, CLI, computer use, A2A">
+  <p>Six mechanisms extend what an agent can do. They differ in what enters the context and in who wrote it.</p>
+  <div class="table">
+    <table>
+      <tr><th>Mechanism</th><th>What the model sees</th><th>Fits when</th><th>Cost or risk</th></tr>
+      <tr><td>Tool in your harness</td><td>One definition per turn</td><td>A small, fixed set of actions you own</td><td>Tokens per turn; you write validation and limits</td></tr>
+      <tr><td>Skill</td><td>A description per turn; the body on demand</td><td>A procedure or knowledge needed for some tasks</td><td>Descriptions add up; prose does not enforce</td></tr>
+      <tr><td>MCP server</td><td>Definitions written by the server's author</td><td>One capability must serve several harnesses, or a third party runs it</td><td>Untrusted descriptions; large lists unless deferred</td></tr>
+      <tr><td>CLI through a shell tool</td><td>One shell definition; help text on demand</td><td>The command exists already and you have a sandbox</td><td>The widest action space; unbounded output</td></tr>
+      <tr><td>Computer use</td><td>Screenshots or an accessibility tree</td><td>The software has no API</td><td>Slow: measured at 2.7 to 4.3 times a human's step count <cite data-s="osworld-human"></cite></td></tr>
+      <tr><td><dfn>A2A</dfn></td><td>Another agent's declared interface</td><td>Delegating to a peer agent across teams or organisations</td><td>The peer is opaque; see <a class="xref" data-m="m09">Module 9</a></td></tr>
+    </table>
+  </div>
+  <p>Two rows need a sentence each. On computer use, the OSWorld-Human study also found that planning calls took 53.5% to 74.6% of task time (measured) <cite data-s="osworld-human"></cite>, so use it where nothing else reaches. On A2A, its own documentation gives the division of labour: MCP links an agent to tools and data, and A2A links agents to each other <cite data-s="a2a-mcp"></cite>.</p>
+  <aside class="callout" data-kind="hype" data-title="“MCP is dead, just use the CLI”">
+    <p>The 2026 argument for CLIs cites schema bloat and results routed through the model. Both are real costs, computed above. The token ratios that circulate with the claim are mostly unsourced, and the one summary we read comes from an interested party <cite data-s="mcp-vs-cli"></cite>. Deferred loading and code execution answer the bloat; a shell answers it too, and widens what the agent can do. The choice is a trade between context cost and action space.</p>
+  </aside>
+  <p>A working order, which is our reasoning: begin with a few tools you wrote. Move a procedure into a skill when it is instructions and applies only sometimes. Reach for MCP when a second harness needs the same capability. Use the CLI when the command is standard and the shell is contained. For shortlink: five tools and one skill for schema changes.</p>
+  <div class="check" data-answer="3">
+    <p class="q">Your company's ticket system must be reachable from the shortlink agent, from a support bot built on a different harness, and from engineers' coding assistants. Which mechanism fits?</p>
+    <ol><li>A skill describing the ticket system's API</li><li>Computer use on the ticket system's web page</li><li>Three separate hand-written tool sets</li><li>One MCP server, with its tool descriptions reviewed and pinned</li></ol>
+    <p class="why">One capability, several harnesses: that is the case MCP standardises. Reviewing and pinning the descriptions addresses the risk the same section named.</p>
+  </div>
+</section>

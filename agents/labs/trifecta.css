@@ -1,0 +1,3 @@
+/* trifecta lab: box text wraps so the break label is readable on a phone. Tokens only. */
+.lab-trifecta .lk-box-name, .lab-trifecta .lk-box-val { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.lab-trifecta .lk-toggle b { font-weight: var(--w-bold); }

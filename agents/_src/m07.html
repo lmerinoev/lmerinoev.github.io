@@ -1,0 +1,271 @@
+<script type="application/json" id="module">
+{
+  "id": "m07",
+  "n": 7,
+  "part": 2,
+  "title": "Loop engineering",
+  "subtitle": "Attempt, evaluate, recover, and what retries do to the meaning of done",
+  "summary": "A loop re-runs an agent until a stop rule holds. This module designs the stop rule and the evaluator, then computes what retries buy: completion rises with the attempt cap, and when some tasks cannot be solved the precision of an accept falls.",
+  "capability": "Design a loop with a stop rule and an evaluator, and compute what retries do to completion rate and to the precision of \"done\".",
+  "objectives": [
+    "Name the five stop conditions a loop needs and map each to code.",
+    "Rank evaluators by strength and say what each one's false-accept rate depends on.",
+    "Compute completion and precision against the attempt cap under the latent-difficulty model.",
+    "Choose a retry policy from the reversibility class of the action."
+  ],
+  "takeaways": [
+    "A loop is attempt, evaluate, recover, plus a stop rule. The evaluator returns evidence, and the evidence is the input to the next attempt.",
+    "Use all five stop conditions: success predicate, step cap, budget, no-progress detection, escalation.",
+    "Rank evaluators: deterministic checks, then an independent model, then self-report. The author should not grade its own work.",
+    "Attempts are independent only given the task's failure probability theta, so P(all k fail) = E[theta^k], which is at least (E[theta])^k. With unsolvable tasks, completion plateaus.",
+    "With an imperfect evaluator and unsolvable tasks in the mix, raising the cap k lowers the precision of an accept: 0.81 at k = 1 and 0.47 in the limit for the worked example.",
+    "The false-accept rate a is a property of the evaluator on a given population of errors. One preprint measured 1.8% on tuned mutants and 23.3% on a fresh family.",
+    "Retry freely only what is reversible. For everything else, record the call before running it and never auto-retry an unknown outcome."
+  ],
+  "quiz": [
+    { "q": "Attempts are i.i.d. with p = 0.3 and the evaluator is perfect. What is the smallest cap k that gives at least 0.95 probability of success?", "options": ["4", "9", "7", "13"], "answer": 1, "why": "k must be at least ln(0.05) / ln(0.7) = 8.40, so 9. At k = 8 the probability is 1 - 0.7^8 = 0.942." },
+    { "q": "80% of tasks are solvable at p = 0.5 per attempt and 20% are unsolvable. The evaluator is perfect. What is the completion rate at k = 3, and what is its ceiling?", "options": ["0.70, ceiling 0.80", "0.875, ceiling 1.0", "0.78, ceiling 0.80", "0.70, ceiling 1.0"], "answer": 0, "why": "0.8 x (1 - 0.5^3) = 0.8 x 0.875 = 0.70, and no cap lifts it past the solvable share, 0.80. The i.i.d. answer 0.875 ignores the unsolvable tasks." },
+    { "q": "Same mix (80% solvable at p = 0.5), now with an evaluator that has a = 0.05 and b = 0. What is the precision of an accept at k = 1 and as k grows without bound?", "options": ["0.95 and 0.95", "0.93 and 0.95", "0.76 and 0.93", "0.93 and 0.76"], "answer": 3, "why": "h = 0.5 + 0.5 x 0.05 = 0.525. At k = 1: 0.8 x 0.5 / (0.8 x 0.525 + 0.2 x 0.05) = 0.40 / 0.43 = 0.930. In the limit every task is accepted and precision is 0.8 x 0.5 / 0.525 = 0.762." },
+    { "q": "A loop has a step cap of 20 and a dollar cap. A run spends 20 steps calling run_tests with the same arguments and stops at the step cap. Which stop condition was missing?", "options": ["A success predicate", "A time cap", "No-progress detection", "Escalation to a person"], "answer": 2, "why": "The caps bounded the cost, and they did so 17 steps late. A repeat counter of 3 would have stopped the run at the third identical call." },
+    { "q": "An agent fixes issue #3 with now > expires_at and reports done. The visible suite passes. The hidden checker fails at now == expires_at. What does this show about the visible suite as an evaluator?", "options": ["Its false-reject rate b is above zero.", "Its false-accept rate a is above zero on boundary errors.", "Deterministic checks are no better than self-report.", "The agent ignored its brief."], "answer": 1, "why": "The suite accepted a wrong patch, which is a false accept. A deterministic check has no false accepts on what it covers; here the boundary second was outside its coverage." },
+    { "q": "A run crashes after the harness sent a payment request and before it recorded the result. On resume, the ledger entry is pending. What should the loop do?", "options": ["Retry the call: at-least-once is the safe default.", "Skip the call and continue as if it succeeded.", "Restart the whole run from step 1.", "Return an unknown-outcome result and escalate; do not re-send."], "answer": 3, "why": "The outcome is unknown and the action is irreversible. Re-sending risks a second payment, skipping risks none. Only a query to the payment system or a person can resolve it." },
+    { "q": "A study scanned about 36,600 public repositories with AI configuration files and confirmed autonomous loops in 217. What share is that, and what does it support?", "options": ["About 0.59%, measured for public repositories on the scan day", "About 5.9%, measured for all software teams", "About 0.59%, showing loops do not work", "About 0.06%, measured for public repositories"], "answer": 0, "why": "217 / 36,600 = 0.593%. The sample is public repositories on one day, so it says little about private use and nothing about whether loops help." }
+  ],
+  "cards": [
+    { "front": "What are the minimum parts of a loop?", "back": "A trigger, a goal, state carried between iterations, an evaluator that returns evidence, feedback into the next attempt, and a stop rule." },
+    { "front": "Which five stop conditions should a loop have?", "back": "A success predicate, a step cap, a time or token or cost budget, no-progress detection, and escalation to a person." },
+    { "front": "How are evaluators ranked, strongest first?", "back": "Deterministic checks (tests, lints, types), then an independent model with fresh context, then the author's own report." },
+    { "front": "What is theta, and what does it change about retries?", "back": "A task's per-attempt failure probability. Attempts are independent only given theta, so P(all k fail) = E[theta^k], at least (E[theta])^k. Retries help less than the i.i.d. model predicts." },
+    { "front": "Under what assumptions is the precision of an accept the same at every cap k?", "back": "Attempts i.i.d. on every task and a fixed false-accept rate a. Then precision is p(1-b)/h for all k." },
+    { "front": "Why does precision fall as k grows when some tasks are unsolvable?", "back": "An unsolvable task can leave the loop only through the cap or a false accept. A larger cap turns more cap exits into false accepts: 1 - (1-a)^k of them." },
+    { "front": "What is h in the retry model?", "back": "The probability one attempt ends in an accept: h = p(1-b) + (1-p)a." },
+    { "front": "Which actions may a loop retry without a ledger?", "back": "Only those reversible inside the workspace, such as a file write in a working copy. Compensable and irreversible actions need a recorded call and an idempotency key first." }
+  ],
+  "exercise": {
+    "title": "Give the loop a stop rule and price its retries",
+    "phone": "For issue #3 the agent's evaluator is the visible test suite, which misses the boundary second. Suppose a third of first attempts contain the boundary error. If the loop retries until the visible suite passes, does a higher step cap lower the share of wrong patches shipped? Say why in three sentences.",
+    "desk": {
+      "brief": "Measure a and the precision of done for one loop on the companion issues. You run the harness with the visible test suite as the verify hook, then score every accepted run with the hidden checker, and compare two step caps.",
+      "steps": [
+        "Write verify(workdir) that runs the visible suite and returns (passed, last lines of output). Pass it to harness.run as verify.",
+        "Choose 5 issues that have checkers and are not marked edits_tests. For each, run 4 trials at Limits(max_steps=8) and 4 at Limits(max_steps=24), same model and prices.",
+        "For every run record stop reason, steps, cost, and the hidden checker's verdict on the final working copy.",
+        "Compute per cap: share of runs that stopped with done, share of those the checker passes (precision), and cost per checker-passed run.",
+        "Write the stop rule you would ship: the five conditions with numbers, and which class of action triggers escalation."
+      ],
+      "deliverable": "A two-row table (cap 8, cap 24) with done rate, precision, cost per correct patch, and a five-line stop rule.",
+      "rubric": [
+        "Precision is computed against the hidden checker, never against the loop's own evaluator.",
+        "You state the counts behind each rate (for example 14 of 20) and do not claim a difference 20 runs cannot support.",
+        "Every run that hit a cap is reported as a non-completion, not dropped.",
+        "The stop rule names a no-progress condition and an escalation condition, each with a number or a class of action."
+      ]
+    },
+    "transfer": "Pick one loop or scheduled agent you run. What declares it done, what is your best estimate of that evaluator's false-accept rate, and what happens today to a task it cannot solve?"
+  },
+  "glossary": [
+    { "term": "loop", "def": "A control structure that re-invokes an agent until a stop condition holds." },
+    { "term": "stop rule", "def": "The set of conditions under which a loop halts: success, a cap, a budget, no progress or escalation." },
+    { "term": "evaluator", "def": "Whatever decides that an attempt is accepted, and returns the evidence for its verdict." },
+    { "term": "false-accept rate", "def": "a = P(accept | wrong): the probability the evaluator accepts an attempt that is wrong." },
+    { "term": "false-reject rate", "def": "b = P(reject | correct): the probability the evaluator rejects an attempt that is correct." },
+    { "term": "latent difficulty", "def": "A task's own per-attempt failure probability theta; attempts on the task are independent only given theta." },
+    { "term": "precision of an accept", "def": "P(correct | accepted): the share of accepted results that are right." },
+    { "term": "reversibility class", "def": "How an action can be undone: reversible in the workspace, compensable by a second action, or irreversible." },
+    { "term": "Ralph loop", "def": "A shell loop that restarts a coding agent on the same prompt file with a fresh context each pass, keeping progress in files." }
+  ],
+  "sources": [
+    { "id": "osmani-loop", "title": "Loop Engineering", "by": "Addy Osmani", "date": "2026-06-07", "url": "https://addyosmani.com/blog/loop-engineering/", "kind": "primary" },
+    { "id": "osmani-practical", "title": "Practical Loop Engineering", "by": "Addy Osmani, O'Reilly Radar", "date": "2026-11-02", "url": "https://www.oreilly.com/radar/practical-loop-engineering/", "kind": "primary" },
+    { "id": "orosz-loop", "title": "What is \"loop engineering?\"", "by": "Gergely Orosz, The Pragmatic Engineer", "date": "2026-07-14", "url": "https://newsletter.pragmaticengineer.com/p/what-is-loop-engineering", "kind": "report" },
+    { "id": "lulla-loop", "title": "Loop Engineering: Building Blocks, Adoption, and Impact (arXiv 2608.21884v2)", "by": "Lulla et al.", "date": "2026-08-26", "url": "https://arxiv.org/html/2608.21884v2", "kind": "primary" },
+    { "id": "huntley-ralph", "title": "Ralph Wiggum as a \"software engineer\"", "by": "Geoffrey Huntley", "date": "2025-07-14", "url": "https://ghuntley.com/ralph/", "kind": "report" },
+    { "id": "claude-workflows", "title": "Orchestrate subagents at scale with dynamic workflows", "by": "Anthropic, Claude Code docs", "date": "2026-12 (read)", "url": "https://code.claude.com/docs/en/workflows", "kind": "primary" },
+    { "id": "langgraph-graph-api", "title": "LangGraph Graph API", "by": "LangChain docs", "date": "2026-12 (read)", "url": "https://docs.langchain.com/oss/python/langgraph/graph-api", "kind": "primary" },
+    { "id": "temporal-activity", "title": "Activity Definition", "by": "Temporal docs", "date": "2026-12 (read)", "url": "https://docs.temporal.io/activity-definition", "kind": "primary" },
+    { "id": "bounded-loops", "title": "Bounded Loops (arXiv 2609.27871, preprint)", "by": "Bhardwaj et al.", "date": "2026-09", "url": "https://arxiv.org/pdf/2609.27871", "kind": "primary" },
+    { "id": "neyzis-layers", "title": "Harness, Loops, Graphs: What Each Layer Fixes and What It Breaks", "by": "Neyzis, Towards AI", "date": "2026-11-21", "url": "https://pub.towardsai.net/harness-loops-graphs-what-each-layer-fixes-and-what-it-breaks-2fdd60fcee9c", "kind": "weak" },
+    { "id": "anthropic-harness-design", "title": "Harness design for long-running apps", "by": "Rajasekaran, Anthropic", "date": "2026-03-24", "url": "https://www.anthropic.com/engineering/harness-design-long-running-apps", "kind": "report" },
+    { "id": "anthropic-auto-mode", "title": "Claude Code auto mode", "by": "Hughes, Anthropic", "date": "2026-03-25", "url": "https://www.anthropic.com/engineering/claude-code-auto-mode", "kind": "primary" },
+    { "id": "openai-persistent", "title": "Persistent reasoning guide", "by": "OpenAI", "date": "2026-12 (read)", "url": "https://developers.openai.com/api/docs/guides/persistent-reasoning", "kind": "primary" },
+    { "id": "plouffe-graph", "title": "Graph engineering for agents: what a prompt chain forgets", "by": "Dominic Plouffe", "date": "2026-11-04", "url": "https://dplouffe.ca/2026/11/04/graph-engineering-yaaf-agents/", "kind": "report" },
+    { "id": "eckhardt-lee", "title": "A theoretical basis for the analysis of redundant software subject to coincident errors (NASA TM-86369)", "by": "D. E. Eckhardt, L. D. Lee, NASA Langley", "date": "1985-01", "url": "https://ntrs.nasa.gov/citations/19850015006", "kind": "primary" }
+  ]
+}
+</script>
+
+<section id="loop" data-title="Attempt, evaluate, recover">
+  <p>A <dfn>loop</dfn> is a control structure that re-invokes an agent until a stop condition holds. Its minimum parts are a trigger, a goal, state carried between iterations, an <dfn>evaluator</dfn> that returns evidence, feedback into the next attempt, and a <dfn>stop rule</dfn> <cite data-s="lulla-loop osmani-loop"></cite>. Loop engineering is the design of those parts so that a program, and no longer a person, issues the next prompt. Osmani's essay of June 2026 popularised the name <cite data-s="osmani-loop"></cite>.</p>
+  <p><a class="xref" data-m="m04">Module 4</a> built the inner loop: one model call per step, until the model replies with no tool calls. That reply is a claim of "done". The outer loop, the subject here, evaluates the claim and on failure starts another attempt with the evidence attached.</p>
+  <p>In the companion harness the two meet at one branch of <code>run</code>. The <code>verify</code> argument is the done criterion of <a class="xref" data-m="m06">Module 6</a>, a function from the working copy to a verdict and its evidence.</p>
+  <pre class="code" data-lang="python" data-caption="companion/harness/harness.py: evaluate, then stop or feed back."><code>        if not reply.tool_calls:  # the model says it is done
+            ok, evidence = verified(res, verify)
+            if ok:
+                return finish(res, "done", reply.text)
+            messages.append({"role": "user", "content":
+                             "Verification failed:\n" + evidence})</code></pre>
+  <p>Attempt: the model works until it claims done. Evaluate: <code>verify</code> runs. Recover: the evidence goes back as a message and the run continues under the same caps. Without <code>verify</code> the claim is accepted as it stands.</p>
+  <p>Osmani distinguishes four kinds of loop by who or what starts the next pass <cite data-s="osmani-practical"></cite>.</p>
+  <ul>
+    <li><strong>Manual.</strong> A person reads each result and types the next prompt.</li>
+    <li><strong>Goal.</strong> The loop runs until a stated condition holds.</li>
+    <li><strong>Timed.</strong> The loop reruns on an interval.</li>
+    <li><strong>Proactive.</strong> A schedule or an event starts it, with nobody watching.</li>
+  </ul>
+  <p>His advice is to start with the simplest kind that does the job. The rest of this module assumes a goal loop, where something other than a person decides that the work is finished.</p>
+</section>
+
+<section id="stop" data-title="Stop conditions">
+  <p>A loop needs five stop conditions, and each covers a failure the others miss. A success predicate alone never halts on a task the agent cannot solve. Caps alone halt, but late and with nothing learned.</p>
+  <div class="table"><table>
+    <tr><th>Condition</th><th>What it bounds</th><th>Example in a primary source</th></tr>
+    <tr><td>Success predicate</td><td>Work after the goal is met</td><td>Run until the type check passes <cite data-s="claude-workflows"></cite></td></tr>
+    <tr><td>Step cap</td><td>Iterations</td><td>A turn cap of 5 or 10 <cite data-s="osmani-practical"></cite>; a default limit of 1,000 super-steps in LangGraph <cite data-s="langgraph-graph-api"></cite>; at most five restarts of a stalled agent <cite data-s="claude-workflows"></cite></td></tr>
+    <tr><td>Budget</td><td>Tokens, dollars, time</td><td>Companion <code>Limits</code>: 200,000 tokens, 1 dollar, 300 seconds by default</td></tr>
+    <tr><td>No progress</td><td>Repetition</td><td>Abort after two turns without improvement <cite data-s="osmani-practical"></cite>; stop after two rounds in a row with no progress <cite data-s="claude-workflows"></cite></td></tr>
+    <tr><td>Escalation</td><td>Decisions the loop may not take</td><td>Spending, legal and human-only actions go to a person <cite data-s="plouffe-graph"></cite></td></tr>
+  </table></div>
+  <p>The companion encodes the first four as stop reasons. A run ends with exactly one of <code>done</code>, <code>step_cap</code>, <code>token_cap</code>, <code>cost_cap</code>, <code>time_cap</code>, <code>no_progress</code> or <code>error</code>. Its no-progress test is narrow: the same tool call with the same arguments seen <code>max_repeats</code> times (default 3), with the count reset by any write. It has no escalation path. Every stop other than <code>done</code> returns to the caller, and who hears about it is left to you.</p>
+  <aside class="callout" data-kind="pitfall" data-title="A cap is checked between calls">
+    <p>The companion checks caps before each model call, so a cap can be overshot by one call: at 0.99 dollars spent under a 1 dollar cap, a 40 cent call still runs and the run ends at 1.39. Set caps below what you can afford. Count a run that hit <code>step_cap</code> as a failure with a cost attached; calling it "mostly done" hides the tasks the agent cannot solve.</p>
+  </aside>
+  <p>A stricter progress test compares evidence between attempts: the set of failing tests, the lint count, a score. If it has not improved in two attempts, another identical attempt is unlikely to help, for a reason the retry arithmetic below makes exact.</p>
+  <div class="check" data-answer="1">
+    <p class="q">A goal loop has a success predicate and a 2 dollar budget. On a task the agent cannot solve, what happens?</p>
+    <ol><li>It stops at once with <code>no_progress</code>.</li><li>It spends the full 2 dollars, then stops on the budget.</li><li>It runs forever.</li><li>It stops with <code>done</code>.</li></ol>
+    <p class="why">Nothing detects that attempts have stopped improving, so the budget is the only condition that fires. No-progress detection would have stopped it earlier and cheaper.</p>
+  </div>
+</section>
+
+<section id="evaluators" data-title="Evaluators, ranked">
+  <p>The evaluator decides what "done" means in practice, and evaluators differ in strength. One practitioner ranking, which matches our reasoning, puts deterministic checks first, an independent model second and the author's own report last <cite data-s="neyzis-layers"></cite>.</p>
+  <ul>
+    <li><strong>Deterministic checks</strong> (tests, type checks, lints). Cheap and reproducible, with no false accepts on what they cover. Coverage is the limit.</li>
+    <li><strong>An independent model.</strong> A second model with a fresh context reads the artifact against the criterion. Claude Code's goal command, as Osmani describes it, uses a separate small model that checks the transcript against the stated condition after each turn <cite data-s="osmani-loop osmani-practical"></cite>.</li>
+    <li><strong>Self-report.</strong> The author says it is finished. This is the claim under test, so it carries no independent information.</li>
+  </ul>
+  <p>Why the author should not grade itself: an Anthropic engineer's report on a long-running harness found that generators grading their own work skewed positive, and that a separate evaluator was easier to tune toward scepticism <cite data-s="anthropic-harness-design"></cite>. That is one team's account. A plausible mechanism is that the author's context holds the misreading that produced the error.</p>
+  <p>Every evaluator has two error rates. The <dfn>false-accept rate</dfn> is <span class="tex">a = P(\text{accept} \mid \text{wrong})</span> and the <dfn>false-reject rate</dfn> is <span class="tex">b = P(\text{reject} \mid \text{correct})</span>. One production gate has published both, vendor-measured: Claude Code's auto-mode classifier blocked 0.4% of 10,000 benign actions and let through 17% of 52 real overeager actions <cite data-s="anthropic-auto-mode"></cite>. On 52 cases a 95% Wilson interval for that 17% runs from about 9% to 30% (our computation).</p>
+  <p>Issue #3 makes <span class="tex">a</span> concrete. A fix written as <code>now &gt; expires_at</code> passes the visible suite and is wrong at the boundary second, which the hidden checker probes. Step through it in the lab with the verify hook off, then on.</p>
+  <div class="lab" data-lab="loop" data-props='{"scenario":"fix-test","mode":"verify"}'
+       data-predict="With the verify hook off, the model says it is done. Before you switch it on: what will the stop reason be, and will the patch be correct?"></div>
+  <p>What to notice: with the hook off the run stops with <code>done</code> on the model's word, and nothing in the transcript distinguishes that from a correct fix. With it on, the failed verdict arrives as an ordinary message and the run costs more steps. The hook is only as good as its check. One that misses the boundary accepts the same wrong patch.</p>
+  <div class="check" data-answer="2">
+    <p class="q">A loop uses the agent's own test suite, which the agent may edit, as its evaluator. Where does this evaluator rank?</p>
+    <ol><li>First: tests are deterministic.</li><li>Second: it is independent of the model.</li><li>With self-report: the author controls the verdict.</li><li>It cannot be ranked.</li></ol>
+    <p class="why">A check the author can rewrite is the author grading itself. Determinism helps only when the check is outside the author's write access, which is why the companion makes <code>tests/</code> read-only by default.</p>
+  </div>
+</section>
+
+<section id="retry" data-title="Retry math, steps one and two">
+  <p>Retries help less than the textbook formula says, and the size of the gap is computable. All of this section is our reasoning. It is built in steps, each with its assumptions.</p>
+  <p><strong>Step 1: i.i.d. attempts, perfect evaluator.</strong> Assume every attempt is correct with the same probability <span class="tex">p</span>, independently, and the evaluator never errs. The number of attempts to the first success is geometric.</p>
+  <div class="tex">E[N] = \frac{1}{p}, \qquad P(\text{success within } k) = 1 - (1-p)^k</div>
+  <p>At <span class="tex">p = 0.6</span>: 1.67 attempts on average, 0.936 within <span class="tex">k = 3</span> and 0.990 within <span class="tex">k = 5</span>.</p>
+  <p><strong>Step 2: latent difficulty.</strong> Independence fails because tasks differ. On one issue the agent fails only by bad luck; on another, every attempt repeats the same misreading. Give each task its own per-attempt failure probability <span class="tex">\theta</span>, its <dfn>latent difficulty</dfn>, and assume attempts are independent only given <span class="tex">\theta</span>. Averaging over tasks:</p>
+  <div class="tex">P(\text{all } k \text{ fail}) = E[\theta^k] \;\ge\; (E[\theta])^k</div>
+  <p>The inequality is Jensen's, since <span class="tex">x^k</span> is convex on <span class="tex">[0,1]</span>. Equality holds only when every task has the same <span class="tex">\theta</span>, which is step 1. Software reliability reached this model in 1985, for program versions written independently that still fail on the same inputs <cite data-s="eckhardt-lee"></cite>.</p>
+  <aside class="callout" data-kind="math" data-title="The two-point example">
+    <p>A share <span class="tex">\pi</span> of tasks is solvable at per-attempt success <span class="tex">p</span>, so <span class="tex">\theta = 1-p</span>. The rest are unsolvable, <span class="tex">\theta = 1</span>.</p>
+    <div class="tex">P(\text{success within } k) = \pi\,\bigl(1 - (1-p)^k\bigr) \;\le\; \pi</div>
+    <p>Take <span class="tex">\pi = 0.5</span>, <span class="tex">p = 0.6</span>. The average first-attempt success is 0.30. An i.i.d. model at 0.30 predicts <span class="tex">1 - 0.7^5 = 0.832</span> within five attempts. The mixture gives <span class="tex">0.5\,(1 - 0.4^5) = 0.495</span>, and no cap lifts it past 0.5.</p>
+  </aside>
+  <p>The plateau argues for no-progress detection. After <span class="tex">j</span> failures the probability that the task is unsolvable is <span class="tex">(1-\pi) / \bigl((1-\pi) + \pi(1-p)^j\bigr)</span>, which is 0.94 after three failures in the example. A fourth identical attempt is then a poor bet. The useful moves change <span class="tex">\theta</span> itself: new evidence, a fresh context, a different model, or a person. This model returns in <a class="xref" data-m="m12">Module 12</a> for reviewers and in <a class="xref" data-m="m14">Module 14</a> for repeated trials.</p>
+  <div class="check" data-answer="3">
+    <p class="q">70% of tasks are solvable at p = 0.5; the rest are unsolvable. What is the completion rate at k = 4 with a perfect evaluator?</p>
+    <ol><li>0.94</li><li>0.70</li><li>0.82</li><li>0.66</li></ol>
+    <p class="why">0.7 x (1 - 0.5^4) = 0.7 x 0.9375 = 0.656. The i.i.d. formula at the average rate 0.35 gives 0.82; the ceiling is 0.70.</p>
+  </div>
+</section>
+
+<section id="precision" data-title="Step three: the imperfect evaluator">
+  <p>With unsolvable tasks in the mix and an evaluator that sometimes accepts wrong work, a higher attempt cap lowers the <dfn>precision of an accept</dfn>.</p>
+  <p>Start with one kind of task. An attempt ends in an accept with probability <span class="tex">h = p(1-b) + (1-p)a</span>, and an accepted attempt is correct with probability <span class="tex">p(1-b)/h</span>. If attempts are i.i.d. and <span class="tex">a</span> is fixed, that precision is the same at every <span class="tex">k</span>: for <span class="tex">p = 0.6</span>, <span class="tex">a = 0.1</span>, <span class="tex">b = 0</span> it is <span class="tex">0.6/0.64 = 0.9375</span>. "Retrying buys completion and leaves precision alone" is true under exactly those assumptions.</p>
+  <p>Now add the two-point mix. A solvable task leaves the loop with probability <span class="tex">h</span> per attempt. An unsolvable task can leave only through a false accept, with probability <span class="tex">a</span> per attempt, or through the cap. Let <span class="tex">A(k)</span> be the share of tasks accepted within <span class="tex">k</span> attempts and <span class="tex">C(k)</span> the share accepted and correct.</p>
+  <div class="tex">A(k) = \pi\bigl(1-(1-h)^k\bigr) + (1-\pi)\bigl(1-(1-a)^k\bigr)</div>
+  <div class="tex">C(k) = \pi\,\frac{p(1-b)}{h}\,\bigl(1-(1-h)^k\bigr), \qquad \text{precision}(k) = \frac{C(k)}{A(k)}</div>
+  <p>For <span class="tex">\pi = 0.5</span>, <span class="tex">p = 0.6</span>, <span class="tex">a = 0.1</span>, <span class="tex">b = 0</span>: at <span class="tex">k = 1</span>, <span class="tex">A = 0.37</span> and <span class="tex">C = 0.30</span>, precision 0.811. At <span class="tex">k = 5</span>, <span class="tex">A = 0.702</span> and <span class="tex">C = 0.466</span>, precision 0.664. As <span class="tex">k</span> grows, <span class="tex">A \to 1</span> and <span class="tex">C \to \pi p(1-b)/h = 0.469</span>, so precision tends to 0.469.</p>
+  <figure class="fig" data-caption="Share of tasks accepted and precision of an accept against the attempt cap k, for pi = 0.5, p = 0.6, a = 0.1, b = 0. Our computation.">
+    <svg viewBox="0 0 640 340" role="img" aria-label="Two curves against the attempt cap k from 1 to 20. The share of tasks accepted rises from 0.37 at k equals 1 to 0.70 at k equals 5 and 0.94 at k equals 20. The precision of an accept falls from 0.81 at k equals 1 to 0.66 at k equals 5 and 0.50 at k equals 20, approaching a dashed line at 0.469.">
+      <line class="ln" x1="70" y1="290" x2="610" y2="290"/>
+      <line class="ln" x1="70" y1="290" x2="70" y2="30"/>
+      <line class="ln2" x1="70" y1="40" x2="600" y2="40"/>
+      <line class="ln2 dash" x1="70" y1="172.8" x2="600" y2="172.8"/>
+      <text class="tx2" x="60" y="295" text-anchor="end" font-size="14">0</text>
+      <text class="tx2" x="60" y="170" text-anchor="end" font-size="14">0.5</text>
+      <text class="tx2" x="60" y="45" text-anchor="end" font-size="14">1</text>
+      <text class="tx2" x="70" y="310" text-anchor="middle" font-size="14">1</text>
+      <text class="tx2" x="182" y="310" text-anchor="middle" font-size="14">5</text>
+      <text class="tx2" x="321" y="310" text-anchor="middle" font-size="14">10</text>
+      <text class="tx2" x="461" y="310" text-anchor="middle" font-size="14">15</text>
+      <text class="tx2" x="600" y="310" text-anchor="middle" font-size="14">20</text>
+      <text class="tx" x="335" y="333" text-anchor="middle" font-size="14">attempt cap k</text>
+      <polyline class="ln" fill="none" points="70,197.5 98,157.4 126,137.0 154,124.1 182,114.6 209,106.7 237,99.9 265,93.8 293,88.4 321,83.6 349,79.2 377,75.3 405,71.8 433,68.6 461,65.7 488,63.2 516,60.8 544,58.8 572,56.9 600,55.2"/>
+      <polyline class="ln-accent" fill="none" points="70,87.3 98,97.6 126,107.5 154,116.4 182,124.0 209,130.5 237,136.0 265,140.7 293,144.7 321,148.1 349,151.0 377,153.5 405,155.8 433,157.7 461,159.4 488,160.8 516,162.2 544,163.3 572,164.3 600,165.2"/>
+      <circle class="fill-accent" cx="70" cy="87.3" r="4"/>
+      <circle class="fill-accent" cx="182" cy="124" r="4"/>
+      <circle class="fill-accent" cx="600" cy="165.2" r="4"/>
+      <circle class="fill-surface ln" cx="70" cy="197.5" r="4"/>
+      <circle class="fill-surface ln" cx="182" cy="114.6" r="4"/>
+      <circle class="fill-surface ln" cx="600" cy="55.2" r="4"/>
+      <text class="tx-mono" x="80" y="82" font-size="14">0.81</text>
+      <text class="tx-mono" x="80" y="214" font-size="14">0.37</text>
+      <text class="tx-mono" x="174" y="102" text-anchor="end" font-size="14">0.70</text>
+      <text class="tx-mono" x="192" y="158" font-size="14">0.66</text>
+      <text class="tx-mono" x="636" y="76" text-anchor="end" font-size="14">0.94</text>
+      <text class="tx-mono" x="636" y="160" text-anchor="end" font-size="14">0.50</text>
+      <text class="tx" x="560" y="92" text-anchor="end" font-size="14">share of tasks accepted, A(k)</text>
+      <text class="tx" x="560" y="146" text-anchor="end" font-size="14">precision of an accept</text>
+      <text class="tx2" x="596" y="192" text-anchor="end" font-size="14">0.469: limit of precision, ceiling of correct accepts</text>
+    </svg>
+  </figure>
+  <p>The mechanism is selection. Solvable tasks leave early, so later attempts are spent mostly on unsolvable ones, and each of those attempts has a 10% chance of a false accept. At <span class="tex">k = 5</span> the loop has accepted <span class="tex">1 - 0.9^5 = 41\%</span> of the unsolvable tasks. The cost moves the same way: 3.3 attempts per correct accept at <span class="tex">k = 1</span>, 6.1 at <span class="tex">k = 5</span>.</p>
+  <div class="lab" data-lab="reliability" data-props='{"p":0.6,"n":1,"a":0.1,"k":5}'
+       data-predict="The lab opens with the share of solvable tasks at 0.5 and k = 5. Completion reads about 0.70. What fraction of those accepts is correct? Commit to a number, then raise k to 20."></div>
+  <p>What to notice: completion keeps rising and looks like progress on a dashboard, while precision drops toward 0.47. Set the share of solvable tasks to 1 and precision stays flat at 0.94 for every <span class="tex">k</span>. Then restore the mix and lower <span class="tex">a</span> to 0.01. Precision at <span class="tex">k = 20</span> is 0.84, yet its limit is still 0.50: a better evaluator slows the fall and does not remove it. Only a cap, or a stop on no progress, keeps unsolvable tasks out.</p>
+  <aside class="callout" data-kind="pitfall" data-title="a is not a constant">
+    <p>The model treats <span class="tex">a</span> as fixed. One preprint, not peer reviewed, measured its gates at a false-accept rate of at most 1.8% on the mutants they were tuned against and 23.3% on a fresh family of mutants <cite data-s="bounded-loops"></cite>. An evaluator's <span class="tex">a</span> belongs to a population of errors. Inside a loop that population shifts toward whatever the evaluator misses, since each rejection tells the author what to change (our reasoning).</p>
+  </aside>
+  <div class="check" data-answer="0">
+    <p class="q">All tasks are solvable (pi = 1) with p = 0.5, a = 0.2, b = 0, attempts i.i.d. What is the precision of an accept at k = 1 and at k = 10?</p>
+    <ol><li>0.83 at both</li><li>0.83, then 0.50</li><li>0.50 at both</li><li>0.83, then 0.99</li></ol>
+    <p class="why">h = 0.5 + 0.5 x 0.2 = 0.6, and precision is 0.5 / 0.6 = 0.833 at every k. With no unsolvable tasks and fixed a, the cap changes completion only.</p>
+  </div>
+</section>
+
+<section id="recover" data-title="Recovery that survives a crash">
+  <p>Recovery has two jobs: give the next attempt something the last one lacked, and leave the world consistent when the process dies mid-attempt. A blind retry does neither.</p>
+  <p>For the first job, feed back the evidence. The companion appends the verifier's output, so the next attempt sees expected against actual. One practitioner adds the approaches already tried, so the agent avoids the same dead end <cite data-s="neyzis-layers"></cite>. In the terms of the last two sections, feedback is an attempt to lower <span class="tex">\theta</span> between tries.</p>
+  <p>For the second job, three mechanisms work together.</p>
+  <ul>
+    <li><strong>Checkpoints.</strong> A persisted snapshot from which a run resumes. In LangGraph a resumed node runs again from its start <cite data-s="langgraph-graph-api"></cite>, so whatever it did before the crash happens twice unless it is safe to repeat (<a class="xref" data-m="m13">Module 13</a>).</li>
+    <li><strong>A side-effect ledger.</strong> Record the call before running it. The companion keys each writing call by run, step and call id, and on resume returns the recorded result of a completed entry (<a class="xref" data-m="m04">Module 4</a>). Temporal states the same contract: activities run at least once, with an idempotency key built from the workflow run and activity ids <cite data-s="temporal-activity"></cite>. OpenAI's guide for day-long requests also says to log each side-effecting call and its id before execution <cite data-s="openai-persistent"></cite>.</li>
+    <li><strong>Reversibility classes.</strong> The retry policy depends on how the action can be undone.</li>
+  </ul>
+  <div class="table"><table>
+    <tr><th>Class</th><th>Example in shortlink</th><th>On failure or unknown outcome</th></tr>
+    <tr><td>Reversible in the workspace</td><td><code>write_file</code> in a working copy</td><td>Retry freely; revert with version control</td></tr>
+    <tr><td>Compensable</td><td>Open a pull request, create a branch</td><td>Retry only through the ledger; undo with a second action</td></tr>
+    <tr><td>Irreversible</td><td>Deploy, send a notification, delete production rows</td><td>Never auto-retry; stop and escalate</td></tr>
+  </table></div>
+  <p>The class names are ours. The <dfn>reversibility class</dfn> decides what to do with a ledger entry that is pending on resume: the call was sent, its result was never recorded, and the outcome is unknown. The companion returns an error result that says so. For a file write the loop can write again. For a deploy it must ask.</p>
+</section>
+
+<section id="adoption" data-title="Hype check, adoption, and where approval goes">
+  <p>The evidence on loops in practice is thin, and what exists says most of them are simpler than the name suggests.</p>
+  <aside class="callout" data-kind="hype" data-title="Ralph loops and goal loops">
+    <p>A <dfn>Ralph loop</dfn> is Huntley's July 2025 technique: a shell loop restarts a coding agent on the same prompt file with a fresh context each pass, one task per pass, with progress kept in files and tests pushing back on bad changes <cite data-s="huntley-ralph"></cite>. Goal loops are the product version: a command that reruns the agent until a stated condition holds. Both are this module's structure with different defaults. We found no measured effect on outcomes for either, and some practitioners in Orosz's survey call the practice a renamed cron job <cite data-s="orosz-loop"></cite>.</p>
+  </aside>
+  <p><strong>Practitioner reports.</strong> Orosz's explainer drew on about 210 replies, and most of the loops people described were cron jobs or event triggers <cite data-s="orosz-loop"></cite>. The sample is self-selected.</p>
+  <p><strong>A measurement.</strong> Lulla and colleagues scanned about 36,600 public repositories that contain AI configuration files and confirmed an autonomous loop in 217, about 0.59%. Of those, 180 fired on repository events, mostly pull-request review. They found no committed stop conditions, budget files or references to a verifier <cite data-s="lulla-loop"></cite>.</p>
+  <p>The limits: public repositories only, a scan on one day, and labels assigned by a model plus one author. A stop rule may also live in a product default and never be committed (our reasoning). The paper reports no evidence on impact in either direction <cite data-s="lulla-loop"></cite>.</p>
+  <p>So compared with what? The measured baseline today is an event-triggered job with no committed stop rule. A loop with all five conditions is the uncommon case, and we found no published measurement of what it buys.</p>
+  <h3>Where approval goes</h3>
+  <p>Claude Code workflows take no input mid-run, so a sign-off between stages means running each stage as its own workflow <cite data-s="claude-workflows"></cite>. Plouffe's task board routes spending, legal and human-only actions to a person at every autonomy setting <cite data-s="plouffe-graph"></cite>. Neyzis gates by how hard the action is to undo, never by the model's confidence <cite data-s="neyzis-layers"></cite>.</p>
+  <p>Our reasoning ties these to the last section. Approval only at the end is safe when every earlier step is reversible in the workspace. Compensable and irreversible actions get their approval before they run. <a class="xref" data-m="m15">Module 15</a> returns to what an approval is worth when the approver says yes to nearly everything.</p>
+  <div class="check" data-answer="1">
+    <p class="q">A loop edits files, runs tests, opens a pull request, then deploys. A person approves once, at the end. Which step is unprotected?</p>
+    <ol><li>The file edits</li><li>The deploy, and to a lesser degree the pull request</li><li>The test run</li><li>None: one approval covers the run</li></ol>
+    <p class="why">An approval after the deploy cannot stop it. Edits and tests are reversible, the pull request is compensable, and the deploy is irreversible, so its gate belongs before it.</p>
+  </div>
+</section>
