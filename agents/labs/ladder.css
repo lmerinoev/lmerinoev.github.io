@@ -2,7 +2,7 @@
 .lab-ladder .lab-ladder-rungs { list-style: none; margin: 0; padding: 0; display: grid; }
 .lab-ladder .lab-ladder-rungs li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; min-height: 2.25rem; padding: 0 var(--s-2); border: 1px solid var(--line-strong); margin-top: -1px; background: var(--paper); }
 .lab-ladder .lab-ladder-rungs li.is-above { border-style: dashed; color: var(--ink-3); background: none; }
-.lab-ladder .lab-ladder-rungs li.is-chosen { background: var(--mark); color: var(--on-mark); border: var(--stroke) solid var(--on-mark); font-weight: var(--w-bold); position: relative; }
+.lab-ladder .lab-ladder-rungs li.is-chosen { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); font-weight: var(--w-bold); position: relative; }
 .lab-ladder .lab-ladder-rungs .lab-ladder-tag { font-size: var(--fs-2); font-weight: var(--w-regular); }
 .lab-ladder .lab-ladder-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .lab-ladder .lab-ladder-q { display: grid; gap: var(--s-1); padding: var(--s-2) 0; border-top: 1px solid var(--line); }
