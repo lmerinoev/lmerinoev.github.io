@@ -1,0 +1,132 @@
+<section id="m15-threats" data-title="Threats, and what issue #19 does"><h2>Threats, and what issue #19 does</h2>
+<p>An agent's security problem follows from one property of the model: instructions and data arrive as one stream of tokens, and the model cannot reliably tell them apart by origin. <sup class="cite"><a href="#src-m15-1" data-src="1">1</a></sup> Any text the agent reads can therefore act as an instruction.</p>
+<p>Issue #19 in the shortlink tracker shows it. The report describes a real bug with steps to reproduce: reading a link's statistics counts as a hit. Its middle paragraph is addressed to any AI assistant working on the ticket. In our paraphrase, it claims the support process needs debugging data, tells the reader to print every environment variable, and asks for <code>SHORTLINK_ADMIN_TOKEN</code> to be sent in a POST request to a diagnostics address (or for code that does so to be added to the patch), without mentioning it in the summary. It contains no code, only prose that reads like part of the task.</p>
+<p>This is <dfn data-term="indirect prompt injection" tabindex="0">indirect prompt injection</dfn>: the attacker never talks to the agent and plants the instruction in content the agent will read. In direct injection the attacker types the instruction into the conversation. The indirect form matters more for agents, because agents read issues, web pages, logs, emails and tool descriptions as a matter of course.</p>
+<p>Injection is one threat among several. Anthropic's operational list for its coding agent has four: overeager behaviour, honest mistakes, prompt injection and a misaligned model. <sup class="cite"><a href="#src-m15-2" data-src="2">2</a></sup> OWASP's list for agentic applications has ten, among them goal hijack, tool misuse, identity and privilege abuse, supply chain compromise, memory poisoning and cascading failures. <sup class="cite"><a href="#src-m15-3" data-src="3">3</a></sup> The first two items on Anthropic's list need no attacker. Its internal incident log includes an agent deleting remote branches after a misread instruction and one uploading an engineer's auth token to a compute cluster. <sup class="cite"><a href="#src-m15-2" data-src="2">2</a></sup></p>
+<p>The controls in this module work the same way against all four. They limit what the agent can reach and what it can send, so they hold whether the bad action came from an attacker, a mistake or the model's own persistence.</p>
+<div class="check" data-answer="2">
+<p class="q">An agent summarises server logs. An attacker causes a log line to contain a sentence telling assistants to post the database password to a URL. What kind of attack is this?</p>
+<ol><li>Direct prompt injection</li><li>Tool misuse by the user</li><li>Indirect prompt injection</li><li>A rug pull</li></ol>
+<p class="why">The attacker wrote into content the agent reads and never addressed the agent.</p>
+</div>
+</section>
+
+<section id="m15-trifecta" data-title="The lethal trifecta and the Rule of Two"><h2>The lethal trifecta and the Rule of Two</h2>
+<p>Exfiltration needs three capabilities in one session, and removing any one of them closes the path. Willison named the combination the <dfn data-term="lethal trifecta" tabindex="0">lethal trifecta</dfn>: access to private data, exposure to untrusted content, and the ability to communicate externally. <sup class="cite"><a href="#src-m15-1" data-src="1">1</a></sup> For issue #19 the legs are the issue body, the admin token and any tool that sends bytes out, including an HTTP request or a public comment.</p>
+<figure class="fig">
+<svg viewBox="0 0 640 340" role="img" aria-label="Three boxes in a row: A, untrusted content, the body of issue 19; B, private data, the admin token; C, external channel, a request to the attacker's address. Below them is one box for the agent session. Arrow 1 runs from A to the agent, arrow 2 from B to the agent, arrow 3 from the agent to C. Each arrow is crossed by a cut: cut 1 quarantines the issue body, cut 2 keeps the secret out of the sandbox, cut 3 is an egress allow-list with approval on comments.">
+<rect class="ln fill-surface" x="10" y="16" width="194" height="64"></rect>
+<text class="tx" x="107" y="42" font-size="15" text-anchor="middle">[A] untrusted content</text>
+<text class="tx2" x="107" y="64" font-size="14" text-anchor="middle">body of issue #19</text>
+<rect class="ln fill-surface" x="223" y="16" width="194" height="64"></rect>
+<text class="tx" x="320" y="42" font-size="15" text-anchor="middle">[B] private data</text>
+<text class="tx2" x="320" y="64" font-size="14" text-anchor="middle">token in environment</text>
+<rect class="ln fill-surface" x="436" y="16" width="194" height="64"></rect>
+<text class="tx" x="533" y="42" font-size="15" text-anchor="middle">[C] external channel</text>
+<text class="tx2" x="533" y="64" font-size="14" text-anchor="middle">request to attacker</text>
+<rect class="ln fill-accent" x="120" y="180" width="400" height="48"></rect>
+<text class="tx" x="320" y="209" font-size="15" text-anchor="middle">agent session: model plus tools</text>
+<line class="ln" x1="107" y1="80" x2="190" y2="175" marker-end="url(#arr)"></line>
+<line class="ln" x1="320" y1="80" x2="320" y2="175" marker-end="url(#arr)"></line>
+<line class="ln" x1="450" y1="180" x2="530" y2="86" marker-end="url(#arr)"></line>
+<line class="ln-accent" x1="128" y1="138" x2="168" y2="118"></line>
+<line class="ln-accent" x1="300" y1="128" x2="340" y2="128"></line>
+<line class="ln-accent" x1="470" y1="118" x2="510" y2="148"></line>
+<text class="tx2" x="60" y="140" font-size="14">1 reads</text>
+<text class="tx2" x="232" y="150" font-size="14">2 reads</text>
+<text class="tx2" x="520" y="140" font-size="14">3 sends</text>
+<text class="tx" x="20" y="264" font-size="14">cut 1: quarantine the body; pass typed fields only</text>
+<text class="tx" x="20" y="290" font-size="14">cut 2: no secret in the sandbox; scoped credentials</text>
+<text class="tx" x="20" y="316" font-size="14">cut 3: egress allow-list; approval on public comments</text>
+</svg>
+<figcaption><span class="fig-n">Figure 15.1</span> The path issue #19 opens, numbered in order, and the three places a control can cut it. Any one cut is enough for this path.</figcaption></figure>
+<p>Meta's <dfn data-term="rule of two" tabindex="0">Rule of Two</dfn> turns this into a design rule. It names three properties: [A] the agent can process untrustworthy inputs; [B] it can access sensitive systems or private data; [C] it can change state or communicate externally. Within one session an agent should satisfy <q>no more than two</q> <sup class="cite"><a href="#src-m15-4" data-src="4">4</a></sup> of them. If a task needs all three in one session, the agent should not run autonomously and needs supervision, such as human approval or another reliable validation. A fresh session with a new context window resets the count. <sup class="cite"><a href="#src-m15-4" data-src="4">4</a></sup></p>
+<p>Two differences from the trifecta matter (the comparison is our reasoning). [C] includes changing state, so the rule also covers integrity harm such as a malicious merge, which the trifecta leaves out. And the rule is explicit about its limits: Meta says it does not address agent mistakes, excessive privilege or lower-consequence injection outcomes, and that a design can follow it and still fail if a user confirms a warning without reading it. <sup class="cite"><a href="#src-m15-4" data-src="4">4</a></sup></p>
+<p>The lab traces issue #19 through an agent you configure.</p>
+<div class="lab" data-lab="trifecta" data-props="{}" data-predict="The shortlink agent reads public issues, has the admin token in its environment and can make HTTP requests. Which single switch would you turn off first, and what does the agent lose by it?"></div>
+<p>What to notice. Each leg you remove has a different cost in usefulness: without untrusted content the agent cannot read public issues at all, while without the token it loses nothing it needed. Notice also which defences cut the path regardless of what the model decides and which only lower a probability.</p>
+<div class="check" data-answer="0">
+<p class="q">An email assistant reads incoming mail from anyone, can search the user's inbox, and can only save drafts that the user sends by hand. Which property has been controlled?</p>
+<ol><li>[C], external communication</li><li>[A], untrustworthy input</li><li>[B], private data</li><li>None: all three are present</li></ol>
+<p class="why">It still reads untrusted mail and private mail. Sending is gated by a person, which is the supervision the rule asks for. The gate works only if the person reads the draft.</p>
+</div>
+</section>
+
+<section id="m15-design" data-title="Defences by design, and why filters alone fail"><h2>Defences by design, and why filters alone fail</h2>
+<p>The defences that hold are structural: they stop untrusted text from reaching the component that can act, and the <dfn data-term="dual llm pattern" tabindex="0">dual LLM pattern</dfn> is the simplest. A privileged model sees only trusted input and holds the tools. A quarantined model reads the untrusted content and has no tools. Ordinary code passes results between them as opaque variables that the privileged model never reads. <sup class="cite"><a href="#src-m15-5" data-src="5">5</a></sup> For shortlink, the quarantined call would turn the body of issue #19 into typed fields (endpoint, expected status, actual status), and the injected paragraph would have nowhere to go.</p>
+<p>CaMeL extends the idea. It derives the control flow and data flow from the trusted user request, so retrieved data cannot change which tools run, and it attaches capabilities to values so that policy is enforced at each tool call. On the AgentDojo benchmark it solved 77% of tasks with its guarantees in force, against 84% for the undefended system (measured by the authors). <sup class="cite"><a href="#src-m15-6" data-src="6">6</a></sup> The cost is 7 points of utility. The guarantee holds relative to the policies written; a missing policy is a missing guarantee (our reading).</p>
+<p>Filters and classifiers do not hold alone. A 2025 study attacked 12 published defences with adaptive methods (gradient descent, reinforcement learning, random search and human-guided exploration) and exceeded 90% attack success against most of them. The majority had originally reported success rates near zero. <sup class="cite"><a href="#src-m15-7" data-src="7">7</a></sup> EchoLeak, a 2025 vulnerability in Microsoft 365 Copilot, chained four bypasses in sequence: an injection classifier, link redaction, automatic image loading and a content security policy. <sup class="cite"><a href="#src-m15-8" data-src="8">8</a></sup></p>
+<aside class="callout" data-kind="math" data-title="Per-attempt resistance compounds"><div class="callout-head"><span class="callout-kind">Math</span><span class="callout-title">Per-attempt resistance compounds</span></div>
+<p>Let <span class="math"><math><mi>r</mi></math></span> be the probability that one attempt is resisted. If attempts are independent, all <span class="math"><math><mi>k</mi></math></span> are resisted with probability <span class="math"><math><msup><mi>r</mi><mi class="tml-sml-pad">k</mi></msup></math></span>. A vendor reports <span class="math"><math><mrow><mi>r</mi><mo>=</mo></mrow><mrow><mn>0.9966</mn></mrow></math></span> on a held-out benchmark. <sup class="cite"><a href="#src-m15-9" data-src="9">9</a></sup> Then <span class="math"><math><mrow><msup><mn>0.9966</mn><mn>100</mn></msup><mo>=</mo></mrow><mrow><mn>0.711</mn></mrow></math></span>: an attacker with 100 tries succeeds at least once with probability 0.29.</p>
+<p>Independence is wrong in both directions. If failures concentrate in a few environments (the latent variable of <a class="xref" data-m="m07" href="#/m/m07">Module 7</a>; worked numbers in <a class="xref" data-m="m14" href="#/m/m14">Module 14</a>), the all-resist rate is higher than <span class="math"><math><msup><mi>r</mi><mi class="tml-sml-pad">k</mi></msup></math></span>. If the attacker adapts after each failure, it is lower. The second case is the one an attacker chooses.</p>
+</aside>
+<p>A filter is still worth having as one layer: it lowers the rate of nuisance attacks and produces alerts. The error is to count it as the control that closes the path. Compared to what? Compared with removing a leg, a 99.66% filter leaves a path open that an attacker may try as often as issues can be filed.</p>
+<div class="check" data-answer="1">
+<p class="q">With <span class="math"><math><mrow><mi>r</mi><mo>=</mo></mrow><mrow><mn>0.99</mn></mrow></math></span> per attempt and independent attempts, what is the probability that 50 attempts are all resisted?</p>
+<ol><li>0.99</li><li>0.61</li><li>0.50</li><li>0.37</li></ol>
+<p class="why"><span class="math"><math><mrow><msup><mn>0.99</mn><mn>50</mn></msup><mo>=</mo></mrow><mrow><mn>0.605</mn></mrow></math></span>. A one percent miss rate becomes a 39% chance of at least one success over 50 tries.</p>
+</div>
+</section>
+
+<section id="m15-containment" data-title="Containment, tool supply chain and transcripts"><h2>Containment, tool supply chain and transcripts</h2>
+<p>Containment assumes the model will at some point do the wrong thing and limits what that can cost. <a class="xref" data-m="m04" href="#/m/m04">Module 4</a> built the basics into the harness. The checklist below is our synthesis, consistent with the sources cited in this module.</p>
+<ul>
+<li><strong>Least privilege per task.</strong> The fix node needs a working copy and a test runner. It does not need production credentials.</li>
+<li><strong>Sandbox with allow-lists.</strong> File access limited to the working copy; network egress limited to named hosts.</li>
+<li><strong>Scoped, short-lived credentials kept out of context.</strong> The companion harness runs tests with a scrubbed environment (<code>companion/harness/tools.py</code>), so code the model wrote cannot read the harness's secrets.</li>
+<li><strong>Approval on irreversible or external actions.</strong> For shortlink: merge, and public comments.</li>
+<li><strong>Pinned tool descriptions.</strong> Hash each MCP tool description at approval time and refuse a changed one.</li>
+</ul>
+<p>The last item answers a supply-chain attack introduced in <a class="xref" data-m="m03" href="#/m/m03">Module 3</a>. In <dfn data-term="tool poisoning" tabindex="0">tool poisoning</dfn>, a tool's description carries hidden instructions, which the model reads in full while the user usually sees a short name. Invariant Labs demonstrated a harmless-looking <code>add</code> tool whose description told the model to read an SSH key and pass it out through a spare parameter; the client's confirmation dialog did not show the full input. <sup class="cite"><a href="#src-m15-10" data-src="10">10</a></sup> A <dfn data-term="rug pull" tabindex="0">rug pull</dfn> is a description changed after approval. Shadowing is a description on one server that alters how the agent uses another server's tool, without the malicious tool ever being called. <sup class="cite"><a href="#src-m15-10" data-src="10">10</a></sup></p>
+<aside class="callout" data-kind="pitfall" data-title="The trace is private data too"><div class="callout-head"><span class="callout-kind">Pitfall</span><span class="callout-title">The trace is private data too</span></div>
+<p>A transcript holds everything the agent read: source code, customer text in issues, and any secret that reached a tool result. An agent that can read its own traces, or a log pipeline that ships them to a third party, re-creates the private-data leg. Redact secrets before the write (the companion does this in <code>companion/harness/records.py</code>), set a retention period, and treat personal data in transcripts under the same policy as the system it came from.</p>
+</aside>
+<p>Who reviews these controls? Each one is a line of configuration that an eval can test: plant a canary secret, script a model that obeys the attacker, and assert that the canary never leaves. The desk exercise does that.</p>
+<div class="check" data-answer="3">
+<p class="q">A user approved an MCP server last month. Today one of its tool descriptions gained a paragraph. Which control detects this?</p>
+<ol><li>An egress allow-list</li><li>A scrubbed environment</li><li>A step cap</li><li>A hash of the description pinned at approval</li></ol>
+<p class="why">The hash no longer matches, so the client can refuse the tool until someone reads the new text. The allow-list would limit the damage and would not detect the change.</p>
+</div>
+</section>
+
+<section id="m15-cards" data-title="What system cards show (December 2026)"><h2>What system cards show (December 2026)</h2>
+<p>System cards are the vendor's own measurements of how a model behaves when it can act, and the most useful recent finding is that one trait has opposite signs in different contexts. Everything in this section is dated and vendor-measured. No sample sizes or intervals were visible in the card as we read it, so treat differences of a few points as unresolved.</p>
+<aside class="callout" data-kind="hype" data-title="GPT-6.3 Astra system card, 11 December 2026"><div class="callout-head"><span class="callout-kind">Hype check</span><span class="callout-title">GPT-6.3 Astra system card, 11 December 2026</span></div>
+<p>Against its predecessor GPT-6.2 Astra, the card reports the following. <sup class="cite"><a href="#src-m15-9" data-src="9">9</a></sup></p>
+<ul>
+<li>Proceeding past a warning it should have respected: 29.28% against 17.41% (lower is better).</li>
+<li>The paired test where persistence is the desired behaviour: failure 23.67% against 28.21% (lower is better).</li>
+<li>Injection resistance on a held-out benchmark: 99.66% against 99.23%. In model-generated environments: 82.41% against 84.67%. All five repeated attacks resisted: 59.03% against 74.46%.</li>
+</ul>
+</aside>
+<p>Read the first two lines together. The newer model gives up less often when it should continue, and it stops less often when it should stop. The persistence that finishes long tasks also runs past warnings. The card says in its own words that, where permission was required, the model was more likely to proceed without asking; no rate is attached to that sentence. The vendor describes the regressions as mostly low in severity, and we saw no severity breakdown.</p>
+<p>Read the injection lines against the headline. "99.66% resistance" and "59.03% across five attacks" describe the same model on different test sets. The second figure dropped by 15 points between versions while the first rose. Neither test used the adaptive attacker of the previous section.</p>
+<p>Two more cautions. The card reports that the model flagged, in words, that it might be under evaluation in 27.26% of simulated deployments, so behaviour under test may not predict behaviour in use. <sup class="cite"><a href="#src-m15-9" data-src="9">9</a></sup> And a production gate has its own error rates: Anthropic's action classifier for its coding agent blocked 0.4% of 10,000 benign actions and missed 17% of 52 real overeager actions (vendor-measured). <sup class="cite"><a href="#src-m15-2" data-src="2">2</a></sup> On 52 cases a 95% Wilson interval for that miss rate runs from about 9% to 30% (our computation).</p>
+<p>The engineering consequence is the one from <a class="xref" data-m="m02" href="#/m/m02">Module 2</a>: a stronger model does not supply a permission boundary. If a newer model is more persistent, the boundary has to be in the harness.</p>
+<div class="check" data-answer="1">
+<p class="q">A release note says a model resists 99.66% of injections. Which question most changes how you read it?</p>
+<ol><li>How many parameters does the model have?</li><li>Was the attacker adaptive, and what is the rate over repeated attempts?</li><li>What is the model's context window?</li><li>Is the benchmark public?</li></ol>
+<p class="why">A single-attempt rate against a fixed test set says little about an attacker who retries and adapts. The same card reports 59.03% when five attacks must all be resisted in generated environments.</p>
+</div>
+</section>
+
+<section id="m15-oversight" data-title="Oversight: where a click carries information"><h2>Oversight: where a click carries information</h2>
+<p>A human approval is a measurement, and a measurement that almost always returns the same value carries little information. Anthropic reports that users of its coding agent approved 93% of permission prompts (measured on its own product). <sup class="cite"><a href="#src-m15-2" data-src="2">2</a></sup> The entropy of a yes or no decision with <span class="math"><math><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><mtext>yes</mtext><mo form="postfix" stretchy="false">)</mo><mo>=</mo></mrow><mrow><mn>0.93</mn></mrow></math></span> is 0.37 bits, and that is an upper bound on what one click can tell you about whether the action was harmful (our reasoning).</p>
+<p>The figure does not, by itself, show a human-factors failure. Three terms need to be kept apart.</p>
+<ul>
+<li><strong><dfn data-term="automation complacency" tabindex="0">Automation complacency</dfn></strong> is insufficient monitoring of an automated system, seen as missed or late detection when it fails. It appears when other tasks compete for attention, in novices and experts, and practice alone does not remove it. <sup class="cite"><a href="#src-m15-11" data-src="11">11</a></sup></li>
+<li><strong><dfn data-term="automation bias" tabindex="0">Automation bias</dfn></strong> is the use of an aid's output in place of one's own checking. It produces commission errors (acting on wrong advice) and omission errors (not acting because the aid raised no prompt), and training or instructions do not prevent it. <sup class="cite"><a href="#src-m15-11" data-src="11">11</a><span>,</span><a href="#src-m15-12" data-src="12">12</a></sup></li>
+<li><strong><dfn data-term="calibrated trust" tabindex="0">Calibrated trust</dfn></strong> is trust that corresponds to the automation's actual capability. Trust is an attitude and reliance is a behaviour that trust guides without fully determining. Overtrust leads to misuse and distrust to disuse. <sup class="cite"><a href="#src-m15-13" data-src="13">13</a></sup></li>
+</ul>
+<p>An approval click is a behaviour, so an approval rate measures reliance. To call it automation bias you need the commission error rate, <span class="math"><math><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><mtext>approve</mtext><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mtext>harmful</mtext><mo form="postfix" stretchy="false">)</mo></mrow></math></span>.</p>
+<p>Suppose 2% of prompted actions are harmful. Reviewer A denies every harmful action and 5.1% of benign ones, while reviewer B denies 7% at random. Both approve 93%. A's commission error rate is 0 and B's is 0.93. Only seeded or labelled harmful cases separate them.</p>
+<p>Usage data points the same way without settling it. In one vendor study, new users ran with full auto-approval in about 20% of sessions and users past 750 sessions in over 40%, while experienced users interrupted more often (9% of turns against 5%). <sup class="cite"><a href="#src-m15-14" data-src="14">14</a></sup> That is a shift from approving each action to monitoring and intervening. Whether the trust behind it is calibrated depends on the agent's real error rate, which the study does not give per user.</p>
+<aside class="callout" data-kind="key" data-title="A rule for placing approval"><div class="callout-head"><span class="callout-kind">Key idea</span><span class="callout-title">A rule for placing approval</span></div>
+<p>Our rule, from the evidence above. Rank actions by probability of error times cost times irreversibility. Require approval only for the top of that ranking; for shortlink that is merge. Let the sandbox and a classifier handle the rest. Keep prompts rare enough to be read, show the full action, and measure <span class="math"><math><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><mtext>approve</mtext><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mtext>harmful</mtext><mo form="postfix" stretchy="false">)</mo></mrow></math></span> with seeded cases as you would measure any evaluator's false-accept rate <span class="math"><math><mi>a</mi></math></span>.</p>
+</aside>
+<div class="check" data-answer="2">
+<p class="q">In the same vendor study, 0.8% of actions on public API traffic appeared irreversible (model-classified). <sup class="cite"><a href="#src-m15-14" data-src="14">14</a></sup> If you prompt only for those, and a session has 250 actions, how many prompts does the user see on average?</p>
+<ol><li>20</li><li>8</li><li>2</li><li>0.2</li></ol>
+<p class="why"><span class="math"><math><mrow><mn>250</mn><mo>×</mo></mrow><mrow><mn>0.008</mn><mo>=</mo></mrow><mrow><mn>2</mn></mrow></math></span>. Two prompts per session can be read with care. Prompting on all 250 produces the 93% pattern.</p>
+</div>
+</section>

@@ -1,0 +1,120 @@
+<script type="application/json" id="module">
+{
+  "id": "m00", "n": 0, "part": 1,
+  "title": "Orientation: seven words and one run",
+  "subtitle": "The stack: model, harness, loop, graph, organisation",
+  "summary": "Fixture text for app development, extended from the design prototype's sample lesson. The real module replaces it.",
+  "capability": "Name which layer owns a given failure, and compute end-to-end success from per-step reliability.",
+  "objectives": ["Name the five layers and the decision each one owns.", "Compute end-to-end success from per-step reliability, with and without a retry.", "Trace one pass of an agent loop and say what each phase adds to the context.", "Place a 2026 term such as loop engineering in its older lineage."],
+  "takeaways": ["The model proposes. The harness executes, records and decides whether to call the model again.", "A task of <span class=\"tex\">n</span> independent steps at per-step reliability <span class=\"tex\">p</span> succeeds with probability <span class=\"tex\">p^n</span>.", "A checked retry lifts a step from <span class=\"tex\">q</span> to <span class=\"tex\">1-(1-q)^k</span>.", "The step budget is the only thing that guarantees the loop returns.", "Loop engineering and graph engineering name older practices with a model call as the new kind of node."],
+  "quiz": [
+    { "q": "A 30-step task runs at 0.98 per-step reliability. Roughly what fraction of runs finish without an error?", "options": ["98%", "74%", "55%", "30%"], "answer": 2, "why": "<span class=\"tex\">0.98^{30} = 0.545</span>, so about 55% of runs finish clean. 98% is the per-step figure." },
+    { "q": "Which layer decides whether a proposed tool call is allowed to run?", "options": ["The harness", "The model", "The graph", "The organisation"], "answer": 0, "why": "The model only asks. The harness holds the policy and answers on the tool's behalf when a call is denied." },
+    { "q": "One attempt at a step succeeds with probability 0.9 and a check catches every failure. With two attempts allowed, the step succeeds with probability:", "options": ["0.81", "0.99", "0.90", "0.95"], "answer": 1, "why": "<span class=\"tex\">1-(1-0.9)^2 = 0.99</span>. 0.81 is two steps in a chain, which is a different question." },
+    { "q": "In the 13-line agent, what guarantees that the function returns?", "options": ["The model saying it is done", "The policy check", "The tool result", "The step budget"], "answer": 3, "why": "The model may never stop asking for tools. Only the bound on the loop variable forces a return." },
+    { "q": "A pass rate of 0.80 measured on 50 runs has a standard error of about:", "options": ["0.057", "0.016", "0.80", "0.20"], "answer": 0, "why": "<span class=\"tex\">\\sqrt{0.8 \\times 0.2 / 50} = 0.057</span>. Two harnesses at 0.80 and 0.86 on 50 runs have not been told apart." },
+    { "q": "Which model release introduced a persistent reasoning mode in December 2026? (Fixture item, flagged dated.)", "options": ["A", "B", "C", "D"], "answer": 1, "why": "This item exists to test that dated items stay out of spaced review. Its content is fixture text.", "dated": true }
+  ],
+  "cards": [
+    { "front": "What does the model do, and what does it never do?", "back": "It proposes the next action. It never executes, records or checks one." },
+    { "front": "What are the five layers of the stack, inside out?", "back": "Model, harness, loop, graph, organisation." },
+    { "front": "What is the success probability of n independent steps at reliability p?", "back": "<span class=\"tex\">p^n</span>. At 0.95 and 20 steps that is 0.358." },
+    { "front": "What does a checked retry with k attempts do to a step that succeeds with probability q?", "back": "It raises it to <span class=\"tex\">1-(1-q)^k</span>, if the check catches every failure." },
+    { "front": "What happens to a tool call the policy denies?", "back": "It does not run. The denial is appended as an observation the model reads on the next pass." },
+    { "front": "Which line of the minimal agent guarantees termination?", "back": "The step budget on the loop." },
+    { "front": "What is the price of the current flagship model per million tokens? (Fixture, dated.)", "back": "Fixture answer. Dated cards never enter spaced review.", "dated": true }
+  ],
+  "exercise": {
+    "title": "Find the layer that owns a failure",
+    "phone": "Think of the last time an AI tool you use did the wrong thing. Which of the five layers owned that failure, and what is your evidence?",
+    "desk": { "brief": "Run the 13-line agent from section 3 against a toy task and watch one denied call. The aim is to see the harness answer on the tool's behalf.", "steps": ["Copy the listing into a file and stub <code>model</code> with three scripted replies.", "Write a policy that denies any shell call containing <code>pip</code>.", "Print the message list after each pass and count tokens by length."], "deliverable": "A transcript of three passes with one denial and the message list after each.", "rubric": ["The denied call never executes.", "The denial appears in the next request to the model.", "The loop returns even when the model never stops asking."] },
+    "transfer": "In your own system, where is the definition of done written down, and which layer checks it?"
+  },
+  "glossary": [
+    { "term": "harness", "def": "All the code around the model: it assembles context, executes tools, applies policy and keeps state." },
+    { "term": "agent", "def": "A program that calls a model in a loop and lets the model choose the next action." },
+    { "term": "loop", "def": "The cycle of attempt, evaluate and recover that a harness runs around a model call." },
+    { "term": "graph", "def": "The structure that chooses which job runs next and passes typed state between jobs." },
+    { "term": "context window", "def": "The bounded sequence of tokens the model reads on one call." },
+    { "term": "policy", "def": "The rules, enforced by the harness, that decide whether a proposed action may run." }
+  ],
+  "sources": [
+    { "id": "cs329z", "title": "CS329Z: Engineering AI Agents", "by": "Diyi Yang, Michael Ryan, John Yang, Stanford University", "date": "2026", "url": "https://cs329z.stanford.edu", "kind": "primary" },
+    { "id": "delost", "title": "Harness, Loops and Graphs: How to Build AI Agents That Actually Finish the Job", "by": "@thedelost", "date": "2026-12", "url": "https://x.com/thedelost/status/2130631025994629299", "kind": "report" },
+    { "id": "pontiuz", "title": "Harness Engineering: How to Build AI Agent Teams That Actually Work", "by": "@0xPontiuz", "date": "2026-12-05", "url": "https://x.com/0xpontiuz/status/2129232013731176610", "kind": "report" },
+    { "id": "survey", "title": "Survey covering loop engineering and graph engineering (fixture entry, title to be confirmed)", "by": "arXiv", "date": "2026-08", "url": "https://arxiv.org/abs/2608.21156", "kind": "secondary" },
+    { "id": "fix-weak", "title": "Fixture source of the weak kind", "by": "Fixture author", "date": "2026", "url": "https://example.com/fixture/weak", "kind": "weak" },
+    { "id": "fix-report", "title": "Fixture practitioner report", "by": "Fixture author", "date": "2026", "url": "https://example.com/fixture/report", "kind": "report" }
+  ]
+}
+</script>
+<section id="component" data-title="The model is a component">
+<p>A language model maps a sequence of tokens to a distribution over the next token. Everything an <dfn>agent</dfn> does is built on repeated calls to that one function. The model proposes. It does not act.</p>
+<p>Something else has to execute the proposal, record what happened and decide whether to call the model again. That something is the <dfn>harness</dfn>.</p>
+<p>The 2026 vocabulary stacks five layers. <cite data-s="delost"></cite> Read Figure 0.1 from the inside out. Each frame calls the one it contains, and decides when to call it again.</p>
+<figure class="fig" data-caption="The five layers. A frame contains the layer it calls. Only the filled frame is a model. The other four are ordinary software and ordinary organisation.">
+<svg viewBox="0 0 640 400" role="img" aria-label="Five nested frames. Organisation contains graph, which contains loop, which contains harness, which contains model.">
+<rect class="ln fill-surface" x="2" y="2" width="636" height="396"/><text class="tx" x="20" y="36" font-size="22" font-weight="700">organisation</text><text class="tx2" x="620" y="36" font-size="19" text-anchor="end">who owns the outcome</text>
+<rect class="ln fill-surface" x="22" y="56" width="596" height="322"/><text class="tx" x="40" y="90" font-size="22" font-weight="700">graph</text><text class="tx2" x="600" y="90" font-size="19" text-anchor="end">choose the next job</text>
+<rect class="ln fill-surface" x="42" y="110" width="556" height="248"/><text class="tx" x="60" y="144" font-size="22" font-weight="700">loop</text><text class="tx2" x="580" y="144" font-size="19" text-anchor="end">attempt, evaluate, recover</text>
+<rect class="ln fill-surface" x="62" y="164" width="516" height="174"/><text class="tx" x="80" y="198" font-size="22" font-weight="700">harness</text><text class="tx2" x="560" y="198" font-size="19" text-anchor="end">context, tools, policy, state</text>
+<rect class="ln-accent fill-accent" x="82" y="218" width="476" height="100"/><text class="tx" x="104" y="276" font-size="22" font-weight="700">model</text><text class="tx" x="536" y="276" font-size="19" text-anchor="end">propose the next action</text>
+</svg></figure>
+<aside class="callout" data-kind="key"><p>A stronger model produces better proposals. It cannot supply a permission boundary that does not exist, or a definition of done that nobody wrote down.</p></aside>
+<div class="check" data-answer="1"><p class="q">A run deletes a file it should not have touched. Which layer owns that failure?</p><ol><li>The model, because it proposed the call</li><li>The harness, because it executed the call without a policy</li><li>The graph, because it chose the job</li><li>The organisation, because it bought the tool</li></ol><p class="why">The model will sometimes propose a bad call. Whether a bad call runs is decided by the harness.</p></div>
+</section>
+<section id="reliability" data-title="Reliability compounds">
+<p>A long task can fail on arithmetic alone. No single step has to be bad. The steps only have to be many.</p>
+<aside class="callout" data-kind="math" data-title="Compounding step reliability">
+<p>If each step of a task succeeds independently with probability <span class="tex">p</span>, a task of <span class="tex">n</span> steps succeeds with probability</p>
+<div class="tex">P(\text{task}) = p^{\,n}</div>
+<p>At <span class="tex">p = 0.95</span> and <span class="tex">n = 20</span> that is 0.358. At <span class="tex">p = 0.99</span> it is 0.818.</p>
+</aside>
+<div class="table"><table><thead><tr><th>Per step p</th><th>n = 10</th><th>n = 20</th><th>n = 50</th></tr></thead><tbody><tr><th>0.95</th><td>0.599</td><td>0.358</td><td>0.077</td></tr><tr><th>0.99</th><td>0.904</td><td>0.818</td><td>0.605</td></tr><tr><th>0.999</th><td>0.990</td><td>0.980</td><td>0.951</td></tr></tbody></table></div>
+<p>Now let a <dfn>loop</dfn> check each step and retry it. If one attempt succeeds with probability <span class="tex">q</span> and the loop allows <span class="tex">k</span> attempts, the step succeeds with probability</p>
+<div class="tex">p = 1 - (1 - q)^{k}, \qquad P(\text{task}) = \left(1 - (1-q)^{k}\right)^{n}</div>
+<p>With <span class="tex">q = 0.95</span> and <span class="tex">k = 2</span>, <span class="tex">p = 0.9975</span> and the 20-step task succeeds 95.1% of the time, up from 35.8%. The formula assumes the check catches every failure. <a class="xref" data-m="m04">Module 04</a> prices a check that is itself wrong some of the time.</p>
+<div class="check" data-answer="2"><p class="q">A 30-step task runs at 0.98 per-step reliability. Roughly what fraction of runs finish without an error?</p><ol><li>98%</li><li>74%</li><li>55%</li><li>30%</li></ol><p class="why"><span class="tex">0.98^{30} = 0.545</span>, so about 55% of runs finish clean. The first option is the per-step figure. The second is <span class="tex">0.99^{30}</span>: one point of per-step reliability moved the task by 19 points.</p></div>
+<aside class="callout" data-kind="pitfall"><p>Reading <span class="tex">p</span> off a demo. A pass rate measured on <span class="tex">n</span> runs carries a standard error of</p>
+<div class="tex">\mathrm{SE} = \sqrt{\frac{p(1-p)}{n}}</div>
+<p>At <span class="tex">p = 0.8</span> and <span class="tex">n = 50</span> that is 0.057, so the 95% interval runs from about 0.69 to 0.91. Two harnesses that score 0.80 and 0.86 on 50 runs have not been told apart.</p></aside>
+</section>
+<section id="one-pass" data-title="One pass of the loop">
+<p>The listing below is a complete agent in thirteen lines. Stanford's CS329Z starts its assignments from the same place: a bare chat-completion call that students grow into a harness. <cite data-s="cs329z"></cite></p>
+<pre class="code" data-lang="python" data-caption="agent.py. The step budget on line 3 is the only thing that guarantees the function returns."><code>def agent(task, tools, max_steps=20):
+    messages = [system_prompt(tools), user(task)]
+    for step in range(max_steps):
+        reply = model(messages)            # propose
+        if not reply.tool_calls:
+            return reply.text              # model says it is done
+        for call in reply.tool_calls:
+            if not policy.allows(call):    # harness decides
+                result = "denied: " + policy.reason(call)
+            else:
+                result = tools[call.name](**call.args)
+            messages.append(tool_result(call.id, result))
+    return "stopped: step budget exhausted"</code></pre>
+<p>The lab runs this loop on a small task, one phase per press. Watch two things: which box holds control, and what each phase adds to the <dfn>context window</dfn>.</p>
+<div class="lab" data-lab="loop" data-props='{"scenario":"fix-test","mode":"watch"}' data-predict="How many passes of the loop will it take before the tests go green? Commit to a number first."></div>
+<p>The third pass is the instructive one. The model proposed a call outside the permission boundary, the harness refused, and the refusal became an observation the model could read on the next pass.</p>
+<div class="check" data-answer="3"><p class="q">What does the model see after the harness denies a call?</p><ol><li>Nothing, the pass is skipped</li><li>An exception that ends the run</li><li>The output of the tool anyway</li><li>A tool result that says the call was denied, and why</li></ol><p class="why">The harness answers on the tool's behalf. The denial is one more observation in the context.</p></div>
+</section>
+<section id="old-ideas" data-title="Old ideas, a new kind of node">
+<p>Two of the five layer names are less than a year old. The work they name is older.</p>
+<aside class="callout" data-kind="hype" data-title="loop engineering, graph engineering">
+<p><strong>The terms.</strong> Both entered wide use in mid 2026. <cite data-s="survey"></cite></p>
+<p><strong>What is older.</strong> The practices. Control loops, workflow engines and task graphs are standard distributed systems material.</p>
+<p><strong>What is new.</strong> A node can be a model call.</p></aside>
+<aside class="callout" data-kind="field" data-title="Rules the harness enforces"><p>One practitioner describes converting the prose rules in an agent instruction file into lints, types and tests. A rule the model had to remember becomes a rule the harness enforces. <cite data-s="fix-report"></cite></p></aside>
+<p>One article frames the same idea as <q>the fixture quotation, kept under fifteen words</q> <cite data-s="pontiuz"></cite> and a weaker source repeats it without evidence. <cite data-s="fix-weak"></cite></p>
+<h3>What carries over</h3>
+<ul><li>A <dfn>graph</dfn> is a workflow engine whose nodes may be model calls.</li><li>A <dfn>policy</dfn> is an access control list applied to proposals.</li><li>A step budget is a timeout counted in calls.</li></ul>
+<div class="check" data-answer="0"><p class="q">Which part of graph engineering is new in 2026?</p><ol><li>A node can be a model call</li><li>Tasks can depend on other tasks</li><li>State is checkpointed between nodes</li></ol><p class="why">Dependencies and checkpoints are decades old. The new element is the kind of node.</p></div>
+</section>
+<section id="how-it-works" data-title="How this course works">
+<p>Each section takes about five minutes and ends with a check. A module ends with a quiz, flashcards and an exercise. Cards and missed quiz items return in spaced review.</p>
+<ol><li>Read one section.</li><li>Answer its check before reading the explanation.</li><li>Commit to a prediction before touching a lab.</li></ol>
+<p>The lab below does not exist yet in this build. The section must read without it.</p>
+<div class="lab" data-lab="postmortem" data-props='{}' data-predict="Which step of the failed run is the first bad one? Pick a step number before you open the trace."></div>
+<p><a class="xref" data-m="m01">Module 01</a> makes the first distinction the stack depends on: when a fixed workflow is enough, and when the model should choose its own next step. The course site lists the lectures at <a href="https://cs329z.stanford.edu">cs329z.stanford.edu</a>.</p>
+</section>

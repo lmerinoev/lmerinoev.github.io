@@ -1,0 +1,403 @@
+<script type="application/json" id="module">
+{
+  "id": "m04",
+  "n": 4,
+  "part": 2,
+  "title": "Building a harness",
+  "subtitle": "One chat-completion call, a loop, and the controls around it",
+  "summary": "A walk through a real harness of about 430 lines: the loop, the policy check, budgets, the failures of day one, a trace, and tests that cost no tokens.",
+  "capability": "Build and test a harness from one chat-completion call, with policy, budgets, a trace and idempotent side effects.",
+  "objectives": [
+    "Read the agent loop line by line and say where each stop reason is produced.",
+    "Explain why a malformed call, a policy denial and a tool exception all return as tool results.",
+    "Use a side-effect ledger to handle a timeout whose outcome is unknown.",
+    "Test a harness against a scripted model, and say what a harness benchmark does and does not show."
+  ],
+  "takeaways": [
+    "The loop is short: check budgets, call the model, append its reply, run each tool call, append each result, repeat.",
+    "Every tool call passes three gates in order: parse, policy, execute. A failure at any gate becomes the text the model reads next.",
+    "Caps are checked before each model call, so a run can overshoot a cap by one call. Set the cap below the hard limit by the size of one call.",
+    "A timed-out write has an unknown outcome. Record the intent before the call and the outcome after it, under a key that a retry will reuse.",
+    "The trace is one JSON object per event with a fixed set of fields. It stores digests, never arguments or results.",
+    "A policy check runs inside the process it guards. A sandbox, scoped credentials and an egress allow-list are what hold when the check is wrong.",
+    "Among mature harnesses, one 2026 measurement found harness choice moved cost far more than success. The sample was 30 tasks per benchmark."
+  ],
+  "quiz": [
+    {
+      "q": "A run uses <code>Limits(max_steps=20, max_tokens=200_000)</code>. Every model call consumes 12,500 tokens in total. Which stop reason ends the run if the model never finishes, and after how many calls?",
+      "options": ["<code>step_cap</code> after 20 calls", "<code>token_cap</code> after 16 calls", "<code>token_cap</code> after 15 calls", "<code>cost_cap</code> after 16 calls"],
+      "answer": 1,
+      "why": "Caps are checked before each call with >=. After 16 calls the total is exactly 200,000, so the check before call 17 returns token_cap. After 15 calls the total is 187,500, which is still under the cap, so call 16 runs."
+    },
+    {
+      "q": "The model sends <code>write_file</code> with path <code>tests/test_api.py</code> under the default <code>Policy()</code>. What does the harness do?",
+      "options": ["Raises an exception and ends the run with stop reason <code>error</code>", "Writes the file and records the write in the ledger", "Asks the human for approval and waits", "Appends a tool result that starts with <code>denied:</code>, adds one to <code>denials</code>, and continues"],
+      "answer": 3,
+      "why": "tests is a read-only root by default and write_file is a writing tool, so check_policy returns a reason. dispatch turns the reason into a tool result. Nothing raises, and the companion has no approval step."
+    },
+    {
+      "q": "A tool that posts a comment to an issue tracker times out after 30 seconds. The harness has no ledger. Which statement is correct?",
+      "options": ["The outcome is unknown: retrying may post twice, and not retrying may post nothing", "The comment was not posted, so a retry is safe", "The comment was posted, so a retry would duplicate it", "Timeouts on writes cannot happen if the tool has a schema"],
+      "answer": 0,
+      "why": "A timeout tells the caller only that no answer arrived in time. The request may have been lost before the server acted or the response may have been lost after. That is why the ledger records intent before the call and outcome after it."
+    },
+    {
+      "q": "Two harnesses score 88 of 90 and 87 of 90 attempts on a benchmark of 30 tasks with 3 attempts each. What can you conclude about success rate?",
+      "options": ["The first harness is better by 1.1 points", "The first harness is better, but only on hard tasks", "Nothing: the gap is one attempt, well inside the sampling error", "The benchmark is broken"],
+      "answer": 2,
+      "why": "88/90 is 97.8% and 87/90 is 96.7%. With 30 tasks at about 97%, the standard error of one rate is about 3.3 points, so a 1.1 point gap is about a third of one standard error."
+    },
+    {
+      "q": "Why does the companion trace store a 12-character digest of each tool result instead of the result?",
+      "options": ["Digests compress better than text", "The trace is then safe to keep and share, at the price of not being able to replay a run from it alone", "The model reads the trace, and digests save context", "JSONL cannot hold multi-line strings"],
+      "answer": 1,
+      "why": "A result can contain file contents or a secret. A digest still shows whether two calls returned the same thing, which is enough to spot loops. Replay needs the full messages, which are a separate retention decision. The model never reads the trace."
+    },
+    {
+      "q": "You run with <code>Limits(max_dollars=1.0)</code> and leave <code>prices</code> empty. What happens to the cost cap?",
+      "options": ["It fires at the first call", "It falls back to the token cap's price", "The harness raises at start-up", "It never fires, because every call is costed at zero dollars"],
+      "answer": 3,
+      "why": "Missing price keys cost 0, so the running cost stays at 0.0 and never reaches 1.0. The step, token and time caps still work. A cost cap needs the prices of the model in use."
+    }
+  ],
+  "cards": [
+    { "front": "In what order does the harness treat one tool call?", "back": "Parse the arguments, check the policy, execute (through the ledger if the tool writes). A failure at any stage is returned to the model as the tool result." },
+    { "front": "Why is a policy denial returned as a tool result instead of raised as an exception?", "back": "The model can read the reason and change course, the context already paid for is kept, and the run's denial count becomes a number you can watch." },
+    { "front": "What are the seven stop reasons in the companion harness?", "back": "done, step_cap, token_cap, cost_cap, time_cap, no_progress, error." },
+    { "front": "By how much can a run overshoot a budget cap that is checked before each model call?", "back": "By one model call. Set the cap at the hard limit minus the largest call you expect." },
+    { "front": "What is the ambiguous timeout?", "back": "A call with a side effect that timed out. The caller cannot tell whether the effect happened, so neither retrying nor skipping is safe without a record." },
+    { "front": "What three states can a ledger key be in, and what does the harness do in each?", "back": "Absent: run the call. Complete: return the recorded result without running. Pending: return an error saying the outcome is unknown." },
+    { "front": "What does a scripted fake model let you test, and at what token cost?", "back": "Every branch of the harness (each stop reason, bad calls, denials, ledger states) with deterministic replies and zero API tokens. It tests the harness, never the model." },
+    { "front": "What are the two senses of \"harness engineering\"?", "back": "Runtime: building the loop, tools, policy and state around a model. Repository: shaping a codebase, its docs, lints and feedback so agents succeed in it." }
+  ],
+  "exercise": {
+    "title": "Capstone stage 1: a harness you have tested",
+    "phone": "The agent working on issue #3 calls run_tests three times in a row without writing anything in between. With the default limits, what does the harness do on the third call, and why would the same three calls be fine if a write_file sat between the second and the third?",
+    "desk": {
+      "brief": "Get a harness running on your own machine with one real model call behind it, and prove each control with a test that costs no tokens. Start from the companion (harness.py, tools.py, records.py) or write your own to the same interface. This is stage 1 of the capstone: stages 2 and 3 measure and extend what you build here.",
+      "steps": [
+        "Copy companion/shortlink to a scratch directory. Never point the harness at a checkout you care about.",
+        "Write a scripted test with FakeModel for each of the seven stop reasons. Assert on Result.stop and on the last line of trace.jsonl.",
+        "Add tests for a malformed call, a denied write to tests/, and a tool that raises. Assert that the run continues and that bad_calls and denials count correctly.",
+        "Test the ledger: run a script that writes a file, then run it again with the same run_id and run_dir, and assert the write function ran once.",
+        "Write a class with an id and a complete(messages, tools) method that calls your provider's chat-completion endpoint and returns a Reply with real usage. companion/harness/adapters.py is a starting point; no test exercises it, so check every field against your provider. Add retry with backoff for 429 and timeouts there.",
+        "Run it once on issue #3 with prices set, max_dollars at a number you are willing to lose, and verify set to a function that runs the tests. Keep the trace."
+      ],
+      "deliverable": "A test file that passes with no network access, one trace.jsonl from a real run on issue #3, and a three-line note: stop reason, total tokens, total cost.",
+      "rubric": [
+        "Every stop reason has a test that fails if you delete the line that produces it.",
+        "The real run ended with a cost below your cap plus one call.",
+        "The trace contains no file contents and no credential.",
+        "You can state, from the trace alone, how many model calls the run made and how many tool calls were refused."
+      ]
+    },
+    "transfer": "List the tools an agent would need in your own system. For each one that writes, say whether calling it twice with the same arguments is harmless, and if it is not, what key would identify a repeat."
+  },
+  "glossary": [
+    { "term": "harness", "def": "All the code around a model in an agent: the loop, tools, context assembly, policy, state and trace." },
+    { "term": "policy check", "def": "Code that decides, before a tool runs, whether this call with these arguments is allowed." },
+    { "term": "stop reason", "def": "The recorded cause for which a run ended, such as done, a budget cap, no progress or an error." },
+    { "term": "ambiguous timeout", "def": "A timed-out call with a side effect, where the caller cannot tell whether the effect took place." },
+    { "term": "idempotency key", "def": "An identifier attached to a side-effecting call so that a repeat of the same call can be recognised and not applied twice." },
+    { "term": "side-effect ledger", "def": "An append-only file that records the intent of each writing call before it runs and its outcome after." },
+    { "term": "trace", "def": "An append-only log of a run's events (model calls, tool calls, policy decisions, the stop) with tokens, cost and latency." },
+    { "term": "fake model", "def": "A scripted stand-in for a model that replays fixed replies, used to test a harness deterministically at no token cost." },
+    { "term": "egress allow-list", "def": "A network rule that lets a sandbox reach only named hosts and blocks every other outbound connection." }
+  ],
+  "sources": [
+    { "id": "cs329z-hw1", "title": "assignment1-harness: Build an Agentic Harness (README)", "by": "Stanford CS329Z staff", "date": "2026-10", "url": "https://github.com/cs329z/assignment1-harness", "kind": "primary" },
+    { "id": "anthropic-bea", "title": "Building Effective Agents", "by": "Schluntz and Zhang, Anthropic", "date": "2024-12-19", "url": "https://www.anthropic.com/engineering/building-effective-agents", "kind": "primary" },
+    { "id": "barbaste", "title": "Harness Engineering: A Source-Code Study of Eleven Systems", "by": "Barbaste et al. (preprint)", "date": "2026-09", "url": "https://arxiv.org/html/2609.00006", "kind": "primary" },
+    { "id": "harnesstax", "title": "HarnessTax", "by": "Arena team", "date": "2026-09-16", "url": "https://arena.ai/blog/coding-agents-harness-tax", "kind": "primary" },
+    { "id": "lc-anatomy", "title": "The Anatomy of an Agent Harness", "by": "Trivedy, LangChain", "date": "2026-03-10", "url": "https://langchain.com/blog/the-anatomy-of-an-agent-harness", "kind": "primary" },
+    { "id": "openai-harness", "title": "Harness engineering: leveraging Codex in an agent-first world", "by": "Lopopolo, OpenAI", "date": "2026-02-11", "url": "https://openai.com/index/harness-engineering/", "kind": "primary" },
+    { "id": "cc-permissions", "title": "Choose a permission mode (Claude Code docs)", "by": "Anthropic", "date": "2026-12-17", "url": "https://code.claude.com/docs/en/permission-modes", "kind": "primary" },
+    { "id": "codex-sandbox", "title": "Codex sandboxing (docs)", "by": "OpenAI", "date": "2026-12-17", "url": "https://learn.chatgpt.com/docs/sandboxing", "kind": "primary" },
+    { "id": "temporal-activity", "title": "Activity Definition (Temporal docs)", "by": "Temporal Technologies", "date": "2026-12", "url": "https://docs.temporal.io/activity-definition", "kind": "primary" }
+  ]
+}
+</script>
+
+<section id="loop" data-title="The loop in 33 lines">
+<p>An agent <dfn>harness</dfn> is all the code around the model, and its core is one loop: ask the model, run the tool calls it requests, append the results, ask again. The companion version below is the whole of <code>run</code> in <code>companion/harness/harness.py</code>. It uses the standard library only. A model is any object with an <code>id</code> and a <code>complete(messages, tools)</code> method that returns text, tool calls and token usage.</p>
+<pre class="code" data-lang="python" data-caption="The agent loop, from companion/harness/harness.py."><code>def run(task, model, workdir, limits, *, policy=None, verify=None,
+        tools=None, system=SYSTEM, run_dir=None, run_id=None):
+    """The agent loop. Ask the model, run the tool calls it asks
+    for, feed the results back; stop when it is done or a cap hits."""
+    tools, policy = tools or TOOLS, policy or Policy()
+    res = begin(model, workdir, policy, run_dir, run_id)
+    messages = res.messages = [{"role": "system", "content": system},
+                               {"role": "user", "content": task}]
+    while True:
+        stop = over_budget(res, limits)
+        if stop:
+            return finish(res, stop)
+        res.steps += 1
+        began = time.monotonic()
+        try:
+            reply = model.complete(messages, tool_specs(tools))
+        except Exception as exc:
+            return finish(res, "error", f"{type(exc).__name__}: {exc}")
+        charge(res, reply.usage, limits.prices, began)
+        messages.append({"role": "assistant", "content": reply.text,
+                         "tool_calls": reply.tool_calls})
+        if not reply.tool_calls:  # the model says it is done
+            ok, evidence = verified(res, verify)
+            if ok:
+                return finish(res, "done", reply.text)
+            messages.append({"role": "user", "content":
+                             "Verification failed:\n" + evidence})
+        for call in reply.tool_calls:
+            if stuck(res, call, tools, limits.max_repeats):
+                return finish(res, "no_progress", call.name)
+            result = dispatch(res, call, tools, policy)
+            messages.append({"role": "tool", "tool_call_id": call.id,
+                             "name": call.name, "content": result})</code></pre>
+<p>Read it top to bottom. Budgets are checked before every model call. One step is one model call. An exception from the model ends the run with the stop reason <code>error</code>. The reply is charged, traced and appended to the history.</p>
+<p>A reply with no tool calls is the model's claim that it has finished. If the caller passed a <code>verify</code> function, it runs now. A failed verification goes back to the model as a user message and the loop continues, still under the same budgets. <a class="xref" data-m="m07">Module 7</a> covers what makes a good verifier. Otherwise each tool call is dispatched and its result is appended under the call's id, the protocol from <a class="xref" data-m="m02">Module 2</a>.</p>
+<p>The loop has no retry, no context management and no parallel tool execution. The harness is three files of about 430 lines together: <code>harness.py</code>, <code>tools.py</code> and <code>records.py</code>. This module walks through all three.</p>
+<p>Building it by hand follows the first assignment of Stanford's CS329Z, which has students build an assistant from scratch with no agent frameworks. <cite data-s="cs329z-hw1"></cite> Anthropic gives the same advice: start with direct API calls, since many patterns take a few lines. <cite data-s="anthropic-bea"></cite> A source-code audit of eleven shipped coding harnesses found that none imports a general-purpose agent framework (measured, one preprint). <cite data-s="barbaste"></cite></p>
+<div class="check" data-answer="1">
+  <p class="q">The model replies with a summary and no tool calls. <code>verify</code> returns <code>(False, "1 test failed")</code>. What happens next?</p>
+  <ol>
+    <li>The run ends with stop reason <code>error</code>.</li>
+    <li>The evidence is appended as a user message and the loop asks the model again, if a budget remains.</li>
+    <li>The run ends with stop reason <code>done</code> and the failure is logged.</li>
+    <li>The harness reruns the last tool call.</li>
+  </ol>
+  <p class="why">The loop only returns <code>done</code> when verification passes. On failure it appends the evidence and goes around again, and the next pass starts with the budget check.</p>
+</div>
+</section>
+
+<section id="policy" data-title="Tools and the policy check">
+<p>Every tool call passes three gates in a fixed order: parse, policy, execute. A failure at any gate becomes the tool result. A tool in the companion is a plain function <code>fn(root, **args)</code> that returns a string, registered with a name, a description and a parameter schema. There are five: <code>list_dir</code>, <code>read_file</code>, <code>write_file</code>, <code>search</code> and <code>run_tests</code>.</p>
+<p><a class="xref" data-m="m03">Module 3</a> covered how to write the definitions. Here is what happens when the model calls one.</p>
+<pre class="code" data-lang="python" data-caption="One tool call: parse, check, execute. From harness.py."><code>def dispatch(res, call, tools, policy):
+    """Parse, check and execute one tool call. Never raises: every
+    failure becomes the tool result that the model reads next."""
+    args, error = parse_args(call, tools)
+    if error:
+        res.bad_calls += 1
+        emit(res, "tool", tool=call.name, detail="bad call: " + error)
+        return "error: " + error
+    tool, info = tools[call.name], {"args_digest": digest(args)}
+    denial = check_policy(tool, args, res.workdir, policy)
+    if denial:
+        res.denials += 1
+        emit(res, "policy", tool=tool.name, detail=denial, **info)
+        return "denied: " + denial
+    began = time.monotonic()
+    key = f"{res.run_id}:{res.steps}:{call.id}"
+    try:
+        result = execute(tool, args, res.workdir,
+                         res.run_dir / "ledger.jsonl", key)
+    except Exception as exc:
+        result = f"error: {type(exc).__name__}: {exc}"
+    result = scrub(result, res.redact)
+    emit(res, "tool", tool=tool.name, result_digest=digest(result),
+         latency_ms=round((time.monotonic() - began) * 1000), **info)
+    return result</code></pre>
+<figure class="fig" data-caption="The three gates of dispatch. Each gate has a failure path, and every path ends in one tool message that the model reads on its next call.">
+<svg viewBox="0 0 640 250" role="img" aria-label="Three boxes in a row: parse_args, check_policy, execute. Arrows run left to right between them. From each box an arrow runs down to a wide box labelled one tool message appended to the history. The arrows are labelled error from parse_args, denied from check_policy, and result or error from execute.">
+  <rect class="fill-surface ln" x="20" y="24" width="170" height="52" rx="6"/>
+  <rect class="fill-surface ln" x="235" y="24" width="170" height="52" rx="6"/>
+  <rect class="fill-surface ln" x="450" y="24" width="170" height="52" rx="6"/>
+  <text class="tx-mono" x="105" y="56" text-anchor="middle" font-size="15">parse_args</text>
+  <text class="tx-mono" x="320" y="56" text-anchor="middle" font-size="15">check_policy</text>
+  <text class="tx-mono" x="535" y="56" text-anchor="middle" font-size="15">execute</text>
+  <line class="ln" x1="190" y1="50" x2="231" y2="50" marker-end="url(#arr)"/>
+  <line class="ln" x1="405" y1="50" x2="446" y2="50" marker-end="url(#arr)"/>
+  <line class="ln dash" x1="105" y1="76" x2="105" y2="176" marker-end="url(#arr)"/>
+  <line class="ln dash" x1="320" y1="76" x2="320" y2="176" marker-end="url(#arr)"/>
+  <line class="ln-accent" x1="535" y1="76" x2="535" y2="176" marker-end="url(#arr-accent)"/>
+  <text class="tx-mono" x="115" y="112" font-size="14">"error: ..."</text>
+  <text class="tx2" x="115" y="132" font-size="14">bad_calls + 1</text>
+  <text class="tx-mono" x="330" y="112" font-size="14">"denied: ..."</text>
+  <text class="tx2" x="330" y="132" font-size="14">denials + 1</text>
+  <text class="tx2" x="525" y="112" text-anchor="end" font-size="14">result, or</text>
+  <text class="tx-mono" x="525" y="132" text-anchor="end" font-size="14">"error: ..."</text>
+  <rect class="fill-surface ln" x="20" y="180" width="600" height="50" rx="6"/>
+  <text class="tx" x="320" y="211" text-anchor="middle" font-size="15">one tool message, appended to the history</text>
+</svg>
+</figure>
+<p>The <dfn>policy check</dfn> looks at any tool that takes a <code>path</code>. It resolves the path, following <code>..</code> and symlinks, and requires the result to lie under an allowed root. A writing tool may not touch a read-only root, and <code>tests</code> is read-only by default. The reason is our own: an agent that may edit the tests can turn a failing test green by weakening it.</p>
+<p>A denial is a tool result. The model reads <code>denied: 'tests/x.py' is read-only</code> and can choose another route. Raising an exception would end the run and discard a context that has already been paid for. Returning text keeps the run alive, and the counters <code>bad_calls</code> and <code>denials</code> turn misbehaviour into numbers on the result.</p>
+<p>The check has a limit that you should state out loud. It sees path arguments and nothing else. <code>run_tests</code> executes code the model wrote, and the policy cannot see what that code does. Claude Code's documentation pairs its permission rules with an operating-system sandbox for the same reason; its deny rules hold in every permission mode. <cite data-s="cc-permissions"></cite></p>
+<div class="check" data-answer="2">
+  <p class="q">The model calls <code>read_file</code> with path <code>../../etc/passwd</code>. Which gate stops it, and what does the model see?</p>
+  <ol>
+    <li><code>parse_args</code>: "error: argument 'path' is unknown or mistyped".</li>
+    <li><code>execute</code>: a <code>FileNotFoundError</code> turned into an error result.</li>
+    <li><code>check_policy</code>: "denied: '../../etc/passwd' is outside the working copy".</li>
+    <li>No gate: reads are always allowed.</li>
+  </ol>
+  <p class="why">The argument is a well-formed string, so parsing passes. The resolved path lies outside every allowed root, so the policy returns a reason before anything touches the disk.</p>
+</div>
+</section>
+
+<section id="budgets" data-title="Budgets and stop reasons as code">
+<p>A loop with no cap spends until a person notices, so every run carries limits and every run ends with a named <dfn>stop reason</dfn>. The companion's defaults are 20 steps, 200,000 tokens, 1 dollar, 300 seconds and 3 identical calls. The check is twelve lines.</p>
+<pre class="code" data-lang="python" data-caption="The budget check, called before every model call. From harness.py."><code>def over_budget(res, limits):
+    """Return the stop reason of the first exceeded cap, or None."""
+    used = res.usage
+    if res.steps &gt;= limits.max_steps:
+        return "step_cap"
+    if used.input + used.cached + used.output &gt;= limits.max_tokens:
+        return "token_cap"
+    if res.cost &gt;= limits.max_dollars:
+        return "cost_cap"
+    if time.monotonic() - res.started &gt;= limits.max_seconds:
+        return "time_cap"
+    return None</code></pre>
+<p>There are seven stop reasons: <code>done</code>, <code>step_cap</code>, <code>token_cap</code>, <code>cost_cap</code>, <code>time_cap</code>, <code>no_progress</code> and <code>error</code>. The first is the model's claim, checked by <code>verify</code> if you supplied one. Four are budgets. <code>no_progress</code> fires when the same tool is called with the same arguments for the third time. A write resets the other counts, because a write changes what a repeated read or test run can return.</p>
+<aside class="callout" data-kind="math" data-title="Overshoot is one call">
+<p>Caps are compared with <code>&gt;=</code> before a call, never during it. A run that has used 199,000 of 200,000 tokens passes the check. If the next call sends a 60,000-token context and gets 1,000 tokens back, the run ends at 260,000.</p>
+<div class="tex">\text{worst-case spend} = \text{cap} + \text{largest single call}</div>
+<p>So set the cap at your hard limit minus the largest call you expect. With a 200,000-token hard limit and calls of up to 60,000 tokens, the cap belongs at 140,000.</p>
+</aside>
+<aside class="callout" data-kind="pitfall" data-title="A cost cap with no prices">
+<p><code>Limits.prices</code> holds dollars per million tokens for the model in use, and missing keys cost zero. Leave it empty and the running cost stays at 0.0, so <code>cost_cap</code> can never fire. The step, token and time caps still protect you. Set prices before the first real run.</p>
+</aside>
+<p>The stop reason is data for everything that follows. A pass rate in <a class="xref" data-m="m08">Module 8</a> is computed over runs, and a run that ended on <code>step_cap</code> is a different failure from one that ended on <code>done</code> with a wrong patch. Record both.</p>
+<div class="check" data-answer="0">
+  <p class="q">Prices are 3 dollars per million input tokens and 15 per million output tokens (assumed). Each call uses 12,000 input and 500 output tokens. With the default limits, how much has the run spent when a cap stops it?</p>
+  <ol>
+    <li>About $0.70, stopped by <code>token_cap</code> after 16 calls.</li>
+    <li>About $0.87, stopped by <code>step_cap</code> after 20 calls.</li>
+    <li>$1.00, stopped by <code>cost_cap</code>.</li>
+    <li>About $0.65, stopped by <code>token_cap</code> after 15 calls.</li>
+  </ol>
+  <p class="why">One call costs 12,000 × 3 / 10<sup>6</sup> + 500 × 15 / 10<sup>6</sup> = $0.0435 and uses 12,500 tokens. Sixteen calls reach 200,000 tokens, so the check before call 17 stops the run at 16 × 0.0435 = $0.696.</p>
+</div>
+</section>
+
+<section id="failures" data-title="The failures of day one">
+<p>Five failures arrive in the first hour of real use, and each needs a decided behaviour. The table gives what the companion does and what a production harness adds.</p>
+<div class="table"><table>
+<tr><th>Failure</th><th>Companion behaviour</th><th>What to add</th></tr>
+<tr><td>Model API timeout or server error</td><td><code>complete</code> raises; the run stops with <code>error</code></td><td>Retry inside the model adapter. A model call has no side effect, so a retry costs only tokens.</td></tr>
+<tr><td>429, rate limited</td><td>Same</td><td>Backoff with jitter; a cap on concurrent runs</td></tr>
+<tr><td>Output cut off inside a tool call</td><td>Arguments fail to parse: "error: arguments are not valid JSON"</td><td>Nothing. The model reads the error and sends the call again.</td></tr>
+<tr><td>Missing or mistyped argument</td><td>"error: missing argument 'content'"; <code>bad_calls</code> + 1</td><td>An alert on the bad-call rate</td></tr>
+<tr><td>Context overflow</td><td>The provider rejects the request; the run stops with <code>error</code></td><td>Context management, the subject of <a class="xref" data-m="m05">Module 5</a></td></tr>
+</table></div>
+<p>A tool can also time out, and here reads and writes part ways. <code>run_tests</code> gives its subprocess 120 seconds. If that expires, the exception becomes an error result and the model may run the tests again at no risk. </p>
+<p>A write is different. When a call with a side effect times out, the caller knows only that no answer came back. The effect may have happened. This is the <dfn>ambiguous timeout</dfn>: a blind retry can apply the effect twice, and skipping can leave it unapplied.</p>
+<p>The fix is a <dfn>side-effect ledger</dfn> keyed by an <dfn>idempotency key</dfn>. The companion writes the intent before the call and the outcome after it, under the key <code>run_id:step:call_id</code>. A repeat of the same key finds one of three states.</p>
+<pre class="code" data-lang="python" data-caption="A side effect happens at most once per key. From records.py."><code>def execute(tool, args, root, ledger, key):
+    """Run a tool. A side effect happens at most once per key."""
+    if not tool.writes:
+        return tool.fn(root, **args)
+    lines = ledger.read_text().splitlines() if ledger.exists() else []
+    entries = [e for e in map(json.loads, lines) if e["key"] == key]
+    if entries and entries[-1]["status"] == "complete":
+        return entries[-1]["result"]
+    if entries:
+        return ("error: an earlier attempt at this call has an "
+                "unknown outcome. Inspect the state, then decide.")
+    record = {"key": key, "tool": tool.name, "args": digest(args)}
+    with ledger.open("a") as out:
+        out.write(json.dumps({**record, "status": "pending"}) + "\n")
+        out.flush()
+        result = tool.fn(root, **args)
+        done = {**record, "status": "complete", "result": result}
+        out.write(json.dumps(done) + "\n")
+    return result</code></pre>
+<p>Absent means run it. Complete means return the recorded result without running. Pending means an earlier attempt started and never reported, so the harness says so and leaves the decision to whoever can inspect the state. Workflow engines state the same contract: Temporal runs an activity at least once and asks you to make it idempotent, with a key built from the run and the activity. <cite data-s="temporal-activity"></cite> <a class="xref" data-m="m13">Module 13</a> returns to this for graphs.</p>
+<p>The lab below runs the agent on issue #3 and lets you inject each fault.</p>
+<div class="lab" data-lab="loop" data-props='{"scenario":"fix-test","mode":"faults"}'
+     data-predict="You inject a policy denial: before writing its fix, the agent tries to edit tests/test_api.py. Does the run end, and what does the model read next? Decide before you step."></div>
+<p>For each fault, note which gate caught it, what text went back to the model, and what the extra step cost in tokens and dollars. Then compare the stop reasons: a fault on a tool call leaves the run alive, and a fault on the model call does not unless something retries it.</p>
+</section>
+
+<section id="trace" data-title="The trace">
+<p>A run you cannot read afterwards cannot be debugged, costed or compared, so the harness writes a <dfn>trace</dfn> from the first call. The companion appends one JSON object per event to <code>trace.jsonl</code>. Every line has the same 15 keys, and unused ones are null. There are four kinds of event: <code>model</code>, <code>tool</code>, <code>policy</code> and <code>stop</code>.</p>
+<div class="table"><table>
+<tr><th>Fields</th><th>Set on</th><th>Meaning</th></tr>
+<tr><td><code>ts</code>, <code>run_id</code>, <code>step</code>, <code>kind</code>, <code>model</code></td><td>every event</td><td>Time, run, the model-call number the event belongs to, event kind, model id</td></tr>
+<tr><td><code>input_tokens</code>, <code>cached_tokens</code>, <code>output_tokens</code></td><td>model</td><td>Uncached input, input read from the provider's cache, output</td></tr>
+<tr><td><code>cost</code></td><td>model, stop</td><td>Dollars for this call; the run total on the stop event</td></tr>
+<tr><td><code>latency_ms</code></td><td>model, tool</td><td>Wall-clock time of the call</td></tr>
+<tr><td><code>tool</code>, <code>args_digest</code></td><td>tool, policy</td><td>Tool name; fingerprint of its arguments</td></tr>
+<tr><td><code>result_digest</code></td><td>tool</td><td>Fingerprint of the result</td></tr>
+<tr><td><code>stop</code></td><td>stop</td><td>One of the seven stop reasons</td></tr>
+<tr><td><code>detail</code></td><td>tool, policy, stop</td><td>Denial reason, bad-call message, verifier verdict, or the first 200 characters of the final text</td></tr>
+</table></div>
+<pre class="code" data-lang="python" data-caption="Writing one trace event. From records.py."><code>def emit(res, kind, **fields):
+    """Append one event to the trace. Secrets never reach the file."""
+    event = dict.fromkeys(TRACE_FIELDS)
+    event.update(ts=round(time.time(), 3), run_id=res.run_id,
+                 step=res.steps, kind=kind, model=res.model, **fields)
+    for name, value in event.items():
+        if isinstance(value, str):
+            event[name] = scrub(value, res.redact)
+    with (res.run_dir / "trace.jsonl").open("a") as out:
+        out.write(json.dumps(event) + "\n")</code></pre>
+<p>The trace holds digests, never arguments or results. A digest is the first 12 hexadecimal characters of a SHA-256 hash. It cannot leak a file or a token, and two equal digests still tell you that the agent made the same call or got the same answer twice. The price is that a run cannot be replayed from the trace alone. Full messages stay on the result object, and whether to store them is a retention decision for <a class="xref" data-m="m15">Module 15</a>.</p>
+<p>String fields pass through <code>scrub</code>, which replaces the value of each environment variable named in <code>Policy.redact</code> with its name in brackets. This is an exact substring match. A secret that the model has encoded or split passes through, so scrubbing is a second line and the first is keeping the secret out of the process (our reasoning).</p>
+<p>Later modules read this file. Stop rules use repeated digests, matched-budget comparisons use the token fields, postmortems in <a class="xref" data-m="m11">Module 11</a> search for the first bad step, and the alerts in <a class="xref" data-m="m16">Module 16</a> are queries over it.</p>
+<div class="check" data-answer="3">
+  <p class="q">From the trace alone, which question can you <em>not</em> answer?</p>
+  <ol>
+    <li>How many tool calls the policy refused.</li>
+    <li>Whether the agent ran the same call three times.</li>
+    <li>What the run cost and which model call was the most expensive.</li>
+    <li>What text the failing test printed.</li>
+  </ol>
+  <p class="why">Results are stored as digests, so their content is absent by design. Denials are <code>policy</code> events, repeats show as equal <code>args_digest</code> values, and cost is on every <code>model</code> event.</p>
+</div>
+</section>
+
+<section id="containment" data-title="Containment, before the first real run">
+<p>The policy check runs in the same process as the mistakes it guards against, so something outside that process has to hold when the check is wrong. Three controls belong in place before a model with a shell or a test runner touches anything you care about. The theory and the attacks wait for <a class="xref" data-m="m15">Module 15</a>.</p>
+<ul>
+<li><strong>A sandboxed working copy.</strong> The agent works on a copy of the repository in a container or a throwaway directory. <code>run</code> takes the copy as <code>workdir</code>, and every path is resolved against it.</li>
+<li><strong>Scoped credentials.</strong> The process holds only the credentials the task needs, short-lived where the provider allows. Code the model wrote gets fewer still.</li>
+<li><strong>An <dfn>egress allow-list</dfn>.</strong> The sandbox may open connections to named hosts and no others.</li>
+</ul>
+<p>The companion implements the second control for the one tool that executes model-written code.</p>
+<pre class="code" data-lang="python" data-caption="The test runner gets a scrubbed environment. From tools.py."><code>def run_tests(root):
+    # The tests execute code the model wrote. Give that code a
+    # scrubbed environment so it cannot read the harness's secrets.
+    env = {k: v for k, v in os.environ.items() if k in SAFE_ENV}
+    cmd = [sys.executable, "-B", "-m", "unittest", "discover",
+           "-s", "tests"]
+    proc = subprocess.run(cmd, cwd=root, env=env, timeout=120,
+                          capture_output=True, text=True)
+    tail = (proc.stdout + proc.stderr)[-TAIL_CHARS:]
+    return f"exit code {proc.returncode}\n{tail}"</code></pre>
+<p><code>SAFE_ENV</code> is <code>PATH</code>, <code>SYSTEMROOT</code> and the temporary-directory variables. A test file the model wrote cannot read an API key from the environment, because the key is absent from it.</p>
+<p>The companion does not implement the other two, and you should know what that leaves open. The test subprocess can still read any file the user can read and open any socket. On issue #19, whose body tells the agent to send an admin token to an outside host, the scrubbed environment protects a token held in an environment variable. It does nothing for one held in a file. Only a network rule stops the send.</p>
+<p>Shipped harnesses treat the operating-system boundary as the real one. Codex separates a sandbox mode (read-only, workspace-write, or full access, enforced by Seatbelt on macOS and bubblewrap on Linux) from the approval policy that decides when to ask a person. <cite data-s="codex-sandbox"></cite></p>
+<div class="check" data-answer="1">
+  <p class="q">Model-written test code finds a token in a config file and tries to POST it to an outside host. Which control stops the request?</p>
+  <ol>
+    <li>The policy check on <code>write_file</code>.</li>
+    <li>The egress allow-list on the sandbox.</li>
+    <li>The scrubbed environment of <code>run_tests</code>.</li>
+    <li>The trace scrubber.</li>
+  </ol>
+  <p class="why">The policy never sees inside the test code, the scrubbed environment only removes variables, and the scrubber only edits what is written to the trace. The request has to be refused at the network boundary.</p>
+</div>
+</section>
+
+<section id="keep" data-title="Does the harness earn its keep?">
+<p>The skeptic asks what a harness is being compared with. First separate two meanings of "harness engineering". The runtime sense is this module: the loop, tools, policy and state around a model, as in LangChain's <q>Agent = Model + Harness</q> <cite data-s="lc-anatomy"></cite>.</p>
+<p>The repository sense comes from an OpenAI post of February 2026: shaping a codebase, its documentation, lints and feedback loops so that agents succeed in it. That post never defines the term. <cite data-s="openai-harness"></cite> The repository sense returns in <a class="xref" data-m="m16">Module 16</a>.</p>
+<p>For the runtime sense there is one measurement across harnesses. HarnessTax ran 21 model and harness pairs and found that harness choice moved success by about 2 points on SWE-bench Lite and about 5 on Terminal-Bench 2.0, while cost per task varied by up to 5 times (measured). <cite data-s="harnesstax"></cite> The sample was 30 tasks per benchmark with 3 attempts each, on benchmarks close to their ceiling.</p>
+<aside class="callout" data-kind="hype" data-title="&quot;The harness is everything&quot;, checked">
+<p>In HarnessTax, one model scored 97.8%, 96.7% and 96.7% on SWE-bench Lite in three harnesses, at $1.33 against $0.67 per task for the extremes (measured, September 2026). <cite data-s="harnesstax"></cite> If all 90 attempts count, those rates are 88 and 87 of 90: one attempt apart (our reasoning). The cost gap is a factor of 2.</p>
+<p>LangChain reports that harness changes alone moved its agent from the Top 30 to the Top 5 of Terminal Bench 2.0 (self-reported by the harness's vendor). <cite data-s="lc-anatomy"></cite> Both can hold. Neither compares a harness with its absence.</p>
+</aside>
+<p>Our reading: among mature harnesses on saturated benchmarks, harness choice shows in cost before it shows in success, and 30 tasks cannot resolve a 2 point gap. What the controls in this module buy is mostly invisible to a success rate: a spend bound, a permission boundary, a record, and writes that are not applied twice. The test for each is to remove it and count incidents on your own tasks.</p>
+<p>You can test the harness itself for nothing. A <dfn>fake model</dfn> replays a script of replies, so every branch runs deterministically with zero API tokens. The companion builds scripts from two helpers.</p>
+<pre class="code" data-lang="python" data-caption="Script building blocks. From fake_model.py."><code>def call(name, **args):
+    """A reply that asks for one tool call."""
+    return Reply(tool_calls=[ToolCall("", name, args)])
+
+
+def say(text):
+    """A reply with no tool calls: the model says it is done."""
+    return Reply(text=text)</code></pre>
+<p>A test passes <code>FakeModel</code> a list such as a <code>call("write_file", ...)</code> aimed at <code>tests/</code> followed by <code>say("done")</code>, then asserts on <code>Result.stop</code>, <code>Result.denials</code> and the trace. An exhausted script raises, which the harness reports as <code>error</code>. The CS329Z assignment ships tests of the same kind, replaying empty, malformed and cut-off replies and tools that raise. <cite data-s="cs329z-hw1"></cite> These tests say nothing about how a real model behaves. They prove that the harness does what you intended when it misbehaves.</p>
+</section>

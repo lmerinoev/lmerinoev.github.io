@@ -1,0 +1,14 @@
+{
+  "name": "agents-course-build",
+  "private": true,
+  "type": "module",
+  "description": "Build and lint pipeline for the agents course. Not served (Jekyll skips underscore directories).",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "temml": "^0.11.0"
+  }
+}

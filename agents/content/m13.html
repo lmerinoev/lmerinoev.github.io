@@ -1,0 +1,183 @@
+<section id="m13-parts" data-title="Nodes, edges and typed state"><h2>Nodes, edges and typed state</h2>
+<p>A control graph has three parts: nodes, edges and state. A node is a bounded unit of work: a model call, an agent loop, plain code or a human decision. An edge says what may run next. The state is one object that every node reads and returns. <sup class="cite"><a href="#src-m13-1" data-src="1">1</a><span>,</span><a href="#src-m13-2" data-src="2">2</a></sup> This graph controls execution and has nothing to do with knowledge graphs or GraphRAG.</p>
+<p>The state should be typed. A <dfn data-term="typed state" tabindex="0">typed state</dfn> declares its fields, so a node that reads <code>patch</code> before any node wrote it is a visible error. A node is then a function from state to state, and a <dfn data-term="conditional edge" tabindex="0">conditional edge</dfn> is a function from state to the name of the next node.</p>
+<figure class="codeblock" data-lang="python"><div class="codeblock-bar"><span class="codeblock-lang">python</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="tk-k">from</span> dataclasses <span class="tk-k">import</span> dataclass, replace
+
+@<span class="tk-f">dataclass</span>(frozen=<span class="tk-k">True</span>)
+<span class="tk-k">class</span> IssueState:
+    run_id: str
+    issue: int
+    kind: str = <span class="tk-s">""</span>          <span class="tk-c"># triage: "bug" or "feature"</span>
+    patch: str = <span class="tk-s">""</span>         <span class="tk-c"># fix: a unified diff</span>
+    verdict: str = <span class="tk-s">""</span>       <span class="tk-c"># review: "approve" or "revise"</span>
+    notes: str = <span class="tk-s">""</span>         <span class="tk-c"># review: feedback for fix</span>
+    fix_attempts: int = <span class="tk-n">0</span>
+    approved_by: str = <span class="tk-s">""</span>   <span class="tk-c"># approval edge: a person</span>
+    merged: bool = <span class="tk-k">False</span>
+
+<span class="tk-k">def</span> <span class="tk-f">review</span>(s: IssueState) -&gt; IssueState:
+    verdict, notes = <span class="tk-f">fresh_reviewer</span>(s.issue, s.patch)
+    <span class="tk-k">return</span> <span class="tk-f">replace</span>(s, verdict=verdict, notes=notes)
+
+<span class="tk-k">def</span> <span class="tk-f">after_review</span>(s: IssueState) -&gt; str:
+    <span class="tk-k">if</span> s.verdict == <span class="tk-s">"approve"</span>:
+        <span class="tk-k">return</span> <span class="tk-s">"approval"</span>
+    <span class="tk-k">return</span> <span class="tk-s">"fix"</span> <span class="tk-k">if</span> s.fix_attempts &lt; <span class="tk-n">3</span> <span class="tk-k">else</span> <span class="tk-s">"escalate"</span></code></pre><figcaption>The shortlink state, one node and one conditional edge. fresh_reviewer stands for a model call in a new context.</figcaption></figure>
+<p>Two more terms complete the vocabulary. A fan-out starts several successors in parallel. A <dfn data-term="join" tabindex="0">join</dfn> waits for a set of predecessors: all of them, any one, or a number known only at run time. <sup class="cite"><a href="#src-m13-1" data-src="1">1</a></sup> When parallel nodes write the same field, the graph needs a merge rule per field. LangGraph calls it a reducer, and its default overwrites. <sup class="cite"><a href="#src-m13-1" data-src="1">1</a></sup></p>
+<figure class="fig">
+<svg viewBox="0 0 640 400" role="img" aria-label="A graph of five steps in a column: triage, fix, review, approval and merge. Review has an edge back to fix labelled revise, at most 3. Approval is a human step. Beside the graph is the state object with fields issue, kind, patch, verdict, notes, fix_attempts, approved_by and merged, each tagged with the node that writes it.">
+<rect class="ln fill-surface" x="30" y="20" width="140" height="40"></rect>
+<text class="tx" x="100" y="45" font-size="15" text-anchor="middle">triage</text>
+<rect class="ln fill-surface" x="30" y="100" width="140" height="40"></rect>
+<text class="tx" x="100" y="125" font-size="15" text-anchor="middle">fix (a loop)</text>
+<rect class="ln fill-surface" x="30" y="180" width="140" height="40"></rect>
+<text class="tx" x="100" y="205" font-size="15" text-anchor="middle">review</text>
+<rect class="ln dash fill-surface" x="30" y="260" width="140" height="40"></rect>
+<text class="tx" x="100" y="285" font-size="15" text-anchor="middle">approval</text>
+<rect class="ln fill-accent" x="30" y="340" width="140" height="40"></rect>
+<text class="tx" x="100" y="365" font-size="15" text-anchor="middle">merge</text>
+<line class="ln" x1="100" y1="60" x2="100" y2="96" marker-end="url(#arr)"></line>
+<line class="ln" x1="100" y1="140" x2="100" y2="176" marker-end="url(#arr)"></line>
+<line class="ln" x1="100" y1="220" x2="100" y2="256" marker-end="url(#arr)"></line>
+<line class="ln" x1="100" y1="300" x2="100" y2="336" marker-end="url(#arr)"></line>
+<path class="ln-accent" fill="none" d="M170 200 H215 V120 H176" marker-end="url(#arr-accent)"></path>
+<text class="tx2" x="224" y="155" font-size="14">revise,</text>
+<text class="tx2" x="224" y="173" font-size="14">at most 3</text>
+<text class="tx2" x="108" y="244" font-size="14">approve</text>
+<text class="tx2" x="108" y="324" font-size="14">a person signs</text>
+<rect class="ln fill-surface" x="330" y="60" width="290" height="250"></rect>
+<text class="tx" x="344" y="86" font-size="15">IssueState</text>
+<line class="ln2" x1="330" y1="96" x2="620" y2="96"></line>
+<text class="tx-mono" x="344" y="120" font-size="14">issue: int</text>
+<text class="tx2" x="520" y="120" font-size="14">input</text>
+<text class="tx-mono" x="344" y="146" font-size="14">kind: str</text>
+<text class="tx2" x="520" y="146" font-size="14">triage</text>
+<text class="tx-mono" x="344" y="172" font-size="14">patch: str</text>
+<text class="tx2" x="520" y="172" font-size="14">fix</text>
+<text class="tx-mono" x="344" y="198" font-size="14">fix_attempts: int</text>
+<text class="tx2" x="520" y="198" font-size="14">fix</text>
+<text class="tx-mono" x="344" y="224" font-size="14">verdict: str</text>
+<text class="tx2" x="520" y="224" font-size="14">review</text>
+<text class="tx-mono" x="344" y="250" font-size="14">notes: str</text>
+<text class="tx2" x="520" y="250" font-size="14">review</text>
+<text class="tx-mono" x="344" y="276" font-size="14">approved_by: str</text>
+<text class="tx2" x="520" y="276" font-size="14">approval</text>
+<text class="tx-mono" x="344" y="302" font-size="14">merged: bool</text>
+<text class="tx2" x="520" y="302" font-size="14">merge</text>
+</svg>
+<figcaption><span class="fig-n">Figure 13.1</span> The shortlink graph and its state. The dashed box is a human decision. The right column names the node that writes each field.</figcaption></figure>
+<p>A loop is a graph with one cycle: attempt, evaluate, and an edge back. The agent loop of <a class="xref" data-m="m07" href="#/m/m07">Module 7</a> appears in the figure as the single node named fix. The graph adds nothing to that node. It adds the structure around it.</p>
+<div class="check" data-answer="1">
+<p class="q">In the code above, what does <code>after_review</code> return when the verdict is "revise" and <code>fix_attempts</code> is 3?</p>
+<ol><li>"fix"</li><li>"escalate"</li><li>"approval"</li><li>It raises an error.</li></ol>
+<p class="why">The cap is part of the edge. After three attempts the cycle ends and the run goes to a person, which bounds the cost of the cycle.</p>
+</div>
+</section>
+
+<section id="m13-chain" data-title="What a prompt chain forgets"><h2>What a prompt chain forgets</h2>
+<p>A prompt chain keeps its state in prompt text, and that loses four things. Plouffe, who built a task board for agents and wrote up the result (one practitioner's account), lists them: the chain cannot say where it is, cannot run two things at once, cannot resume after a crash, and cannot stop two workers from taking the same job. <sup class="cite"><a href="#src-m13-3" data-src="3">3</a></sup></p>
+<p>Each loss maps to a part of the graph (the mapping is our reasoning):</p>
+<div class="table" tabindex="0"><table>
+<thead><tr><th>The chain cannot</th><th>The graph stores</th></tr></thead>
+<tbody>
+<tr><td>say where it is</td><td>the current node and the state, outside any context window</td></tr>
+<tr><td>run two things at once</td><td>dependency edges, so independent nodes are known</td></tr>
+<tr><td>resume after a crash</td><td>a checkpoint per node boundary</td></tr>
+<tr><td>prevent double work</td><td>a claim: one owner per task (<a class="xref" data-m="m10" href="#/m/m10">Module 10</a>)</td></tr>
+</tbody>
+</table></div>
+<p>Plouffe's board uses three kinds of edge. Dependency edges are append-only and checked for cycles on insert. Claim edges allow one claimant per task. Approval edges route spending, legal and human-only actions to a person at every autonomy setting. <sup class="cite"><a href="#src-m13-3" data-src="3">3</a></sup> He states that he did not test the claim race in his own system, so treat the design as a report and test yours.</p>
+<p>The same idea appears in the December 2026 X article by @thedelost, which we could not open and know only as excerpted in search results: a node is a bounded operation, an edge is a dependency or a state transition, and the graph holds the lifecycle. <sup class="cite"><a href="#src-m13-4" data-src="4">4</a></sup> The survey by Feng and co-authors defines graph engineering as the use of explicit, changing graphs to organise task execution, agent coordination and runtime state. <sup class="cite"><a href="#src-m13-2" data-src="2">2</a></sup></p>
+<aside class="callout" data-kind="key" data-title="Compared to what?"><div class="callout-head"><span class="callout-kind">Key idea</span><span class="callout-title">Compared to what?</span></div>
+<p>The baseline is one loop in one context. Sequential work, shared files and dense dependencies favour a single session, according to the vendor's own documentation for agent teams. <sup class="cite"><a href="#src-m13-5" data-src="5">5</a></sup> Issue #3 is a one-file fix and needs no graph. Build in the order harness, loop, graph: a graph over an unreliable loop multiplies the unreliability (practitioner view). <sup class="cite"><a href="#src-m13-6" data-src="6">6</a></sup></p>
+</aside>
+<div class="check" data-answer="2">
+<p class="q">A nightly chain of five prompts dies at step 4. Nobody can tell whether step 3 sent its email. Which missing part caused that?</p>
+<ol><li>A conditional edge</li><li>A fan-out</li><li>Recorded position and effects outside the prompt</li><li>A larger context window</li></ol>
+<p class="why">The chain's only record was the conversation, which died with the process. A stored position and a ledger of effects answer the question. A larger window stores nothing after a crash.</p>
+</div>
+</section>
+
+<section id="m13-durable" data-title="Durable execution: resume without repeating or reinventing"><h2>Durable execution: resume without repeating or reinventing</h2>
+<p>A graph that checkpoints gives at-least-once execution, and that fact drives every rule in this section. A <dfn data-term="checkpoint" tabindex="0">checkpoint</dfn> is a saved copy of the state at a node boundary. LangGraph writes one at each step boundary, so a resumed node runs again from its first line and any effect it had before the crash repeats. <sup class="cite"><a href="#src-m13-1" data-src="1">1</a><span>,</span><a href="#src-m13-7" data-src="7">7</a></sup> Temporal states the same contract for its activities: the code may execute more than once, while the engine records completion once. <sup class="cite"><a href="#src-m13-8" data-src="8">8</a></sup> This is <dfn data-term="durable execution" tabindex="0">durable execution</dfn>: the run survives the process.</p>
+<p>The first rule is the one from <a class="xref" data-m="m04" href="#/m/m04">Module 4</a>, where the side-effect ledger was introduced: give every external effect an idempotency key that is the same on every retry. Temporal suggests the workflow run id joined to the activity id, and notes that the receiving service must enforce the key. <sup class="cite"><a href="#src-m13-8" data-src="8">8</a></sup> For the merge node, <code>run_id:merge</code> will do.</p>
+<p>The second rule is specific to model calls, and a classical workflow engine does not need it. A deterministic step that re-runs computes the same value. A model call that re-runs returns a different one.</p>
+<p>Suppose fix produced patch A, pushed it under a key, and crashed before its checkpoint. On resume the model writes patch B. The key suppresses the second push, so the branch holds A while the state holds B. The effect happened once and the system is still wrong.</p>
+<figure class="codeblock" data-lang="python"><div class="codeblock-bar"><span class="codeblock-lang">python</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="tk-k">def</span> <span class="tk-f">run_node</span>(name, fn, s, log):
+    key = f<span class="tk-s">"{s.run_id}:{name}:{s.fix_attempts}"</span>
+    <span class="tk-k">if</span> key <span class="tk-k">in</span> log:            <span class="tk-c"># finished before the crash</span>
+        <span class="tk-k">return</span> log[key]       <span class="tk-c"># replay; no model call</span>
+    out = <span class="tk-f">fn</span>(s)               <span class="tk-c"># stochastic: differs per run</span>
+    log[key] = out            <span class="tk-c"># durable before any effect</span>
+    <span class="tk-k">return</span> out
+
+<span class="tk-k">def</span> <span class="tk-f">merge</span>(s, api):
+    api.<span class="tk-f">merge</span>(s.patch, idempotency_key=f<span class="tk-s">"{s.run_id}:merge"</span>)
+    <span class="tk-k">return</span> <span class="tk-f">replace</span>(s, merged=<span class="tk-k">True</span>)</code></pre><figcaption>Record first. A finished node is replayed from the log; an effect is built from the recording and carries a stable key.</figcaption></figure>
+<aside class="callout" data-kind="math" data-title="Effectively once"><div class="callout-head"><span class="callout-kind">Math</span><span class="callout-title">Effectively once</span></div>
+<p>Our reasoning: one visible effect per intended effect requires three things together. At-least-once execution (the engine retries). An idempotent effect (the key). A recorded output (the payload of the effect is read from the log, never regenerated). Remove the third and the retry is safe but the state is false.</p>
+</aside>
+<p>The same principle at the level of the whole graph is <dfn data-term="deterministic replay" tabindex="0">deterministic replay</dfn>. Claude Code's workflow scripts resume by running the script again: finished agents return their saved results until the first agent whose prompt differs. Clock and random calls throw inside those scripts so that a relaunch makes the same calls. <sup class="cite"><a href="#src-m13-9" data-src="9">9</a></sup> In Temporal, completed activities are not executed again during replay. <sup class="cite"><a href="#src-m13-8" data-src="8">8</a></sup></p>
+<div class="check" data-answer="0">
+<p class="q">A node calls the model, then posts a comment built from the answer. Where must the log write go?</p>
+<ol><li>After the model call and before the post</li><li>After the post</li><li>Before the model call</li><li>Anywhere, if the post has a key</li></ol>
+<p class="why">Written after the post, a crash in between loses the answer and the re-run invents a new one. Written before the post, resume replays the recorded answer and the keyed post is safe to repeat.</p>
+</div>
+</section>
+
+<section id="m13-span" data-title="Joins, timeouts and the critical path"><h2>Joins, timeouts and the critical path</h2>
+<p>Parallel nodes shorten wall-clock time up to a limit set by the longest dependency path. Call the sum of all node durations the work, <span class="math"><math><msub><mi>T</mi><mn>1</mn></msub></math></span>. Call the longest path the <dfn data-term="span" tabindex="0">span</dfn>, <span class="math"><math><msub><mi>T</mi><mi>∞</mi></msub></math></span>; it is also named the critical path. With <span class="math"><math><mi>P</mi></math></span> workers and a greedy scheduler (no worker idles while a node is ready), the wall-clock time <span class="math"><math><msub><mi>T</mi><mi>P</mi></msub></math></span> satisfies a standard bound:</p>
+<div class="math-block" tabindex="0"><math display="block" class="tml-display" style="display:block math;"><mrow><mrow><mi>max</mi><mo>⁡</mo><mspace width="0.1667em"></mspace></mrow><mrow style="margin-left:-0.1667em;"></mrow><mrow><mo fence="true" form="prefix">(</mo><mfrac><msub><mi>T</mi><mn>1</mn></msub><mi>P</mi></mfrac><mo separator="true">,</mo><mspace width="0.2778em"></mspace><msub><mi>T</mi><mi>∞</mi></msub><mo fence="true" form="postfix">)</mo></mrow><mspace width="0.2778em"></mspace><mo>≤</mo><mspace width="0.2778em"></mspace><msub><mi>T</mi><mi>P</mi></msub><mspace width="0.2778em"></mspace><mo>≤</mo><mspace width="0.2778em"></mspace><mfrac><msub><mi>T</mi><mn>1</mn></msub><mi>P</mi></mfrac><mo>+</mo><msub><mi>T</mi><mi>∞</mi></msub></mrow></math></div>
+<p>The assumptions: durations are fixed and known, workers are identical, and coordination is free. <a class="xref" data-m="m09" href="#/m/m09">Module 9</a> adds the coordination term to Amdahl's law. Speedup <span class="math"><math><mrow><msub><mi>T</mi><mn>1</mn></msub><mi>/</mi><msub><mi>T</mi><mi>P</mi></msub></mrow></math></span> is therefore at most <span class="math"><math><mrow><mrow><mi>min</mi><mo>⁡</mo></mrow><mo form="prefix" stretchy="false">(</mo><mi>P</mi><mo separator="true">,</mo><mspace width="0.2778em"></mspace><msub><mi>T</mi><mn>1</mn></msub><mi>/</mi><msub><mi>T</mi><mi>∞</mi></msub><mo form="postfix" stretchy="false">)</mo></mrow></math></span>.</p>
+<aside class="callout" data-kind="math" data-title="Planner, 16 workers, synthesiser"><div class="callout-head"><span class="callout-kind">Math</span><span class="callout-title">Planner, 16 workers, synthesiser</span></div>
+<p>A planner runs 2 minutes, 16 workers run 5 minutes each, a synthesiser runs 3. Work is <span class="math"><math><mrow><mn>2</mn><mo>+</mo></mrow><mrow><mn>16</mn><mo>×</mo></mrow><mrow><mn>5</mn><mo>+</mo></mrow><mrow><mn>3</mn><mo>=</mo></mrow><mrow><mn>85</mn></mrow></math></span> minutes. Span is <span class="math"><math><mrow><mn>2</mn><mo>+</mo></mrow><mrow><mn>5</mn><mo>+</mo></mrow><mrow><mn>3</mn><mo>=</mo></mrow><mrow><mn>10</mn></mrow></math></span> minutes.</p>
+<p>At <span class="math"><math><mrow><mi>P</mi><mo>=</mo></mrow><mrow><mn>16</mn></mrow></math></span> the bound gives <span class="math"><math><mrow><mn>10</mn><mo>≤</mo></mrow><mrow><msub><mi>T</mi><mn>16</mn></msub><mo>≤</mo></mrow><mrow><mn>15.3</mn></mrow></math></span>; the real schedule takes 10, a speedup of 8.5. No worker count beats 8.5. At <span class="math"><math><mrow><mi>P</mi><mo>=</mo></mrow><mrow><mn>4</mn></mrow></math></span> the bound gives <span class="math"><math><mrow><mn>21.25</mn><mo>≤</mo></mrow><mrow><msub><mi>T</mi><mn>4</mn></msub><mo>≤</mo></mrow><mrow><mn>31.25</mn></mrow></math></span>; the real schedule takes <span class="math"><math><mrow><mn>2</mn><mo>+</mo></mrow><mrow><mn>4</mn><mo>×</mo></mrow><mrow><mn>5</mn><mo>+</mo></mrow><mrow><mn>3</mn><mo>=</mo></mrow><mrow><mn>25</mn></mrow></math></span>, a speedup of 3.4.</p>
+</aside>
+<p>Tokens follow the work, and parallelism only changes the clock. All 85 minutes of model time are paid for at any <span class="math"><math><mi>P</mi></math></span>, plus what the planner and synthesiser spend on coordination. Anthropic reports (vendor-measured) that its multi-agent research system used about 15 times the tokens of a chat, against about 4 times for one agent. <sup class="cite"><a href="#src-m13-10" data-src="10">10</a></sup></p>
+<p>A join adds its own delay. A wait-for-all join waits for the slowest branch. If branch durations are independent and exponential with mean <span class="math"><math><mi>m</mi></math></span> (a modelling choice; real tails are often heavier), the expected wait is <span class="math"><math><mrow><mi>m</mi><msub><mi>H</mi><mi>n</mi></msub></mrow></math></span>, where <span class="math"><math><mrow><msub><mi>H</mi><mi>n</mi></msub><mo>=</mo></mrow><mrow><mn>1</mn><mo>+</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>2</mn><mo>+</mo></mrow><mrow><mo>⋯</mo></mrow><mrow><mo>+</mo></mrow><mrow><mn>1</mn><mi>/</mi><mi>n</mi></mrow></math></span>. For 16 branches <span class="math"><math><mrow><msub><mi>H</mi><mn>16</mn></msub><mo>=</mo></mrow><mrow><mn>3.38</mn></mrow></math></span>, so the join waits 3.38 times the mean branch. This is the case for a timeout on every node and for joins that proceed on a quorum.</p>
+<div class="check" data-answer="3">
+<p class="q">A wait-for-all join has 4 branches with independent exponential durations, mean 5 minutes. What is the expected wait?</p>
+<ol><li>5 minutes</li><li>20 minutes</li><li>6.7 minutes</li><li>10.4 minutes</li></ol>
+<p class="why"><span class="math"><math><mrow><msub><mi>H</mi><mn>4</mn></msub><mo>=</mo></mrow><mrow><mn>1</mn><mo>+</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>2</mn><mo>+</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>3</mn><mo>+</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>4</mn><mo>=</mo></mrow><mrow><mn>2.083</mn></mrow></math></span>, and <span class="math"><math><mrow><mn>5</mn><mo>×</mo></mrow><mrow><mn>2.083</mn><mo>=</mo></mrow><mrow><mn>10.4</mn></mrow></math></span>. The join waits for the maximum, which is about twice the mean here.</p>
+</div>
+</section>
+
+<section id="m13-shortlink" data-title="The shortlink graph, run and crashed"><h2>The shortlink graph, run and crashed</h2>
+<p>The shortlink graph has four working nodes and one human edge, and each part exists to prevent a named failure. Triage reads the issue and sets <code>kind</code>. Fix is the loop from <a class="xref" data-m="m07" href="#/m/m07">Module 7</a> with its tests as the done criterion. Review is a verifier in a fresh context, as in <a class="xref" data-m="m10" href="#/m/m10">Module 10</a>. Merge is the only node with an effect outside the working copy.</p>
+<p>The conditional edge from review to fix carries the reviewer's notes and a cap of three. Without the cap, a patch the reviewer will never accept cycles until the budget ends. The plateau argument of Module 7 applies: if the task is one this model cannot solve, more passes do not help.</p>
+<p>The <dfn data-term="approval edge" tabindex="0">approval edge</dfn> sits before merge because merge is the step that is hard to undo. One practitioner essay (a weak source, though the rule is sound) gates by reversibility and never by model confidence. <sup class="cite"><a href="#src-m13-11" data-src="11">11</a></sup> Approval only at the end is safe only when every earlier step is reversible (our reasoning). Here triage, fix and review change a sandboxed copy, so one gate is enough.</p>
+<p>Some engines cannot pause mid-run at all: Claude Code workflows take no input during a run, so a sign-off between stages means two workflows. <sup class="cite"><a href="#src-m13-9" data-src="9">9</a></sup> <a class="xref" data-m="m15" href="#/m/m15">Module 15</a> asks when a human click carries information.</p>
+<p>Step through the graph in the lab, then break it.</p>
+<div class="lab" data-lab="graph" data-props="{&quot;scenario&quot;:&quot;shortlink&quot;}" data-predict="Set Crash to During merge: the run crashes in the merge node after its effect was sent and before the checkpoint. On resume without an idempotency key, how many times does the effect happen? And how many tokens does a full restart spend compared with a resume?"></div>
+<p>What to notice. First, the state: each node changes only its own fields, and the run's position is a value you can read. Second, the crash (choose During merge, then try each of the three recoveries): resume without a key repeats the effect, resume with a key does not, and a restart pays again for every model call already made. Third, the review node is paid for on every run, whether or not it catches anything.</p>
+<aside class="callout" data-kind="field" data-title="What a gate can cost"><div class="callout-head"><span class="callout-kind">Field report</span><span class="callout-title">What a gate can cost</span></div>
+<p>Plouffe reports that the quality gate in one of his pipelines consumed 51.5% of that pipeline's spend. <sup class="cite"><a href="#src-m13-3" data-src="3">3</a></sup> This is a single account with no comparison run. It is a reason to measure the review node's cost per accepted patch.</p>
+</aside>
+<p>What does the graph add over one loop for shortlink? A resume point, a reviewer that did not write the patch, and a recorded human decision. It does not make the fix node better.</p>
+<p>Whether the total beats one agent with the same tokens is an empirical question. A study of 260 configurations on 6 benchmarks at matched tokens (v3, April 2026) measured a mean change of -0.3% (standard deviation 37.5%) for multi-agent systems, with a range from +80.8% to -70.0% (relative to the single-agent score). <sup class="cite"><a href="#src-m13-12" data-src="12">12</a></sup> The desk exercise runs that comparison on your own tasks.</p>
+</section>
+
+<section id="m13-hype" data-title="Hype check: what is old and what is new"><h2>Hype check: what is old and what is new</h2>
+<p>Most of graph engineering is distributed systems under a new name, and two parts are new. The term spread in July 2026. A widely read newsletter concluded within days that a loop is already a graph and that the label, more than the architecture, was the news. <sup class="cite"><a href="#src-m13-13" data-src="13">13</a></sup> Plouffe calls the ideas older than language models. <sup class="cite"><a href="#src-m13-3" data-src="3">3</a></sup> The survey treats graph engineering as a system-level discipline of its own. <sup class="cite"><a href="#src-m13-2" data-src="2">2</a></sup></p>
+<div class="table" tabindex="0"><table>
+<thead><tr><th>2026 term</th><th>Older name</th></tr></thead>
+<tbody>
+<tr><td>node, conditional edge</td><td>state, guarded transition (state machines)</td></tr>
+<tr><td>dependency edges, fan-out, join</td><td>DAG schedulers and build systems</td></tr>
+<tr><td>steps that run in parallel rounds</td><td>Pregel (2010), which LangGraph follows <sup class="cite"><a href="#src-m13-1" data-src="1">1</a><span>,</span><a href="#src-m13-3" data-src="3">3</a></sup></td></tr>
+<tr><td>checkpoint, resume, replay</td><td>durable execution engines</td></tr>
+<tr><td>claim</td><td>lease or lock on a queue item</td></tr>
+</tbody>
+</table></div>
+<p>Two things have no close precedent (our reasoning). A node can be stochastic: its output differs between runs, so the graph needs an evaluator before it trusts the output and a recording before it replays it. And a model may rewrite the graph at run time, adding nodes the designer never drew. The survey calls the second one system evolution. <sup class="cite"><a href="#src-m13-2" data-src="2">2</a></sup> Classical engines assume the workflow definition is fixed and its steps are repeatable.</p>
+<aside class="callout" data-kind="pitfall" data-title="A statistic that does not exist"><div class="callout-head"><span class="callout-kind">Pitfall</span><span class="callout-title">A statistic that does not exist</span></div>
+<p>An August 2026 article states that over 60% of production agent incidents are state management failures and credits LangChain's 2026 report, with no link. <sup class="cite"><a href="#src-m13-14" data-src="14">14</a></sup> The 2026 report page (1,340 responses) and its successor (1,106 responses) contain neither the figure nor the words "incident" or "state management". <sup class="cite"><a href="#src-m13-15" data-src="15">15</a><span>,</span><a href="#src-m13-16" data-src="16">16</a></sup> The number supports this module's argument, and it is still false as attributed. Open the primary source before repeating a figure, most of all when the figure agrees with you.</p>
+</aside>
+<p>On frameworks: LangGraph, Google's ADK, CrewAI Flows and Claude Code's workflows all implement the parts above with different defaults, and the dated comparison table is in <a class="xref" data-m="m17" href="#/m/m17">Module 17</a>.</p>
+<p>What would show the graph was the wrong choice? A single agent at the same tokens that matches its pass rate, or a critical path equal to the work, as in issue #12. In both cases the graph costs tokens and joins and returns nothing.</p>
+<div class="check" data-answer="1">
+<p class="q">Which statement about a 2026 agent graph would a workflow-engine designer from 2015 find unfamiliar?</p>
+<ol><li>A crashed step runs again on resume.</li><li>Re-running a completed step can yield a different result.</li><li>Parallel branches meet at a join.</li><li>A transition depends on the state.</li></ol>
+<p class="why">Retries, joins and guarded transitions are standard. A step whose result changes on every run is the new element, and it is why recorded outputs matter.</p>
+</div>
+</section>

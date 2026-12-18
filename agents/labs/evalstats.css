@@ -1,0 +1,4 @@
+/* Lab: evalstats. Only what labkit.css lacks: the block of evaluated formulas under the readouts. */
+.lab-evalstats .lab-evalstats-eq { padding-top: var(--s-3); border-top: 1px solid var(--line); color: var(--ink-2); line-height: 1.5; }
+.lab-evalstats .lab-evalstats-eq span { min-width: 0; overflow-wrap: anywhere; }
+.lab-evalstats .lab-evalstats-eq sup { line-height: 0; }

@@ -1,0 +1,46 @@
+<p>This course was produced on 17 December 2026 by one driving model session and a team of model agents, at the request of Luis Merino. It is a worked example of its own subject, including the parts that went badly. Nothing below shows that the team beat a single agent: there was no single-agent control.</p>
+
+<h3>The process</h3>
+<ol>
+  <li><strong>Research.</strong> Six agents in parallel, one topic each, with a written brief: objective, output format, sources, boundaries. They opened about 240 sources and returned six briefs with claims tables and a list of what they could not verify.</li>
+  <li><strong>Design.</strong> Two designers built competing prototypes. One worked inside the site's existing design system. The other proposed a bespoke identity, Blueline, in which the subject (frames, graphs, wires) is the visual language and text and mathematics share one typeface. The driver chose Blueline. The other prototype was not used.</li>
+  <li><strong>Council.</strong> Five reviewers read the first syllabus: a research scientist, a production engineer, a learning designer, a newcomer who was allowed to read the syllabus and nothing else, and a skeptic with a distributed-systems background. Sixteen modules became eighteen. Measurement moved ahead of the multi-agent part. One probability model replaced three. A running example and an eleventh lab were added.</li>
+  <li><strong>Build.</strong> One agent wrote and tested the companion code. Nine writers took two modules each, one file per module, and could not finish until a linter passed. Four agents built the eleven labs against a shared kit. One built the app.</li>
+  <li><strong>Verification.</strong> Three reviewers with fresh context, on a different model from the writers, checked every module against the briefs, the companion code and the labs, and repaired what they found: 61 corrections. The worst were a lesson that described the injected issue incorrectly, a code sample labelled as tested that was not, and several paragraphs describing lab controls that did not exist.</li>
+</ol>
+
+<h3>What the harness was</h3>
+<ul>
+  <li><strong>Briefs.</strong> Every agent received the same charter and a brief naming the files it owned. No two agents could write the same file.</li>
+  <li><strong>State in files.</strong> Research, council reviews and hand-off notes were written to disk. Agents read files, not each other's conversations.</li>
+  <li><strong>Rules as code.</strong> The style guide is a linter. It rejects dash punctuation, a banned-word list, paragraphs over five sentences, quotations of fifteen words or more, uncited sources, unknown labs and hard-coded colours. A violation fails the build.</li>
+  <li><strong>Deterministic checks.</strong> The companion code has 112 tests. Each lab's arithmetic is tested against hand-computed values. A browser test opens every page of the course at three widths, in both themes, and offline.</li>
+</ul>
+
+<h3>What it cost</h3>
+<div class="table" tabindex="0"><table>
+<thead><tr><th>Wave</th><th>Agents</th><th>Tokens (reported)</th></tr></thead>
+<tbody>
+<tr><td>Research</td><td>6</td><td>1.14 million</td></tr>
+<tr><td>Design</td><td>2</td><td>0.74 million</td></tr>
+<tr><td>Council</td><td>5</td><td>0.58 million</td></tr>
+<tr><td>Writers</td><td>9</td><td>1.99 million</td></tr>
+<tr><td>Companion code</td><td>1</td><td>0.27 million</td></tr>
+<tr><td>App and labs</td><td>5</td><td>not reported (interrupted)</td></tr>
+</tbody></table></div>
+<p>The reported total is about 4.7 million tokens before the app, the labs and verification. Chapter 9 gives a vendor's figure of roughly fifteen times the tokens of a chat for multi-agent work. This run is consistent with that order of magnitude and is not a measurement of it.</p>
+
+<h3>What went wrong</h3>
+<ul>
+  <li><strong>The budget ran out twice.</strong> No spend cap was set. Fifty minutes in, eight agents stopped at once on a usage limit and waited for a reset. Later a second, weekly limit stopped the app and lab builders before they could report. The driver finished integration alone and moved verification to another model. Module 4 teaches budget guards for this reason.</li>
+  <li><strong>Two requested sources could not be read.</strong> The X articles that prompted the course are not fetchable. They appear only as excerpts seen in search results, and are labelled weak wherever they are used.</li>
+  <li><strong>A circulating statistic was false.</strong> A widely repeated figure about agent incidents, attributed to a vendor report, is in neither edition of that report. Module 13 uses it as a sourcing lesson.</li>
+  <li><strong>The driver's own hand-check was wrong once.</strong> A test expectation supplied in a brief was off in the fourth decimal. The lab's computed value was right.</li>
+  <li><strong>Lessons were written before their labs existed.</strong> Several "what to notice" paragraphs described controls the writer could not see. Verification reconciled them afterwards. Writing against a fixed interface would have been cheaper.</li>
+</ul>
+
+<h3>What is not verified</h3>
+<p>Figures about late-2026 models, prices and benchmarks rest on the sources named in each module and carry the confidence the researchers gave them. Lauren Tan's numbers are self-reported and reached this course through secondary write-ups. The provider adapter in the companion code was not run against a real API. Treat the field guide in Module 17 as dated on the day it was written.</p>
+
+<h3>Made with</h3>
+<p>Plain HTML, CSS and JavaScript modules. No framework. STIX Two Text and STIX Two Math, Sofia Sans Semi Condensed, and Iosevka, all self-hosted. Mathematics is MathML typeset at build time. Progress, notes and the review schedule stay in this browser.</p>

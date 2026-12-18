@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Agent Stack</title>
+<meta name="description" content="An interactive course on engineering AI agents and the teams they form: what has to exist around a model before agents, alone or in teams, finish the job.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F2542" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Agent Stack">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Agent Stack">
+<meta property="og:description" content="An interactive course on engineering AI agents and the teams they form.">
+<meta property="og:image" content="icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="The Agent Stack">
+<meta name="twitter:description" content="An interactive course on engineering AI agents and the teams they form.">
+<meta name="twitter:image" content="icons/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="preload" href="fonts/stix-two-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sofia-sans-semi-condensed-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="labkit.css">
+<script>try{var t=JSON.parse(localStorage.getItem("agentstack:v1")||"{}").theme;if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}document.documentElement.dataset.boot=/^#?\/?$/.test(location.hash)?"home":"page"</script>
+<style>[data-boot="page"] .boot-home,[data-boot="home"] .boot-page{display:none}</style>
+</head>
+<body>
+<a class="skip" href="#view">Skip to the content</a>
+<svg class="defs" aria-hidden="true" focusable="false"><defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arr-head" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="arr-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arr-head arr-head--accent" d="M0 0L10 5L0 10z"/></marker>
+  <pattern id="lk-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hatch-line" d="M0 0V5"/></pattern>
+</defs></svg>
+
+<header class="topbar">
+  <a class="mark" href="#/" aria-label="The Agent Stack, course map">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><rect x="8" y="8" width="13" height="13"/><rect x="13" y="13" width="8" height="8" fill="currentColor"/></svg>
+    <span>The Agent Stack</span>
+  </a>
+  <div class="topbar-end">
+    <span class="net" id="net" role="status" hidden>Offline</span>
+    <nav class="topnav" id="topnav" aria-label="Course">
+      <a href="#/">Map</a><a href="#/review">Review</a><a href="#/search">Search<span class="kbd" aria-hidden="true">/</span></a><a href="#/glossary">Glossary</a><a href="#/sources">Sources</a><a href="#/notes">Notes</a><a href="#/settings">Settings</a>
+    </nav>
+    <button class="iconbtn" id="theme" type="button" aria-label="Switch between blueline and blueprint">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="view" tabindex="-1">
+  <div class="home boot-home" aria-busy="true"><div class="home-side"><section class="cover">
+    <h1 class="cover-title"><span>The</span> <span>Agent</span> <span>Stack</span></h1>
+    <p class="cover-premise">What has to exist around a model before agents, alone or in teams, finish the job.</p>
+    <div class="skel" aria-hidden="true"><i class="skel-box"></i><i class="skel-box"></i></div>
+  </section></div>
+  <section class="map"><div class="map-head"><h2>Module map</h2><p>Loading the course.</p></div><div class="skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section></div>
+  <div class="page boot-page" aria-busy="true"><p class="kicker">Loading the course.</p><div class="skel" aria-hidden="true"><i class="skel-box"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <noscript><p class="page">This course needs JavaScript for navigation, progress and the labs.</p></noscript>
+</main>
+
+<nav class="dock" id="dock" aria-label="Course"><div class="dock-row"><a class="dock-item" href="#/" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2.25"/><circle cx="6" cy="19" r="2.25"/><circle cx="18" cy="12" r="2.25"/><path d="M6 7.25v9.5M8.25 5H14a4 4 0 0 1 4 4v.75"/></svg>Map</a></div></nav>
+<dialog class="sheet" id="sheet" aria-label="More"></dialog>
+<p class="vh" id="live" aria-live="polite" aria-atomic="true"></p>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

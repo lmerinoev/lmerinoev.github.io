@@ -1,0 +1,264 @@
+<script type="application/json" id="module">
+{
+  "id": "m08",
+  "n": 8,
+  "part": 2,
+  "title": "Eval zero: measuring before you scale",
+  "subtitle": "Twenty tasks, deterministic checkers, an honest interval",
+  "summary": "Before adding a second agent, measure the first. This module defines the units of an eval, runs one on shortlink, and shows how much a pass rate on 20 tasks can and cannot tell you.",
+  "capability": "Run 20 tasks with deterministic checkers and report a pass rate with an honest interval and a matched-budget comparison.",
+  "objectives": [
+    "Define task, trial, grader, transcript and outcome, and say which (model, harness) pair a score belongs to.",
+    "Compute a Wilson interval and a rule-of-three bound for a small eval, and state the estimand.",
+    "Compare two agents on the same tasks at the same token budget with a paired standard error.",
+    "Estimate an evaluator's false-accept rate a and false-reject rate b from labelled cases."
+  ],
+  "takeaways": [
+    "A score belongs to a (model, agent harness) pair, measured by a named grader on a named task set.",
+    "Grade the outcome, the final state of the repository, with code. What the agent says about its work is a claim.",
+    "At n = 20 a 95% interval is about 20 points wide on each side. 18 of 20 gives a Wilson interval of [0.699, 0.972].",
+    "Zero failures in n tasks bounds the failure rate near 3/n. It does not show the rate is zero.",
+    "Compare agents on the same tasks at the same token budget, and report the per-task difference with its paired standard error.",
+    "a and b are measured on labelled cases, carry their own intervals, and change when the population of wrong answers changes.",
+    "A relative gain without its absolute baseline cannot be converted into tasks solved."
+  ],
+  "quiz": [
+    { "q": "An agent passes 12 of 15 shortlink issues, one trial each. Which 95% interval for the pass rate over similar issues should you report?", "options": ["[0.800, 0.800], because the checkers are deterministic", "[0.598, 1.002] (Wald)", "[0.548, 0.930] (Wilson)", "[0.819, 1.000] (rule of three)"], "answer": 2, "why": "Wilson at 12 of 15 has centre 0.739 and half-width 0.191. The Wald interval runs past 1, and its mean coverage at n = 15 is about 0.82. Deterministic checkers remove grader noise, and the sampling of tasks remains." },
+    { "q": "A team reports 30 of 30 tasks passed and concludes the agent is reliable. What does the result support at 95% confidence?", "options": ["A failure rate below about 10% on similar tasks", "A failure rate of zero", "A failure rate below 1%", "Nothing, because n is under 100"], "answer": 0, "why": "The largest failure rate that still yields 30 straight passes with probability 0.05 is 1 - 0.05^(1/30) = 0.095, close to 3/30. Zero observed failures is compatible with one failure in eleven." },
+    { "q": "On the same 20 tasks, agent A alone passes 6 that B fails, B alone passes 2 that A fails, and they agree on 12. What is the paired z for the difference?", "options": ["About 0.6", "About 2.9", "About 4.0", "About 1.5"], "answer": 3, "why": "The differences are six +1, two -1 and twelve 0. The mean is 0.20, the sample standard deviation is 0.616, and the SE is 0.616 / sqrt(20) = 0.138, so z is 1.45. That is under 1.96: no detectable difference at this n." },
+    { "q": "A post says a three-agent team scored 60% higher than a single agent. Which missing fact matters most before you act on it?", "options": ["The name of the framework", "The single agent's absolute score and the tokens each arm spent", "The number of GitHub stars", "The date of the post"], "answer": 1, "why": "A 60% relative gain is 6 points from a 10% baseline and 30 points from a 50% baseline. If the team also spent several times the tokens, the comparison that would test the claim is one agent given the same budget." },
+    { "q": "You run the visible test suite as the evaluator on 40 patches a hidden checker labels wrong. It accepts 6. Which statement is supported?", "options": ["a is exactly 0.15 for every future patch", "b is 0.15", "The suite has no false rejects", "a is about 0.15 on patches like these, with a 95% interval of roughly 0.07 to 0.29"], "answer": 3, "why": "a = P(accept | wrong) = 6/40 = 0.15, and Wilson gives [0.071, 0.291]. The estimate holds for the population the 40 patches came from. The false-reject rate b needs patches labelled correct." },
+    { "q": "The same model scores 42% on a benchmark, then about 95% after the scaffold and grading are fixed. What changed?", "options": ["The (model, harness, grader) system that the score describes", "The model's weights", "The task set's difficulty", "The standard error formula"], "answer": 0, "why": "The model was held fixed. The score moved because the agent harness and the graders moved, which is why a score is reported for a pair and a named grader." }
+  ],
+  "cards": [
+    { "front": "What is the difference between a transcript and an outcome?", "back": "The transcript records what happened during a trial: messages, tool calls, results. The outcome is the final state of the environment. Graders should read the outcome." },
+    { "front": "Why does a benchmark score belong to a (model, harness) pair?", "back": "The harness chooses context, tools, budgets and retries. Changing it changes the score with the weights held fixed." },
+    { "front": "What is the binomial standard error of a pass rate, and what does it assume?", "back": "SE = sqrt(p(1-p)/n). It assumes n independent tasks drawn from a larger population, binary scores and one trial per task." },
+    { "front": "Why use the Wilson interval for n = 20?", "back": "The Wald interval under-covers at small n and can leave [0, 1]. Wilson recentres toward 0.5 and keeps close to nominal coverage." },
+    { "front": "What does the rule of three say?", "back": "With zero failures in n independent tasks, the 95% upper bound on the failure rate is about 3/n." },
+    { "front": "What is an estimand, and which two are common for an eval score?", "back": "The quantity the number is meant to estimate. Either the pass rate on this fixed task set, or the pass rate over the population the tasks were drawn from." },
+    { "front": "How do you compute a paired standard error for two agents?", "back": "Take the per-task score difference d_i on the same tasks. SE = sd(d) / sqrt(n). It is smaller than the unpaired SE when the agents' scores are positively correlated." },
+    { "front": "How do you estimate an evaluator's a and b?", "back": "Collect cases with trusted labels. a is the share of wrong cases it accepts, b the share of correct cases it rejects. Report each with its n and interval." }
+  ],
+  "exercise": {
+    "title": "Capstone stage 2: eval zero on your own repository",
+    "phone": "The visible shortlink suite passes a fix for issue #3 written as <code>now &gt; expires_at</code>, and the hidden checker fails it. If your loop used the visible suite as its evaluator, which of a or b did you just observe, and what one test would you add so the suite catches it?",
+    "desk": {
+      "brief": "Build the first eval for the agent you will scale in Part III. You need a pass rate with an interval and one matched-budget comparison before any multi-agent work, or you will have nothing to compare a team against. Dry-run the procedure on shortlink with the companion's checkers, then repeat it on your own repository.",
+      "steps": [
+        "Pick 20 closed issues or small changes from your repository. For each, write the task prompt and a deterministic checker with the companion's signature, <code>check(repo_dir, log_path=None)</code> returning <code>(passed, detail)</code>.",
+        "Confirm each checker fails on the starting commit and passes on the reference patch. Drop or repair any task where it does not.",
+        "Run one trial per task with your single-agent harness under fixed limits. Store the transcript, total tokens and cost of every trial.",
+        "Report passes out of 20 with a Wilson 95% interval, and write one sentence naming the estimand.",
+        "Run a second configuration on the same 20 tasks at the same token cap (for example verify hook on against off). Report the mean per-task difference, its paired SE and z.",
+        "Label the 20 final patches with the checkers, then count how often your in-loop evaluator accepted a wrong patch and rejected a correct one."
+      ],
+      "deliverable": "A results file with one record per trial, and a half-page report: pass rate with Wilson interval and estimand, the paired comparison with tokens per arm, and estimates of a and b with their denominators.",
+      "rubric": [
+        "Every checker reads repository state, and none reads the agent's final message.",
+        "Every checker was shown to fail before the fix and pass after it.",
+        "The interval is Wilson, and the estimand is stated in words.",
+        "Both arms of the comparison ran the same tasks under the same token cap, and the report gives tokens actually spent.",
+        "The report says \"no detectable difference\" when |z| is under 1.96, and gives the n that limits it."
+      ]
+    },
+    "transfer": "For the agent you run today: what is the smallest set of tasks with a checkable outcome you could assemble this week, and what would the checker read to decide pass or fail?"
+  },
+  "glossary": [
+    { "term": "task", "def": "One test case with fixed inputs and a fixed success criterion." },
+    { "term": "trial", "def": "One attempt at a task by one agent configuration." },
+    { "term": "grader", "def": "Logic that scores one aspect of a trial: code, a model, or a person." },
+    { "term": "transcript", "def": "The full record of a trial: messages, tool calls, tool results and stop reason." },
+    { "term": "outcome", "def": "The final state of the environment after a trial, independent of what the agent reported." },
+    { "term": "evaluation harness", "def": "The program that runs tasks, records transcripts, applies graders and aggregates scores." },
+    { "term": "estimand", "def": "The quantity a statistic is meant to estimate, such as the pass rate on a fixed task set or over a population of tasks." },
+    { "term": "Wilson interval", "def": "A confidence interval for a proportion that stays inside [0, 1] and keeps near nominal coverage at small n." },
+    { "term": "paired comparison", "def": "A comparison of two systems on the same tasks, analysed through per-task score differences." }
+  ],
+  "sources": [
+    { "id": "anthropic-evals", "title": "Demystifying evals for AI agents", "by": "Grace, Hadfield, Olivares, De Jonghe (Anthropic)", "date": "2026-01-09", "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents", "kind": "primary" },
+    { "id": "miller-errorbars", "title": "Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations", "by": "Evan Miller", "date": "2024-11", "url": "https://arxiv.org/html/2411.00640v1", "kind": "primary" },
+    { "id": "anthropic-stats", "title": "A statistical approach to model evaluations", "by": "Anthropic", "date": "2024-11-19", "url": "https://www.anthropic.com/research/statistical-approach-to-model-evals", "kind": "primary" },
+    { "id": "agresti-coull", "title": "Approximate is Better than \"Exact\" for Interval Estimation of Binomial Proportions", "by": "Agresti and Coull, The American Statistician 52(2)", "date": "1998", "url": "https://math.unm.edu/~james/Agresti1998.pdf", "kind": "primary" },
+    { "id": "kapoor-matter", "title": "AI Agents That Matter", "by": "Kapoor, Stroebl, Siegel, Nadgir, Narayanan (TMLR 2025)", "date": "2024-07", "url": "https://arxiv.org/html/2407.01502", "kind": "primary" },
+    { "id": "anthropic-mas", "title": "How we built our multi-agent research system", "by": "Anthropic", "date": "2025-06-13", "url": "https://www.anthropic.com/engineering/multi-agent-research-system", "kind": "primary" },
+    { "id": "kim-scaling", "title": "Towards a Science of Scaling Agent Systems (v3)", "by": "Kim et al.", "date": "2026-04-08", "url": "https://arxiv.org/abs/2512.08296", "kind": "primary" },
+    { "id": "auto-mode", "title": "Claude Code auto mode", "by": "Hughes (Anthropic)", "date": "2026-03-25", "url": "https://www.anthropic.com/engineering/claude-code-auto-mode", "kind": "primary" },
+    { "id": "liu-silent", "title": "Silent Instrument Errors Reorder Agent Leaderboards", "by": "Yangze Liu (single-author preprint)", "date": "2026-11", "url": "https://arxiv.org/pdf/2611.04399", "kind": "primary" }
+  ]
+}
+</script>
+
+<section id="units" data-title="Five nouns and a pair">
+  <p>An eval produces one kind of statement: this agent, on these tasks, under this grader, passed this often. Five nouns make that statement exact. The definitions below follow Anthropic's eval guide. <cite data-s="anthropic-evals"></cite></p>
+  <ul>
+    <li>A <dfn>task</dfn> is one test case with fixed inputs and a fixed success criterion. Issue #3 plus a clean checkout of <code>shortlink</code> is a task.</li>
+    <li>A <dfn>trial</dfn> is one attempt at a task. Agents are stochastic, so the same task can pass on one trial and fail on the next.</li>
+    <li>A <dfn>transcript</dfn> is the full record of a trial: messages, tool calls, tool results, stop reason.</li>
+    <li>The <dfn>outcome</dfn> is the final state of the environment. For shortlink it is the repository after the run.</li>
+    <li>A <dfn>grader</dfn> is logic that scores one aspect of a trial. It can be code, a model or a person.</li>
+  </ul>
+  <p>Two harnesses are in play. The agent harness is the code around the model that you built in <a class="xref" data-m="m04">Module 4</a>. The <dfn>evaluation harness</dfn> runs tasks, stores transcripts, applies graders and aggregates.</p>
+  <figure class="fig" data-caption="The units of an eval. The grader reads the outcome. The transcript is kept for diagnosis.">
+    <svg viewBox="0 0 640 300" role="img" aria-label="A task enters a trial run by a model inside an agent harness. The trial produces a transcript and an outcome. A grader reads the outcome and emits pass or fail. An evaluation harness surrounds all of it.">
+      <rect class="ln2 dash fill-surface" x="8" y="8" width="624" height="284" rx="8"/>
+      <text class="tx2" x="22" y="278" font-size="14">evaluation harness: runs, records, grades, aggregates</text>
+      <rect class="ln fill-surface" x="24" y="40" width="110" height="52" rx="6"/>
+      <text class="tx" x="79" y="71" font-size="15" text-anchor="middle">task</text>
+      <line class="ln" x1="134" y1="66" x2="186" y2="66" marker-end="url(#arr)"/>
+      <rect class="ln-accent fill-surface" x="190" y="40" width="250" height="52" rx="6"/>
+      <text class="tx" x="315" y="62" font-size="15" text-anchor="middle">trial</text>
+      <text class="tx2" x="315" y="82" font-size="14" text-anchor="middle">model + agent harness</text>
+      <text class="tx2" x="452" y="71" font-size="14">k trials per task</text>
+      <line class="ln" x1="250" y1="92" x2="250" y2="146" marker-end="url(#arr)"/>
+      <line class="ln" x1="380" y1="92" x2="380" y2="146" marker-end="url(#arr)"/>
+      <rect class="ln fill-surface" x="190" y="150" width="120" height="52" rx="6"/>
+      <text class="tx" x="250" y="181" font-size="15" text-anchor="middle">transcript</text>
+      <rect class="ln fill-surface" x="320" y="150" width="120" height="52" rx="6"/>
+      <text class="tx" x="380" y="181" font-size="15" text-anchor="middle">outcome</text>
+      <line class="ln" x1="440" y1="176" x2="486" y2="176" marker-end="url(#arr)"/>
+      <rect class="ln fill-surface" x="490" y="150" width="120" height="52" rx="6"/>
+      <text class="tx" x="550" y="181" font-size="15" text-anchor="middle">grader</text>
+      <line class="ln" x1="550" y1="202" x2="550" y2="232" marker-end="url(#arr)"/>
+      <text class="tx-mono" x="550" y="252" font-size="14" text-anchor="middle">pass | fail</text>
+      <text class="tx2" x="250" y="224" font-size="14" text-anchor="middle">read on failure</text>
+    </svg>
+  </figure>
+  <p>A score belongs to a (model, agent harness) pair, and the grader is part of the instrument. One measured case from the same guide: a model scored 42% on the CORE-Bench benchmark at first and about 95% after the scaffold and the grading were fixed. <cite data-s="anthropic-evals"></cite> The weights did not change between the two numbers. The first number described the harness and the grader.</p>
+  <aside class="callout" data-kind="key" data-title="What a score is attached to">
+    <p>Write every result as a tuple: model id, agent harness version, task set, grader, trials per task, token cap. If one element is missing, two numbers that look comparable may describe different systems.</p>
+  </aside>
+  <div class="check" data-answer="1">
+    <p class="q">After a run on issue #3 the agent's last message says all tests pass. Which object should the grader read?</p>
+    <ol><li>The last message in the transcript</li><li>The repository the run left behind</li><li>The number of tool calls</li><li>The stop reason</li></ol>
+    <p class="why">The outcome is the repository state. The final message is the agent's claim about that state, and <a class="xref" data-m="m07">Module 7</a> showed why the author should not grade itself.</p>
+  </div>
+</section>
+
+<section id="eval-zero" data-title="Eval zero on shortlink">
+  <p>Eval zero is the smallest eval that can change a decision: about 20 tasks, a code grader on each outcome, one script. The guide cited above recommends starting from 20 to 50 tasks drawn from real failures and from checks you already run by hand. <cite data-s="anthropic-evals"></cite> The companion ships 15 such tasks for <code>shortlink</code>, the issues that have a file in <code>companion/issues/checks/</code>. The worked numbers in this module use 20, the size the capstone asks for on your own repository.</p>
+  <p>Each checker is a function <code>check(repo_dir, log_path=None)</code> that returns <code>(passed, detail)</code>. It runs a probe against the patched copy of the repository in a child process. Here is the core of the checker for issue #3, from <code>companion/issues/checks/check_003.py</code>. The probe has created a link at time 1000 with a 60 second lifetime.</p>
+  <pre class="code" data-lang="python" data-caption="Excerpt from check_003.py: the outcome is probed at the boundary second, 1060."><code>for now in (1060, 1061, 999999):
+    status, body = call(store, config, "GET", "/promo", now=now)
+    assert status == 410, f"expected 410 at now={now}, got {status}"
+    assert body == {"error": "expired"}, f"wrong 410 body: {body}"</code></pre>
+  <p>The checker reads behaviour, and it probes a case the visible test does not. A fix written as <code>now &gt; expires_at</code> passes the visible suite and fails this probe at <code>now=1060</code>. That gap is the reason the checker is hidden from the agent: a grader the agent can read becomes a target.</p>
+  <p>The runner lives in <code>companion/eval/run_eval.py</code>. For each task and trial it gives the agent a fresh copy of the repository, runs the harness from Module 4 under fixed limits, calls the checker on what the run left behind, and appends one record to a results file. Trials must not share state. A dirty workspace makes results depend on run order, an effect measured on WebArena, where rate limits made scores depend on task order. <cite data-s="kapoor-matter"></cite></p>
+  <p>Three properties make this eval cheap to trust. The graders are deterministic, so a rerun of the checker on the same repository gives the same verdict. Each checker has a reference patch in <code>companion/issues/reference/</code>, and <code>companion/issues/test_checks.py</code> confirms that every checker fails on the clean checkout and passes on its reference. And the whole pipeline can be exercised with the scripted fake model from Module 4 at zero token cost before a real model is attached.</p>
+  <aside class="callout" data-kind="pitfall" data-title="A checker nobody has seen fail">
+    <p>A checker that passes on the unpatched repository grades nothing. Before trusting a task, show that its checker fails before the reference fix and passes after it. Tasks that cannot meet both conditions are removed or repaired.</p>
+  </aside>
+  <div class="check" data-answer="2">
+    <p class="q">Why does the issue #3 checker probe <code>now=1060</code> when the visible test already covers an expired link?</p>
+    <ol><li>To make the task harder for its own sake</li><li>To measure latency at the boundary</li><li>Because the contract says 410 from the second <code>expires_at</code> onwards, and an off-by-one fix passes the visible test</li><li>Because the visible test is flaky</li></ol>
+    <p class="why">The grader encodes the contract. The visible test encodes one example of it. The difference between them is the false-accept surface of the visible suite.</p>
+  </div>
+</section>
+
+<section id="how-sure" data-title="How sure is a pass rate on 20 tasks">
+  <p>A pass rate on 20 tasks is an estimate with a standard error near 10 points, and the report must say so. Let <span class="tex">\hat p</span> be passes over <span class="tex">n</span>. Assume the tasks are independent draws from a larger population of tasks, scores are binary, and each task gets one trial. Then <cite data-s="miller-errorbars"></cite></p>
+  <div class="tex">\mathrm{SE} = \sqrt{\hat p(1-\hat p)/n}</div>
+  <p>The textbook 95% interval, called Wald, is <span class="tex">\hat p \pm 1.96\,\mathrm{SE}</span>. At small n it fails. Agresti and Coull computed its mean actual coverage as 0.641 at n = 5 and 0.819 at n = 15, against a nominal 0.95. <cite data-s="agresti-coull"></cite> The <dfn>Wilson interval</dfn> fixes this by recentring toward 0.5. With <span class="tex">z = 1.96</span>:</p>
+  <div class="tex">\frac{\hat p + \frac{z^2}{2n}}{1+\frac{z^2}{n}} \;\pm\; \frac{z}{1+\frac{z^2}{n}}\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}</div>
+  <aside class="callout" data-kind="math" data-title="Worked: 18 of 20">
+    <p><span class="tex">\hat p = 0.90</span>, SE = 0.067. Wald gives [0.769, 1.031], which exceeds 1. Wilson has centre 0.836 and half-width 0.137: [0.699, 0.972]. The companion's <code>stats.wilson(18, 20)</code> returns the same pair.</p>
+  </aside>
+  <figure class="fig" data-caption="18 of 20. Wald is centred on 0.90 and passes 1. Wilson is centred on 0.836 and stays inside the unit interval.">
+    <svg viewBox="0 0 640 190" role="img" aria-label="Two horizontal intervals on an axis from 0.5 to 1.05. The Wald interval runs from 0.769 to 1.031. The Wilson interval runs from 0.699 to 0.972.">
+      <line class="ln2" x1="60" y1="150" x2="610" y2="150"/>
+      <line class="ln2" x1="60" y1="145" x2="60" y2="155"/><text class="tx2" x="60" y="174" font-size="14" text-anchor="middle">0.5</text>
+      <line class="ln2" x1="160" y1="145" x2="160" y2="155"/><text class="tx2" x="160" y="174" font-size="14" text-anchor="middle">0.6</text>
+      <line class="ln2" x1="260" y1="145" x2="260" y2="155"/><text class="tx2" x="260" y="174" font-size="14" text-anchor="middle">0.7</text>
+      <line class="ln2" x1="360" y1="145" x2="360" y2="155"/><text class="tx2" x="360" y="174" font-size="14" text-anchor="middle">0.8</text>
+      <line class="ln2" x1="460" y1="145" x2="460" y2="155"/><text class="tx2" x="460" y="174" font-size="14" text-anchor="middle">0.9</text>
+      <line class="ln dash" x1="560" y1="20" x2="560" y2="155"/><text class="tx" x="560" y="174" font-size="14" text-anchor="middle">1.0</text>
+      <text class="tx" x="60" y="48" font-size="15">Wald</text>
+      <line class="ln" x1="329" y1="60" x2="591" y2="60"/>
+      <line class="ln" x1="329" y1="52" x2="329" y2="68"/><line class="ln" x1="591" y1="52" x2="591" y2="68"/>
+      <circle class="fill-accent" cx="460" cy="60" r="5"/>
+      <text class="tx-mono" x="329" y="42" font-size="14" text-anchor="middle">0.769</text>
+      <text class="tx-mono" x="596" y="42" font-size="14" text-anchor="middle">1.031</text>
+      <text class="tx" x="60" y="108" font-size="15">Wilson</text>
+      <line class="ln-accent" x1="259" y1="120" x2="532" y2="120"/>
+      <line class="ln-accent" x1="259" y1="112" x2="259" y2="128"/><line class="ln-accent" x1="532" y1="112" x2="532" y2="128"/>
+      <circle class="fill-accent" cx="396" cy="120" r="5"/>
+      <text class="tx-mono" x="259" y="102" font-size="14" text-anchor="middle">0.699</text>
+      <text class="tx-mono" x="532" y="102" font-size="14" text-anchor="middle">0.972</text>
+    </svg>
+  </figure>
+  <p><strong>Zero failures.</strong> If all n tasks pass, the largest failure rate <span class="tex">f</span> still consistent with that at the 5% level solves <span class="tex">(1-f)^n = 0.05</span>, so <span class="tex">f = 1 - 0.05^{1/n} \approx 3/n</span>. This is the rule of three. At 20 of 20 the bound is 13.9%, and at 50 of 50 it is 5.8%.</p>
+  <p><strong>State the <dfn>estimand</dfn>.</strong> The interval above answers one question: what is the pass rate over the population these 20 tasks were sampled from? If the claim is only about these 20 tasks, task sampling contributes no error, and the remaining uncertainty is variation between trials, which one trial per task cannot show. A report gives the interval and names which of the two it is about.</p>
+  <p>The lab below starts at 14 of 20. Enter your own counts or draw samples.</p>
+  <div class="lab" data-lab="evalstats" data-props='{"p":0.7,"n":20}'
+       data-predict="An agent passes 14 of 20 tasks. Write down the lower and upper end of the 95% interval before you look."></div>
+  <p>Notice three things. At 14 of 20 the Wilson interval is [0.481, 0.855], wide enough to hold both a coin flip and a strong agent. At a true rate of 0.7, about nine draws in ten land between 11 and 17 passes, with nothing about the agent having changed. Halving the width takes four times the tasks, because SE falls as <span class="tex">1/\sqrt{n}</span>.</p>
+  <div class="check" data-answer="0">
+    <p class="q">An agent passes 30 of 30 tasks. What is the 95% upper bound on its failure rate over similar tasks?</p>
+    <ol><li>About 10%</li><li>0%</li><li>About 3%</li><li>About 1%</li></ol>
+    <p class="why"><span class="tex">1 - 0.05^{1/30} = 0.095</span>, and the rule of three gives 3/30 = 0.10.</p>
+  </div>
+</section>
+
+<section id="compare" data-title="Comparing two agents">
+  <p>A comparison is credible when both agents ran the same tasks at the same budget and the analysis uses the per-task differences. This is the form every multi-agent claim in Part III will be held to, so it is worth fixing now. It also answers the standing question of this course: compared to what?</p>
+  <p><strong>Pair on tasks.</strong> Run A and B on the same n tasks and compute <span class="tex">d_i = s_{A,i} - s_{B,i}</span> for each task. The <dfn>paired comparison</dfn> estimates the mean of <span class="tex">d</span> with <span class="tex">\mathrm{SE} = \mathrm{sd}(d)/\sqrt{n}</span>. An equivalent form shows where the gain comes from: <cite data-s="miller-errorbars"></cite></p>
+  <div class="tex">\mathrm{SE}_{\text{diff}}^2 = \mathrm{SE}_A^2 + \mathrm{SE}_B^2 - 2\rho\,\mathrm{SE}_A\,\mathrm{SE}_B</div>
+  <p>Here <span class="tex">\rho</span> is the correlation of per-task scores. Hard tasks are hard for both agents, so <span class="tex">\rho</span> is positive. Anthropic reports values of 0.3 to 0.7 between frontier models (measured). <cite data-s="anthropic-stats"></cite> An unpaired analysis sets <span class="tex">\rho = 0</span> and throws that information away.</p>
+  <aside class="callout" data-kind="math" data-title="Worked: 14 against 11 on the same 20 tasks">
+    <p>A passes 14, B passes 11. A alone passes 4 tasks, B alone passes 1, and they agree on 15. The mean difference is 0.15. The sample standard deviation of <span class="tex">d</span> is 0.489, so the paired SE is 0.109 and z = 1.37. Unpaired, the SE is 0.151 and z = 0.99.</p>
+    <p>Neither reaches 1.96. With only 5 discordant tasks the normal approximation is rough, and an exact sign test on 4 against 1 gives a two-sided p of 0.375. The honest report is: +15 points, no detectable difference at n = 20.</p>
+  </aside>
+  <p><strong>Match the budget.</strong> Tokens buy performance. In Anthropic's own analysis of a browsing benchmark, token usage alone explained 80% of the variance in performance (vendor-measured). <cite data-s="anthropic-mas"></cite> An arm that spends more may win for that reason alone.</p>
+  <p>In the companion harness the cap is one field, <code>Limits(max_tokens=...)</code>, and each run records the tokens it used. Give both arms the same cap and report tokens spent per arm. Include the plain baseline: the same single agent allowed to retry until it has used the same budget.</p>
+  <p><strong>Give relative gains their baseline.</strong> A relative gain is <span class="tex">(p_B - p_A)/p_A</span>. A move from 10% to 19% and a move from 50% to 95% are both +90% relative. The first adds 9 tasks per hundred and the second adds 45. Without <span class="tex">p_A</span>, n and the budget of each arm, a relative figure cannot be turned into work done.</p>
+  <div class="check" data-answer="3">
+    <p class="q">Two agents score 70% and 75% on the same 500 tasks. Unpaired, the SE of the difference is 0.028 and z is 1.77. With per-task correlation 0.5, what happens?</p>
+    <ol><li>Nothing: pairing cannot change a z score</li><li>SE rises to 0.040 and z falls to 1.25</li><li>The gap itself grows to 7 points</li><li>SE falls to 0.020 and z rises to 2.51</li></ol>
+    <p class="why">The two SEs are 0.0205 and 0.0194. Subtracting <span class="tex">2 \times 0.5 \times 0.0205 \times 0.0194</span> from the sum of squares gives SE 0.0200, and 0.05 / 0.0200 = 2.51. Same data, a different conclusion, because the design was used.</p>
+  </div>
+</section>
+
+<section id="evaluator" data-title="Measuring your evaluator">
+  <p>The evaluator inside your loop has two error rates, and both can be estimated with the checkers you now have. <a class="xref" data-m="m07">Module 7</a> defined them: <span class="tex">a = P(\text{accept} \mid \text{wrong})</span> and <span class="tex">b = P(\text{reject} \mid \text{correct})</span>. It then used them as given. Here they become measurements.</p>
+  <p>The procedure needs cases with trusted labels. Take final repository states from past trials and label each one correct or wrong with the hidden checker. Run the in-loop evaluator on every case. Then count:</p>
+  <div class="tex">\hat a = \frac{\text{wrong cases accepted}}{\text{wrong cases}}, \qquad \hat b = \frac{\text{correct cases rejected}}{\text{correct cases}}</div>
+  <p>Each is a proportion with its own n, so each gets a Wilson interval. Suppose the evaluator accepts 6 of 40 wrong patches and rejects 3 of 60 correct ones. Then <span class="tex">\hat a = 0.15</span> with interval [0.071, 0.291], and <span class="tex">\hat b = 0.05</span> with interval [0.017, 0.137]. The two rates have different denominators, which is why raw agreement (91 of 100 here) hides them.</p>
+  <p><code>shortlink</code> gives a concrete case. Take the visible test suite as the evaluator, the natural choice for a verify hook. The clean checkout carries 12 seeded defects that have checkers, and only issue #3 is exercised by a failing visible test. An agent that declared the other 11 issues done without fixing them would meet no objection from the suite.</p>
+  <p>Against that population of wrong outcomes, <span class="tex">\hat a = 11/12 = 0.92</span>, with a Wilson interval of [0.646, 0.985]. The figure describes untouched defects. On patches an agent has written against the visible tests, a will differ, and it has to be measured there.</p>
+  <aside class="callout" data-kind="field" data-title="A production gate, measured">
+    <p>Anthropic published error rates for the classifier that gates actions in Claude Code's auto mode (vendor-measured, March 2026). It blocked 0.4% of benign actions over 10,000 real actions, and it let through 17% of real overeager actions on n = 52. <cite data-s="auto-mode"></cite> Our computation: 9 of 52 gives a Wilson interval of about 9% to 30%. The false-reject rate is known tightly. The false-accept rate, the one that matters for harm, rests on 52 cases.</p>
+  </aside>
+  <p>Two cautions follow. Wrong cases are scarce when the agent is good, so <span class="tex">\hat a</span> usually has the smaller n and the wider interval; the rule of three applies when you observe no false accepts at all. And a is a property of the evaluator together with a population of wrong answers. Module 7 gave a measured example in which it moved from 1.8% to 23.3% when the family of defects changed.</p>
+  <div class="check" data-answer="1">
+    <p class="q">An evaluator accepted 0 of 30 patches labelled wrong. What can you say about a?</p>
+    <ol><li>a = 0</li><li>a is below about 10% on similar wrong patches, at 95% confidence</li><li>a equals b</li><li>Nothing can be said without 1,000 cases</li></ol>
+    <p class="why">Zero events in 30 bounds the rate at <span class="tex">1 - 0.05^{1/30} = 0.095</span>. The bound holds for wrong patches like the 30 you tested.</p>
+  </div>
+</section>
+
+<section id="reading" data-title="Five questions for a published comparison">
+  <p>Most claims you will read about agents and agent teams are comparisons, and five questions decide how much weight one can bear. Each maps to a section above.</p>
+  <div class="table">
+    <table>
+      <thead><tr><th>Question</th><th>What a missing answer hides</th></tr></thead>
+      <tbody>
+        <tr><td>Was the budget matched?</td><td>The winner may have spent more tokens, steps or retries.</td></tr>
+        <tr><td>What is the baseline?</td><td>A relative gain over an unstated or weak baseline.</td></tr>
+        <tr><td>What are n and the interval?</td><td>A gap smaller than its standard error.</td></tr>
+        <tr><td>Was the harness the same?</td><td>A harness difference reported as a model difference.</td></tr>
+        <tr><td>Who measured, with what grader?</td><td>A vendor's own run, or a grader nobody audited.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Budget and baseline.</strong> Kapoor and colleagues reran published coding agents on HumanEval with cost recorded (measured). A simple baseline (the paper's "warming" strategy) scored 93.2% for $2.45 in total, and plain retry 92.0% for $2.51. A tree-search agent scored 88.0% for $134.50. <cite data-s="kapoor-matter"></cite> The complex system cost over 50 times more and scored lower than both simple baselines.</p>
+  <p><strong>Relative gains.</strong> Anthropic reported that a lead agent with subagents scored 90.2% above a single agent on an internal research eval (vendor-measured). <cite data-s="anthropic-mas"></cite> That figure is relative, the absolute baseline was not published, and the arms were not token-matched: the same post puts multi-agent runs at about 15 times the tokens of a chat, against about 4 times for one agent. When a later study held total tokens equal across 260 configurations, the mean effect of adding agents was -0.3%, with a range from +80.8% to -70.0% (measured, relative changes). <cite data-s="kim-scaling"></cite> <a class="xref" data-m="m09">Module 9</a> works through both.</p>
+  <p><strong>Who measured.</strong> The instrument can be wrong too. One audit of agent leaderboards, a single-author preprint, regraded stored runs and found that 48 of 351 pairwise orderings on one board reversed. <cite data-s="liu-silent"></cite> Treat it as one report, and as a reason to prefer results whose transcripts and graders are public.</p>
+  <aside class="callout" data-kind="key" data-title="What would show the claim is false">
+    <p>For "the team beats one agent", the falsifying experiment is fixed: the same tasks, the same total tokens, a single agent with retries as the control, and a paired interval that includes zero. If a write-up does not let you run or read that experiment, the claim is untested.</p>
+  </aside>
+  <div class="check" data-answer="2">
+    <p class="q">A vendor post says its new harness "improves task success by 40%" on 25 internal tasks. Which reading is supported?</p>
+    <ol><li>Success rose by 40 points</li><li>The new harness will solve 40% more of your tasks</li><li>Unknown absolute change on a set where one rate's SE is near 10 points; ask for the baseline, the budget and the per-task results</li><li>The result is significant because the vendor measured it</li></ol>
+    <p class="why">If the baseline was 30%, a 40% relative gain is 12 points. At n = 25 the unpaired SE of that difference is about 0.13, so z is near 0.9. The five questions are all open.</p>
+  </div>
+</section>

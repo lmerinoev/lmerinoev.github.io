@@ -1,0 +1,26 @@
+/* Lab: postmortem. What labkit.css lacks: a tappable trace row with a second line of fields, answer options, a tag. */
+.lab-postmortem .lab-postmortem-trace { list-style: none; margin: 0 0 var(--s-2); padding: 0; }
+.lab-postmortem .lab-postmortem-row {
+  display: grid; grid-template-columns: 2ch 6.5ch minmax(0, 1fr) auto; column-gap: var(--s-2); row-gap: 0; align-items: baseline;
+  width: 100%; min-height: var(--tap); padding: var(--s-1) var(--s-2); text-align: left; cursor: pointer;
+  font-family: var(--font-code); font-size: var(--fs-2); line-height: 1.45; color: var(--ink);
+  background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+}
+.lab-postmortem .lab-postmortem-row[aria-disabled="true"] { cursor: default; }
+.lab-postmortem .lab-postmortem-n { color: var(--ink-3); text-align: right; }
+.lab-postmortem .lab-postmortem-k { color: var(--ink-2); }
+.lab-postmortem .lab-postmortem-t { min-width: 0; overflow-wrap: anywhere; }
+.lab-postmortem .lab-postmortem-c { text-align: right; white-space: nowrap; }
+.lab-postmortem .lab-postmortem-m { grid-column: 3 / -1; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-1); color: var(--ink-3); }
+.lab-postmortem .lab-postmortem-row.is-error .lab-postmortem-t { color: var(--fail); font-weight: var(--w-bold); }
+.lab-postmortem .lab-postmortem-row.is-picked { background: var(--hl-line); }
+.lab-postmortem .lab-postmortem-row.is-bad { background: var(--fail-wash); box-shadow: inset var(--stroke-heavy) 0 0 var(--fail); }
+.lab-postmortem .lab-postmortem-row.is-fire { background: var(--mark-soft); box-shadow: inset var(--stroke-heavy) 0 0 var(--accent-line); }
+.lab-postmortem .lab-postmortem-tag { display: inline-block; padding: 0 var(--s-1); border: 1px solid var(--line-strong); font-family: var(--font-ui); font-size: var(--fs-1); font-weight: var(--w-bold); color: var(--ink); white-space: nowrap; }
+.lab-postmortem .lab-postmortem-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--s-2); }
+.lab-postmortem .lab-postmortem-opt { justify-content: space-between; gap: var(--s-2); height: auto; min-height: var(--tap); padding-block: var(--s-2); text-align: left; white-space: normal; }
+.lab-postmortem .lab-postmortem-opt.is-picked { background: var(--hl-line); }
+.lab-postmortem .lab-postmortem-opt.is-right { background: var(--pass-wash); border-color: var(--pass); }
+.lab-postmortem .lab-postmortem-opt[disabled] { color: var(--ink); }
+.lab-postmortem [data-el="q"] p { margin: 0; }
+.lab-postmortem .lk-seg { flex-wrap: wrap; }

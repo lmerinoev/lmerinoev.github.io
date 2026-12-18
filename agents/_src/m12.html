@@ -1,0 +1,246 @@
+<script type="application/json" id="module">
+{
+  "id": "m12",
+  "n": 12,
+  "part": 3,
+  "title": "Review, councils and correlated error",
+  "subtitle": "What k reviewers add when they share blind spots",
+  "summary": "Reviewers and voters are independent only given the defect or the question. This module computes what a panel buys under shared blind spots, reads the evidence on debate and mixtures, and designs a three-seat council for issue #7.",
+  "capability": "Compute what k reviewers add when they share blind spots, and design a review panel whose errors are less correlated.",
+  "objectives": [
+    "Compute the probability that k reviewers catch a defect when a share s of defects is invisible to all of them.",
+    "Compute majority-vote accuracy under independence and under a mix of easy and hard questions, and say why the two differ.",
+    "Weigh the published evidence for and against debate, voting and model mixtures.",
+    "Design a small review panel with stated sources of diversity and a token cost relative to one reviewer."
+  ],
+  "takeaways": [
+    "With a shared blind-spot share <span class=\"tex\">s</span>, k reviewers of one kind catch at most <span class=\"tex\">1-s</span> of defects, however large k is.",
+    "At s = 0.3 and q = 0.5, three clones catch 0.6125. Swapping a fourth clone for one reviewer outside the blind spot gives 0.80625; adding the clone gives 0.65625.",
+    "A majority vote amplifies whichever side of one half its members sit on, question by question. On a mix of easy and hard questions a larger panel can be less accurate than one member.",
+    "Do not put an effective sample size into Condorcet's formula. Pairwise correlation does not determine majority accuracy.",
+    "Measured LLM errors are correlated across models, and more so within a provider. Model diversity helps in some studies and fails to restore independence in others.",
+    "The naive reviewer is a hypothesis. We found no controlled study of it."
+  ],
+  "quiz": [
+    { "q": "Reviewers of one kind catch a visible defect with q = 0.6, and a share s = 0.2 of defects is invisible to all of them. What do three such reviewers catch, and what is the ceiling as k grows?", "options": ["0.936 and 1.0", "0.749 and 0.8", "0.480 and 0.8", "0.749 and 1.0"], "answer": 1, "why": "0.8 times (1 minus 0.4 cubed) is 0.8 times 0.936, about 0.749. The blind-spot defects are never caught, so the ceiling is 1 minus s, 0.8. The first option forgets the blind spot." },
+    { "q": "You measure that one reviewer catches 35% of seeded defects and conclude that ten reviewers will catch 1 - 0.65^10, about 99%. Under the two-point model with s = 0.3 and q = 0.5, what do ten clones catch?", "options": ["About 0.99", "About 0.90", "About 0.70", "About 0.35"], "answer": 2, "why": "0.7 times (1 minus 0.5 to the tenth) is about 0.699. The 35% marginal rate is an average over two kinds of defect, and the independence formula applied to an average overstates the panel." },
+    { "q": "Three independent voters are each right with probability 0.4. How accurate is the majority?", "options": ["0.352", "0.400", "0.648", "0.784"], "answer": 0, "why": "3(0.4^2)(0.6) + 0.4^3 = 0.288 + 0.064 = 0.352. Below one half, voting makes the group worse than one member." },
+    { "q": "A panel answers a set where 80% of questions are easy (each member right with 0.8) and 20% are hard (0.3). Members are independent given the question. What does the majority of a large panel tend to?", "options": ["1.0", "0.70", "0.90", "0.80"], "answer": 3, "why": "On easy questions the majority tends to right, on hard ones to wrong, so accuracy tends to the easy share, 0.80. The mean member accuracy is 0.70, and independence at 0.70 would wrongly predict a limit of 1." },
+    { "q": "A team wants to add a third same-model reviewer with the same prompt and the same context as the first two. Which measurement would tell them whether it is worth its tokens?", "options": ["The reviewers' average confidence.", "The pairwise agreement rate of the reviewers.", "On seeded defects, how many are caught by the third reviewer and missed by both of the first two.", "The total number of comments the third reviewer writes."], "answer": 2, "why": "The value of a reviewer is its marginal catches. High agreement or many comments say nothing about defects the others missed." },
+    { "q": "Which statement about model heterogeneity in panels matches the cited evidence?", "options": ["It always restores independence.", "It never helps.", "One study finds it consistently improves debate; another finds eight model families still behave like about 2.4 to 3.0 human reviewers.", "It helps only for arithmetic."], "answer": 2, "why": "The evidence is mixed. Zhang et al. report heterogeneity as the consistent improvement for debate; Wei et al. find a panel from eight families far from independent, and more families did not fix it." }
+  ],
+  "cards": [
+    { "front": "What is P(caught) for k reviewers when a share s of defects is invisible to all of them?", "back": "<span class=\"tex\">(1-s)(1-(1-q)^k)</span>, which never exceeds <span class=\"tex\">1-s</span>." },
+    { "front": "Why does the independence formula overstate a panel of clones?", "back": "Reviewers are independent only given the defect. Averaging over defects first and then raising to the power k understates the miss probability: <span class=\"tex\">E[\\theta^k] \\ge (E[\\theta])^k</span>." },
+    { "front": "What does Condorcet's jury theorem assume?", "back": "Voters are independent and each is right with the same probability above one half. Then majority accuracy rises with panel size." },
+    { "front": "What does a majority vote do on a question where each member is right with probability below one half?", "back": "It makes the group more wrong as the panel grows. The vote amplifies the side of one half the members sit on." },
+    { "front": "Why is n/(1+(n-1)rho) the wrong tool for majority accuracy?", "back": "It is a variance formula for a mean. Majority accuracy depends on the full joint law of the votes, which pairwise correlation does not fix." },
+    { "front": "What did the 1980s N-version programming work find about independently written programs?", "back": "Eckhardt and Lee modelled coincident failures; Knight and Leveson found 27 independently written versions failed together far more often than independence predicts." },
+    { "front": "Name three sources of useful diversity in a review panel.", "back": "Different information (a fresh context), a different lens (for example security), and a different model family. Each is a hypothesis to test on seeded defects." },
+    { "front": "What does a vote among copies of one model with one prompt measure?", "back": "Mostly the model's own confidence in its answer. It is not independent review." }
+  ],
+  "exercise": {
+    "title": "Measure a blind spot",
+    "phone": "For issue #7 (rate limiting with docs and tests), name one defect that a fresh-context copy of the author model would probably miss for the same reason the author did, and one seat you could add that has a different reason to notice it. Say what information or instruction makes that seat different.",
+    "desk": {
+      "brief": "Estimate q and s for one reviewer configuration by seeding defects, then test whether a second kind of reviewer catches what the first kind misses. This is the measurement that justifies or removes a council seat.",
+      "steps": [
+        "Take a correct patch for issue #7 from the companion issues directory and write 10 variants, each with one seeded defect (off-by-one in the window, limiter not wired in, docs disagree with code, and so on).",
+        "Run one reviewer configuration 5 times on each variant with a fresh context each time. Record caught or missed per run.",
+        "Tabulate catches per defect. Defects caught 0 of 5 times estimate the blind-spot share s; the catch rate on the rest estimates q.",
+        "Add one different seat (another model family, or a security-only brief). Run it on the defects the first kind never caught.",
+        "Compute tokens per additional defect caught for a fourth clone and for the different seat."
+      ],
+      "deliverable": "A table of 10 defects by reviewer kind with catch counts, estimates of q and s with their sample sizes, and tokens per additional catch for each option.",
+      "rubric": [
+        "You report s as 'k of 10 defects never caught in 5 tries' and say that 0 of 5 does not prove a catch rate of zero.",
+        "The different seat is judged only on marginal catches, not on its total.",
+        "You state whether the result supports adding the seat, and it is acceptable for the answer to be no."
+      ]
+    },
+    "transfer": "Where in your own system do two checks that look independent share an input, a model or an author? What is one defect both would miss, and what check has a different reason to see it?"
+  },
+  "glossary": [
+    { "term": "blind spot", "def": "A class of defects that every reviewer of one kind misses, so that adding reviewers of that kind does not help." },
+    { "term": "council", "def": "A small panel of reviewers with separate contexts and distinct mandates whose reports a lead merges." },
+    { "term": "Condorcet jury theorem", "def": "If voters are independent and each is right with probability above one half, majority accuracy increases with the number of voters." },
+    { "term": "self-consistency", "def": "Sampling one model several times on one question and returning the most frequent answer." },
+    { "term": "multi-agent debate", "def": "A protocol in which several model instances answer, read each other's answers and revise over a fixed number of rounds." },
+    { "term": "mixture-of-agents", "def": "Layers of proposer models whose outputs are passed forward to a final aggregator model." },
+    { "term": "common-mode failure", "def": "A failure that strikes several redundant components at once because they share a cause." }
+  ],
+  "sources": [
+    { "id": "eckhardt-lee", "title": "A theoretical basis for the analysis of redundant software subject to coincident errors", "by": "D. E. Eckhardt, L. D. Lee, NASA Langley (NASA-TM-86369)", "date": "1985-01", "url": "https://ntrs.nasa.gov/citations/19850015006", "kind": "primary" },
+    { "id": "knight-leveson", "title": "An Experimental Evaluation of the Assumption of Independence in Multi-Version Programming", "by": "John Knight, Nancy Leveson, University of Virginia", "date": "1985", "url": "https://libraopen.lib.virginia.edu/public_view/jd472w463", "kind": "primary" },
+    { "id": "sep-jury", "title": "Jury Theorems", "by": "Kai Spiekermann, Stanford Encyclopedia of Philosophy", "date": "2021-11-17", "url": "https://plato.stanford.edu/archives/sum2026/entries/jury-theorems/", "kind": "secondary" },
+    { "id": "du-debate", "title": "Improving Factuality and Reasoning in Language Models through Multiagent Debate", "by": "Du et al.", "date": "2023-05-23", "url": "https://arxiv.org/abs/2305.14325", "kind": "primary" },
+    { "id": "smit-mad", "title": "Should we be going MAD? A Look at Multi-Agent Debate Strategies for LLMs", "by": "Smit et al.", "date": "2023-11-29", "url": "https://arxiv.org/abs/2311.17371", "kind": "primary" },
+    { "id": "zhang-mad", "title": "Stop Overvaluing Multi-Agent Debate: We Must Rethink Evaluation and Embrace Model Heterogeneity", "by": "Zhang et al.", "date": "2025-06-21 (v3)", "url": "https://arxiv.org/abs/2502.08788", "kind": "primary" },
+    { "id": "wang-sc", "title": "Self-Consistency Improves Chain of Thought Reasoning in Language Models", "by": "Wang et al.", "date": "2022-03-21", "url": "https://arxiv.org/abs/2203.11171", "kind": "primary" },
+    { "id": "moa", "title": "Mixture-of-Agents Enhances Large Language Model Capabilities", "by": "Wang et al.", "date": "2024-06-07", "url": "https://arxiv.org/abs/2406.04692", "kind": "primary" },
+    { "id": "self-moa", "title": "Rethinking Mixture-of-Agents: Is Mixing Different Large Language Models Beneficial?", "by": "Li, Lin, Xia, Jin", "date": "2025-02-02", "url": "https://arxiv.org/abs/2502.00674", "kind": "primary" },
+    { "id": "kim-correlated", "title": "Correlated Errors in Large Language Models", "by": "Kim, Garg, Peng, Garg (ICML 2025)", "date": "2025-06-09", "url": "https://arxiv.org/abs/2506.07962", "kind": "primary" },
+    { "id": "wei-echoes", "title": "Second Opinions or Echoes? Measuring Shared Errors Across LLM Peer Review Stages", "by": "Wei, Ruan, Jiang, Lan, Mueller (preprint)", "date": "2026-12-04", "url": "https://arxiv.org/abs/2612.05742", "kind": "primary" },
+    { "id": "wang-majority", "title": "When Majority Vote Hurts: LLM-Judge Panels Can Trail a Single Judge under Frozen Evaluation Protocols", "by": "Wang, He, Hui, Liu, Luo (preprint)", "date": "2026-12-08", "url": "https://arxiv.org/abs/2612.11523", "kind": "primary" },
+    { "id": "cognition-2026", "title": "Multi-Agents: What's Actually Working", "by": "Walden Yan, Cognition", "date": "2026-04-22", "url": "https://cognition.com/blog/multi-agents-working", "kind": "report" },
+    { "id": "anthropic-harness", "title": "Harness design for long-running apps", "by": "Rajasekaran, Anthropic", "date": "2026-03-24", "url": "https://www.anthropic.com/engineering/harness-design-long-running-apps", "kind": "report" },
+    { "id": "teams-docs", "title": "Orchestrate teams of Claude Code sessions", "by": "Anthropic (Claude Code docs)", "date": "read 2026-12-17", "url": "https://code.claude.com/docs/en/agent-teams", "kind": "primary" },
+    { "id": "pstack-t3", "title": "pstack-t3, pull request 73", "by": "creedants (third-party port of pstack)", "date": "2026-10-07", "url": "https://github.com/creedants/pstack-t3/pull/73", "kind": "report" }
+  ]
+}
+</script>
+
+<section id="blindspot" data-title="k reviewers with a shared blind spot">
+<p>Adding reviewers of one kind raises the catch rate only up to a ceiling set by what that kind cannot see. <a class="xref" data-m="m07">Module 7</a> introduced the latent failure probability <span class="tex">\theta</span> for retries: attempts are independent only given <span class="tex">\theta</span>, so <span class="tex">P(\text{all } k \text{ fail}) = E[\theta^k] \ge (E[\theta])^k</span>. Review is the same model with new names. Let <span class="tex">\theta</span> be the probability that one reviewer misses a given defect. Reviewers are independent only given the defect, and</p>
+<div class="tex">P(\text{missed by all } k) = E[\theta^k].</div>
+<p>The simplest useful case has two points. A share <span class="tex">s</span> of defects lies in a <dfn>blind spot</dfn>: every reviewer of this kind misses them (<span class="tex">\theta = 1</span>). Each reviewer catches any other defect with probability <span class="tex">q</span> (<span class="tex">\theta = 1-q</span>). Then</p>
+<div class="tex">P(\text{caught}) = (1-s)\,\bigl(1-(1-q)^k\bigr) \;\le\; 1-s.</div>
+<p>Assumptions: two kinds of defect only, the same <span class="tex">q</span> for every visible defect, and independence given the kind. All of this section is our reasoning.</p>
+<aside class="callout" data-kind="math" data-title="Worked numbers, s = 0.3 and q = 0.5">
+<p>Independent reviewers (<span class="tex">s = 0</span>), <span class="tex">k = 3</span>: <span class="tex">1 - 0.5^3 = 0.875</span>.</p>
+<p>With the blind spot: <span class="tex">k = 3</span> gives <span class="tex">0.7 \times 0.875 = 0.6125</span>. <span class="tex">k = 4</span> gives <span class="tex">0.7 \times 0.9375 = 0.65625</span>. <span class="tex">k = 10</span> gives about 0.699. The ceiling is 0.7.</p>
+<p>Now replace the fourth clone by one reviewer from outside the blind spot. Model: the outside reviewer catches any defect, blind-spot or not, with probability 0.5, independently of the clones. Three clones miss with probability <span class="tex">1 - 0.6125 = 0.3875</span>, so</p>
+<div class="tex">P(\text{caught}) = 1 - 0.3875 \times 0.5 = 0.80625.</div>
+<p>The fourth clone bought 4.4 points. The outside reviewer bought 19.4 points for the same number of seats.</p>
+</aside>
+<figure class="fig" data-caption="Catch probability against number of reviewers, q = 0.5. Clones with s = 0.3 flatten under the 1 - s ceiling. One outside reviewer in the fourth seat lifts the panel above it.">
+<svg viewBox="0 0 640 300" role="img" aria-label="Two curves of catch probability against k from 1 to 10. The independent curve rises from 0.5 to nearly 1, passing 0.875 at k equals 3. The shared blind spot curve rises from 0.35 and flattens just under a dashed ceiling at 0.7, passing 0.6125 at k equals 3. A marked point at k equals 4 and 0.806 shows three clones plus one outside reviewer.">
+<line class="ln" x1="60" y1="250" x2="610" y2="250"/>
+<line class="ln" x1="60" y1="250" x2="60" y2="20"/>
+<text class="tx2" x="52" y="255" font-size="14" text-anchor="end">0</text>
+<text class="tx2" x="52" y="145" font-size="14" text-anchor="end">0.5</text>
+<text class="tx2" x="52" y="35" font-size="14" text-anchor="end">1</text>
+<text class="tx2" x="80" y="270" font-size="14" text-anchor="middle">1</text>
+<text class="tx2" x="192" y="270" font-size="14" text-anchor="middle">3</text>
+<text class="tx2" x="248" y="270" font-size="14" text-anchor="middle">4</text>
+<text class="tx2" x="584" y="270" font-size="14" text-anchor="middle">10</text>
+<text class="tx2" x="335" y="292" font-size="14" text-anchor="middle">reviewers k</text>
+<line class="ln2 dash" x1="60" y1="96" x2="610" y2="96"/>
+<text class="tx2" x="606" y="116" font-size="14" text-anchor="end">ceiling 1 - s = 0.7</text>
+<polyline class="ln2" fill="none" points="80,140.0 136,85.0 192,57.5 248,43.8 304,36.9 360,33.4 416,31.7 472,30.9 528,30.4 584,30.2"/>
+<polyline class="ln" fill="none" points="80,173.0 136,134.5 192,115.3 248,105.6 304,100.8 360,98.4 416,97.2 472,96.6 528,96.3 584,96.2"/>
+<text class="tx2" x="330" y="26" font-size="14">independent (s = 0)</text>
+<text class="tx" x="330" y="136" font-size="14">clones, s = 0.3</text>
+<circle class="ln fill-surface" cx="192" cy="57.5" r="4"/>
+<text class="tx2" x="182" y="46" font-size="14" text-anchor="end">0.875</text>
+<circle class="ln fill-surface" cx="192" cy="115.3" r="4"/>
+<text class="tx" x="182" y="158" font-size="14" text-anchor="middle">0.6125</text>
+<line class="ln2" x1="188" y1="144" x2="191" y2="122"/>
+<circle class="ln-accent fill-accent" cx="248" cy="72.6" r="5"/>
+<text class="tx" x="260" y="78" font-size="14">3 clones + 1 outside: 0.806</text>
+</svg>
+</figure>
+<p>The same numbers show why a measured single-reviewer rate misleads. One reviewer here catches <span class="tex">0.7 \times 0.5 = 0.35</span> of defects. Plug 0.35 into the independence formula and ten reviewers appear to catch <span class="tex">1 - 0.65^{10} \approx 0.987</span>. They catch 0.699. That gap is the inequality from Module 7 with <span class="tex">k = 10</span>.</p>
+<div class="check" data-answer="2">
+<p class="q">With s = 0.3 and q = 0.5, you may field two clones plus one outside reviewer (catches any defect with 0.5, independently). What does this panel of three catch?</p>
+<ol><li>0.6125</li><li>0.700</li><li>0.7625</li><li>0.875</li></ol>
+<p class="why">Two clones miss with probability 0.3 + 0.7 times 0.25 = 0.475. The outside reviewer halves that: 1 - 0.2375 = 0.7625. Three seats of mixed kind beat three clones (0.6125) and ten clones (0.699).</p>
+</div>
+</section>
+
+<section id="voting" data-title="Voting: Condorcet and its fine print">
+<p>A majority vote amplifies whichever side of one half its members sit on. The <dfn>Condorcet jury theorem</dfn> states the favourable case: if <span class="tex">n</span> voters (odd) are independent and each is right with probability <span class="tex">p</span>, the majority is right with probability <cite data-s="sep-jury"></cite></p>
+<div class="tex">P_{\text{maj}}(p, n) = \sum_{m=(n+1)/2}^{n} \binom{n}{m} p^m (1-p)^{n-m}.</div>
+<p>At <span class="tex">p = 0.7</span>, three voters give 0.784 and five give 0.837. At <span class="tex">p = 0.4</span>, three voters give 0.352: worse than one.</p>
+<h3>Latent difficulty</h3>
+<p>Model instances answering one question are not independent draws at a common <span class="tex">p</span>. Apply the <span class="tex">\theta</span> idea to questions: each question has its own probability <span class="tex">p_i</span> that a member answers it correctly, and members are independent only given the question. Then panel accuracy is the average of <span class="tex">P_{\text{maj}}(p_i, n)</span> over questions.</p>
+<aside class="callout" data-kind="math" data-title="A two-type mix (our reasoning, computed)">
+<p>Let 60% of questions be easy (<span class="tex">p_i = 0.9</span>) and 40% hard (<span class="tex">p_i = 0.4</span>). Mean member accuracy is <span class="tex">0.6 \times 0.9 + 0.4 \times 0.4 = 0.70</span>.</p>
+<p><span class="tex">n = 3</span>: <span class="tex">0.6 \times 0.972 + 0.4 \times 0.352 = 0.724</span>. Then <span class="tex">n = 5</span>: 0.722, <span class="tex">n = 9</span>: 0.706, <span class="tex">n = 25</span>: 0.662, <span class="tex">n = 101</span>: 0.608. The limit is 0.60, the easy share.</p>
+<p>Independence at <span class="tex">p = 0.70</span> predicts 0.784 at <span class="tex">n = 3</span> and a limit of 1. Here a large panel is less accurate than a single member.</p>
+</aside>
+<p>The vote sharpens each question towards its own majority side. On hard questions that side is wrong, and no number of like-minded voters repairs it.</p>
+<aside class="callout" data-kind="pitfall" data-title="The wrong tool: effective sample size">
+<p>A common shortcut computes <span class="tex">n_{\text{eff}} = n / (1 + (n-1)\rho)</span> from the pairwise correlation <span class="tex">\rho</span> of the voters' correctness and feeds it to Condorcet. That formula gives the variance of a mean. Majority accuracy depends on the whole joint law of the votes, and <span class="tex">\rho</span> does not determine it.</p>
+<p>In the mix above <span class="tex">\rho = 0.286</span>. At <span class="tex">n = 25</span> the shortcut gives <span class="tex">n_{\text{eff}} \approx 3.2</span> and so predicts roughly 0.79. The true value is 0.662.</p>
+</aside>
+<p>The lab covers both sections: switch between its Reviewers and Voting views.</p>
+<div class="lab" data-lab="council" data-props='{"k":3,"q":0.5,"s":0.3}'
+     data-predict="Three clones catch 0.6125 here. Before touching anything: how many clones does it take to reach 0.75, and what does swapping one clone for an outside reviewer do at k = 3?"></div>
+<p><strong>What to notice.</strong> No number of clones reaches 0.75, because the ceiling is <span class="tex">1-s = 0.7</span>. Raise <span class="tex">k</span> and watch the curve flatten, then switch on the outside reviewer and watch it cross the ceiling. In the Voting view, set the easy share to 0.60 and hard-question accuracy to 0.40 to reproduce the mix above, and watch majority accuracy fall as the panel grows. Then ask what in your own review setup plays the part of <span class="tex">s</span>.</p>
+<div class="check" data-answer="0">
+<p class="q">Five independent voters are each right with probability 0.4. Without computing, how does the majority compare with the three-voter figure of 0.352?</p>
+<ol><li>Lower, because below one half a larger panel is more reliably wrong.</li><li>Higher, because more voters always help.</li><li>The same, because p did not change.</li><li>Exactly 0.4.</li></ol>
+<p class="why">Below one half the vote converges on the wrong answer as n grows. The exact value at n = 5 is 0.317.</p>
+</div>
+</section>
+
+<section id="evidence" data-title="Debate, self-consistency and mixtures: the evidence">
+<p>The published record supports voting over one model's samples as a cheap baseline and does not support debate or model mixing as reliable improvements over it. The table lists results on each side. All are measured by the papers' authors on their chosen benchmarks. The compared-to-what question matters most here: several positive results lack a baseline with the same number of samples.</p>
+<div class="table"><table>
+<thead><tr><th>Method</th><th>For</th><th>Against</th></tr></thead>
+<tbody>
+<tr><td><dfn>Self-consistency</dfn></td><td>Voting over samples of one model raised chain-of-thought accuracy, by +17.9% on GSM8K and +12.2% on AQuA as the abstract states them. <cite data-s="wang-sc"></cite></td><td>It cannot fix a question the model usually gets wrong (the hard type in the previous section; our reasoning).</td></tr>
+<tr><td><dfn>Multi-agent debate</dfn></td><td>3 agents, 2 rounds: arithmetic 67.0 (one agent) to 81.8; GSM8K 77.0 to 85.0. No sample-matched self-consistency baseline. <cite data-s="du-debate"></cite></td><td>Does not reliably beat self-consistency or ensembling, and is sensitive to hyperparameters. <cite data-s="smit-mad"></cite> Across 5 methods, 9 benchmarks and 4 models it often fails to beat chain-of-thought and self-consistency at higher compute. <cite data-s="zhang-mad"></cite></td></tr>
+<tr><td><dfn>Mixture-of-agents</dfn></td><td>Layers of open models scored 65.1% on AlpacaEval 2.0 against 57.5% for GPT-4o. <cite data-s="moa"></cite></td><td>Aggregating repeated samples of the single best model beat mixing by 6.6% on AlpacaEval 2.0 and by 3.8% on average over MMLU, CRUX and MATH. <cite data-s="self-moa"></cite></td></tr>
+<tr><td>Different model families</td><td>Heterogeneity was the one change that consistently improved debate protocols. <cite data-s="zhang-mad"></cite></td><td>Mixing lowered average member quality more than diversity repaid. <cite data-s="self-moa"></cite> Eight families of reviewers remained far from independent. <cite data-s="wei-echoes"></cite></td></tr>
+<tr><td>Judge panels</td><td>An open-weight panel showed almost no gap to a single judge (+0.007 balanced accuracy). <cite data-s="wang-majority"></cite></td><td>On injection-attack traces a judge frozen in advance beat a five-vendor majority by 0.110 balanced accuracy (interval 0.032 to 0.185, n = 185). <cite data-s="wang-majority"></cite></td></tr>
+</tbody></table></div>
+<p>Three cautions on reading it. We read the Zhang, Wei and Wang (judge panel) papers at the level of abstract and summary tables, and the last two are December 2026 preprints. The model generations differ by row, from 2022 to 2026. The judge-panel authors describe a second version of their comparison as borderline, with an interval that includes zero. <cite data-s="wang-majority"></cite></p>
+<p>Two regularities survive (our reasoning). Member quality matters at least as much as diversity: a weak member lowers a mixture. And the cheapest ensemble, one model sampled several times, is the baseline any debate or council has to beat at the same number of tokens. This is the best-of-k control from <a class="xref" data-m="m09">Module 9</a>.</p>
+<div class="check" data-answer="3">
+<p class="q">A paper reports that 3 agents debating for 2 rounds beat one agent by 8 points. Which control is missing before you credit the debate?</p>
+<ol><li>A larger benchmark.</li><li>A newer model.</li><li>More debate rounds.</li><li>One model sampled as many times as the debate used, with a majority vote.</li></ol>
+<p class="why">The debate used at least six model calls. Without a vote over the same number of independent samples, the gain may come from sampling alone.</p>
+</div>
+</section>
+
+<section id="correlated" data-title="Correlated errors in LLMs: what has been measured">
+<p>Measured error correlation between language models is high, including between models from different vendors. Three studies give numbers.</p>
+<ul>
+<li><strong>Shared wrong answers.</strong> Across more than 350 models, on one leaderboard dataset two models that both answer wrongly give the same wrong answer 60% of the time. Correlation is higher for models that share a provider or architecture, and also among larger, more accurate models (measured). <cite data-s="kim-correlated"></cite></li>
+<li><strong>Review panels.</strong> Eight LLM reviewers from eight model families, scored against human ratings on 1,404 conference submissions, tracked those ratings about as well as 3.0 human reviewers on 2021 to 2022 venues and 2.4 on 2023 to 2025 venues. Their pairwise error correlation was two to four times that of human reviewers, and their pooled reviews missed 33% to 47% of weaknesses that humans raised (measured, preprint). <cite data-s="wei-echoes"></cite></li>
+<li><strong>Remedies that did not work.</strong> The same study tried six: more model families, specialised reviewer roles, feeding back missed weaknesses, restricted discussion, no discussion, and chairs reading human reviews. None restored independent judgment. <cite data-s="wei-echoes"></cite></li>
+</ul>
+<p>Two cautions. The 60% figure is agreement conditional on both models being wrong, on one dataset. It is not a correlation coefficient, and it should not be converted into one. And "equivalent to 2.4 to 3.0 humans" is a statement about peer review scores, a task without ground truth. Code review with executable tests may behave differently, and we found no equivalent study for it.</p>
+<aside class="callout" data-kind="key" data-title="An old result in software reliability">
+<p>This is <dfn>common-mode failure</dfn>, and software engineering met it forty years ago in N-version programming, where several teams write one program from one specification and the outputs are voted on. Eckhardt and Lee (1985) gave a probability model in which a "coincident-error" function measures how often versions fail together. <cite data-s="eckhardt-lee"></cite> Knight and Leveson (1985) had 27 versions written independently at two universities and ran a million tests: the versions failed together far more often than independence predicts. <cite data-s="knight-leveson"></cite> Hard inputs are hard for everyone who reads the same specification.</p>
+</aside>
+<p>The reading for agent teams (our reasoning): a vote among copies of one model, with one prompt and one context, mostly measures that model's confidence. Calling it a council does not make it independent review.</p>
+<div class="check" data-answer="1">
+<p class="q">"Two models that are both wrong agree on the wrong answer 60% of the time." What can you conclude for a three-model vote on your task?</p>
+<ol><li>The pairwise correlation is 0.6, so the panel has 1.7 effective voters.</li><li>Errors are shared often enough that independence is a poor assumption; the size of the effect on your task has to be measured.</li><li>The vote will be wrong 60% of the time.</li><li>Nothing, because the study used leaderboards.</li></ol>
+<p class="why">The statistic is conditional agreement on one dataset. It warns against assuming independence and gives no number you can plug into a formula for your panel.</p>
+</div>
+</section>
+
+<section id="diversity" data-title="Where useful diversity comes from">
+<p>In the model of the first section, a new reviewer is worth its tokens only if its <span class="tex">\theta</span> differs from the others' on the defects they miss. Three levers can plausibly change <span class="tex">\theta</span>. The evidence for each is uneven, and we say which kind it is.</p>
+<p><strong>Different information.</strong> A reviewer with a fresh context sees the artifact and the criteria without the author's reasoning, so it cannot inherit the author's rationalisations. Cognition reports that its clean-context reviewer finds about 2 bugs per pull request, about 58% of them severe (self-reported, no control arm published). <cite data-s="cognition-2026"></cite> Anthropic reports that generators grading their own work skew positive, and that a separate evaluator was easier to tune towards scepticism (practitioner report). <cite data-s="anthropic-harness"></cite></p>
+<p><strong>A different lens.</strong> A seat told to look only for security problems, or to argue against the change, spends its attention where a general reviewer does not. Claude Code's team documentation offers such role splits as examples. <cite data-s="teams-docs"></cite> The one controlled test we know of is negative: in the peer review study, assigning each LLM reviewer a focus dimension did not restore independence. <cite data-s="wei-echoes"></cite></p>
+<p><strong>A different model family.</strong> Cross-family review is practised: the pstack-t3 port has a reviewer from another family check each commit when one is available (third-party practitioner report). <cite data-s="pstack-t3"></cite> Measured support is mixed, as the table in the previous section shows.</p>
+<aside class="callout" data-kind="hype" data-title="The naive reviewer">
+<p>A popular suggestion is a deliberately naive seat: a reviewer told it knows nothing about the codebase, on the theory that it will ask what experts skip. This is a hypothesis. We found no controlled study that isolates a naive or novice reviewer and measures its marginal catches. If you use one, measure it the way the desk exercise does.</p>
+</aside>
+<p>The three levers are not equal in what they can reach. Information is the only one that changes what the reviewer is able to know. A lens and a model family change how the same input is processed, which is where the shared-error results apply (our reasoning).</p>
+<p>What would show a seat is useless: on seeded defects, it catches nothing that the other seats missed. That test costs an afternoon and belongs before any council goes into a pipeline. A deterministic check, where one exists, beats every seat discussed here because its false-accept rate on what it covers is zero (<a class="xref" data-m="m07">Module 7</a>).</p>
+<div class="check" data-answer="2">
+<p class="q">Which claim in this section rests on no controlled study at all?</p>
+<ol><li>Eight model families of reviewers are far from independent.</li><li>Specialised reviewer roles did not restore independence in peer review.</li><li>A deliberately naive reviewer catches what expert reviewers miss.</li><li>Self-grading generators skew positive.</li></ol>
+<p class="why">The first two come from a measured study and the fourth from a practitioner report. For the naive reviewer we found no study in either direction.</p>
+</div>
+</section>
+
+<section id="design" data-title="A three-seat council for issue #7">
+<p>A <dfn>council</dfn> for issue #7 should start from deterministic gates and add three seats that differ in what they read. Issue #7 adds rate limiting to the <code>shortlink</code> API, with tests and documentation. The gates come first and cost almost nothing: the test suite, the linter, and a script that checks every documented status code against the code. The seats cover what gates cannot.</p>
+<div class="table"><table>
+<thead><tr><th>Seat</th><th>Reads</th><th>Mandate</th><th>Source of diversity</th></tr></thead>
+<tbody>
+<tr><td>1. Fresh verifier</td><td>Diff, done criteria, repository; runs the service</td><td>Does the limiter act on real requests? Exercise the limit and the reset.</td><td>Information: none of the author's history</td></tr>
+<tr><td>2. Adversary</td><td>Diff and config only</td><td>Find one way to bypass or exhaust the limiter.</td><td>Lens, and a different model family if available</td></tr>
+<tr><td>3. Docs reader</td><td>Docs only, then a running instance</td><td>Use the API from the docs alone; report every mismatch.</td><td>Information: cannot see the code</td></tr>
+</tbody></table></div>
+<p>Each seat returns findings with evidence (a failing command, a line reference). The lead merges by union: any finding with reproducible evidence blocks the merge. There is no vote. A vote would discard the minority finding, and a finding only one seat can see is the reason that seat exists.</p>
+<aside class="callout" data-kind="math" data-title="Token cost relative to one reviewer (illustrative, our reasoning)">
+<p>Take one general reviewer as the unit: 12,000 tokens to load the diff and criteria plus 18,000 of review work, 30,000 in all. Seat 1 costs the same 30,000. Seat 2 loads 12,000 and works 14,000: 26,000. Seat 3 loads 5,000 of docs and works 10,000: 15,000. The lead reads three reports and writes the merge: 7,500.</p>
+<div class="tex">\frac{30{,}000 + 26{,}000 + 15{,}000 + 7{,}500}{30{,}000} = \frac{78{,}500}{30{,}000} \approx 2.6</div>
+<p>The council costs about 2.6 times one reviewer. The token counts are invented for the example; replace them with your trace's.</p>
+</aside>
+<p>What does 2.6 times buy? Under the two-point model with <span class="tex">s = 0.3</span> and <span class="tex">q = 0.5</span>, if seats 2 and 3 are outside seat 1's blind spot, the panel catches <span class="tex">1 - 0.65 \times 0.25 = 0.8375</span> against 0.6125 for three clones. That "if" is the whole question. The measured results in this module say that a different lens or family often shares more errors than hoped.</p>
+<p>So the design carries its own test. Seed defects, run each seat alone, and keep a seat only if it catches something the others miss at a token cost you accept per catch. A person still reviews what the council passes, with their attention spent on what no seat can check: whether rate limiting was the right change.</p>
+<div class="check" data-answer="1">
+<p class="q">The council's lead proposes to accept the patch when two of three seats report no findings. Why is this the wrong merge rule for this design?</p>
+<ol><li>Because three seats cannot produce a majority.</li><li>Because the seats read different things, so a finding from one seat is not contradicted by silence from the others.</li><li>Because votes cost more tokens than a union.</li><li>Because Condorcet requires five voters.</li></ol>
+<p class="why">Majority voting suits members answering the same question from the same evidence. Here each seat can see defects the others cannot, so silence from two seats carries no information about the third seat's finding.</p>
+</div>
+</section>

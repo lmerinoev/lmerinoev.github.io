@@ -1,0 +1,232 @@
+<script type="application/json" id="module">
+{
+ "id": "m01",
+ "n": 1,
+ "part": 1,
+ "title": "What counts as an agent",
+ "subtitle": "Workflows, agents, compound systems",
+ "summary": "Fixture text for app development. The real module replaces it.",
+ "capability": "Tell a workflow from an agent, and say when each fits.",
+ "objectives": [
+  "Explain the fixture objective one.",
+  "Compute the fixture objective two.",
+  "Choose the fixture objective three."
+ ],
+ "takeaways": [
+  "Fixture takeaway one, short and standalone.",
+  "Fixture takeaway two with math <span class=\"tex\">p^n</span>.",
+  "Fixture takeaway three.",
+  "Fixture takeaway four."
+ ],
+ "quiz": [
+  {
+   "q": "Fixture question 1 for What counts as an agent. Which option is marked correct?",
+   "options": [
+    "Option one",
+    "Option two",
+    "Option three",
+    "Option four"
+   ],
+   "answer": 0,
+   "why": "Fixture explanation: option one is the marked answer for this item."
+  },
+  {
+   "q": "A step succeeds with probability <span class=\"tex\">q = 0.8</span> and is retried up to 3 times with a perfect check. What is the step reliability?",
+   "options": [
+    "0.800",
+    "0.992",
+    "0.512",
+    "0.960"
+   ],
+   "answer": 1,
+   "why": "<span class=\"tex\">1 - 0.2^3 = 0.992</span>. The value 0.512 is three steps chained, which is the opposite effect."
+  },
+  {
+   "q": "Fixture question 3 for What counts as an agent. Which option is marked correct?",
+   "options": [
+    "Option one",
+    "Option two",
+    "Option three",
+    "Option four"
+   ],
+   "answer": 2,
+   "why": "Fixture explanation: option three is the marked answer for this item."
+  },
+  {
+   "q": "Fixture question 4 for What counts as an agent. Which option is marked correct?",
+   "options": [
+    "Option one",
+    "Option two",
+    "Option three",
+    "Option four"
+   ],
+   "answer": 3,
+   "why": "Fixture explanation: option four is the marked answer for this item."
+  },
+  {
+   "q": "Fixture question 5 for What counts as an agent. Which option is marked correct?",
+   "options": [
+    "Option one",
+    "Option two",
+    "Option three",
+    "Option four"
+   ],
+   "answer": 0,
+   "why": "Fixture explanation: option one is the marked answer for this item."
+  }
+ ],
+ "cards": [
+  {
+   "front": "Fixture card 1: what does workflow mean?",
+   "back": "A system where code, written in advance, decides the sequence of model calls."
+  },
+  {
+   "front": "Fixture card 2: what does router mean?",
+   "back": "A step that classifies an input and sends it down one of several fixed paths."
+  },
+  {
+   "front": "Fixture card 3: what does orchestrator mean?",
+   "back": "A model call that splits a task and delegates the parts to workers."
+  },
+  {
+   "front": "Fixture card 4: what does evaluator mean?",
+   "back": "A step that judges an output against a criterion and can send it back."
+  },
+  {
+   "front": "Fixture card: what bounds the loop?",
+   "back": "The step budget."
+  },
+  {
+   "front": "Fixture card: who decides whether a call runs?",
+   "back": "The harness, by policy."
+  }
+ ],
+ "exercise": {
+  "title": "Fixture exercise for What counts as an agent",
+  "phone": "Fixture phone prompt: name one place in the shortlink agent where this module's idea applies, and say why.",
+  "desk": {
+   "brief": "Fixture desk brief. Build the smallest thing that shows the idea, using the companion code.",
+   "steps": [
+    "Fixture step one.",
+    "Fixture step two.",
+    "Fixture step three."
+   ],
+   "deliverable": "A fixture deliverable.",
+   "rubric": [
+    "Fixture rubric item one.",
+    "Fixture rubric item two."
+   ]
+  },
+  "transfer": "Fixture transfer prompt: where does this idea apply in your own system?"
+ },
+ "glossary": [
+  {
+   "term": "workflow",
+   "def": "A system where code, written in advance, decides the sequence of model calls."
+  },
+  {
+   "term": "router",
+   "def": "A step that classifies an input and sends it down one of several fixed paths."
+  },
+  {
+   "term": "orchestrator",
+   "def": "A model call that splits a task and delegates the parts to workers."
+  },
+  {
+   "term": "evaluator",
+   "def": "A step that judges an output against a criterion and can send it back."
+  }
+ ],
+ "sources": [
+  {
+   "id": "fx1",
+   "title": "Fixture source 1 for module 01",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m01/1",
+   "kind": "primary"
+  },
+  {
+   "id": "fx2",
+   "title": "Fixture source 2 for module 01",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m01/2",
+   "kind": "secondary"
+  },
+  {
+   "id": "fx3",
+   "title": "Fixture source 3 for module 01",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m01/3",
+   "kind": "report"
+  },
+  {
+   "id": "fx4",
+   "title": "Fixture source 4 for module 01",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m01/4",
+   "kind": "weak"
+  },
+  {
+   "id": "fx5",
+   "title": "Fixture source 5 for module 01",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m01/5",
+   "kind": "primary"
+  },
+  {
+   "id": "fx6",
+   "title": "Fixture source 6 for module 01",
+   "by": "Fixture author",
+   "date": "2026",
+   "url": "https://example.com/fixture/m01/6",
+   "kind": "report"
+  }
+ ]
+}
+</script>
+<section id="definition" data-title="A working definition">
+<p>A <dfn>workflow</dfn> fixes the sequence of model calls in code. An agent lets the model choose the next step. The difference is who holds the control flow. <cite data-s="fx1"></cite></p>
+<p>This fixture section is short on purpose. Its end is visible on a desktop screen as soon as it opens, which exercises the case where a section counts as read at once.</p>
+<div class="check" data-answer="0"><p class="q">A script calls a model three times in a fixed order. What is it?</p><ol><li>A workflow</li><li>An agent</li><li>A graph of agents</li></ol><p class="why">The order was decided by the author of the script, so the control flow lives in code.</p></div>
+</section>
+<section id="ladder" data-title="The pattern ladder">
+<p>Start at the lowest rung that solves the task. Each rung adds latency, cost and a new way to fail. <cite data-s="fx2 fx3"></cite></p>
+<div class="table"><table><thead><tr><th>Rung</th><th>Control flow</th><th>Use when</th></tr></thead><tbody><tr><th>Single call</th><td>none</td><td>the task fits one prompt</td></tr><tr><th>Chain</th><td>fixed sequence</td><td>steps are known in advance</td></tr><tr><th>Router</th><td>one branch</td><td>inputs fall into known classes</td></tr><tr><th>Agent loop</th><td>chosen by the model</td><td>the number of steps is unknown</td></tr></tbody></table></div>
+<p>A <dfn>router</dfn> is the smallest step up from a chain. An <dfn>orchestrator</dfn> is a router whose branches are written at run time.</p>
+<div class="lab" data-lab="ladder" data-props='{}' data-predict="For the expired-link bug, which rung do you expect the picker to choose? Name it before you answer its questions."></div>
+<div class="check" data-answer="2"><p class="q">Support tickets fall into four known classes with a different prompt for each. Which rung fits?</p><ol><li>Single call</li><li>Agent loop</li><li>Router</li><li>Multi-agent</li></ol><p class="why">The classes are known, so one classification step followed by a fixed path is enough.</p></div>
+</section>
+<section id="cost-of-autonomy" data-title="What autonomy costs">
+<p>This is the math-heavy fixture section. Let one model call cost <span class="tex">c</span> and let an agent take <span class="tex">n</span> calls, each rereading a context that grows by <span class="tex">\Delta</span> tokens per call from a base of <span class="tex">T_0</span>.</p>
+<div class="tex">\text{tokens} = \sum_{i=0}^{n-1} (T_0 + i\,\Delta) = n\,T_0 + \frac{n(n-1)}{2}\,\Delta</div>
+<aside class="callout" data-kind="math" data-title="A worked number"><p>With <span class="tex">T_0 = 4{,}000</span>, <span class="tex">\Delta = 2{,}000</span> and <span class="tex">n = 10</span>:</p>
+<div class="tex">10 \times 4{,}000 + \frac{10 \times 9}{2} \times 2{,}000 = 40{,}000 + 90{,}000 = 130{,}000</div>
+<p>The quadratic term is more than twice the linear one. Doubling <span class="tex">n</span> to 20 gives 460,000 tokens, a factor of 3.5.</p></aside>
+<p>A long display equation must scroll inside its own box on a phone and never widen the page:</p>
+<div class="tex">E[\text{cost}] = c_{\text{in}} \left( n\,T_0 + \frac{n(n-1)}{2}\,\Delta \right) + c_{\text{out}} \sum_{i=1}^{n} r_i + c_{\text{tool}} \sum_{i=1}^{n} \mathbb{1}[\text{call}_i \text{ allowed}] \cdot t_i</div>
+<p>An <dfn>evaluator</dfn> adds one more call per attempt, so its cost belongs in the same sum. <cite data-s="fx4"></cite></p>
+<div class="check" data-answer="1"><p class="q">With the numbers above, how many tokens does a 5-call run read?</p><ol><li>20,000</li><li>40,000</li><li>65,000</li><li>130,000</li></ol><p class="why"><span class="tex">5 \times 4{,}000 + 10 \times 2{,}000 = 40{,}000</span>.</p></div>
+</section>
+<section id="compound" data-title="Compound systems">
+<p>Most production systems mix rungs. A router sends easy inputs to a single call and hard ones to a loop. <cite data-s="fx5"></cite></p>
+<aside class="callout" data-kind="field" data-title="A fixture report"><p>One team reports that most of its traffic never reaches the agent loop. <cite data-s="fx6"></cite></p></aside>
+<figure class="fig" data-caption="A router in front of a loop. Fixture figure with arrows and an accent stroke.">
+<svg viewBox="0 0 640 220" role="img" aria-label="An input goes to a router. The router sends it either to a single call or to an agent loop.">
+<rect class="ln fill-surface" x="20" y="80" width="130" height="60"/><text class="tx" x="85" y="116" font-size="18" text-anchor="middle">input</text>
+<rect class="ln fill-accent" x="230" y="80" width="150" height="60"/><text class="tx" x="305" y="116" font-size="18" text-anchor="middle">router</text>
+<rect class="ln fill-surface" x="470" y="20" width="150" height="60"/><text class="tx" x="545" y="56" font-size="18" text-anchor="middle">single call</text>
+<rect class="ln dash fill-surface" x="470" y="140" width="150" height="60"/><text class="tx" x="545" y="176" font-size="18" text-anchor="middle">agent loop</text>
+<path class="ln" d="M150 110H226" marker-end="url(#arr)"/><path class="ln2" d="M380 100L466 54" marker-end="url(#arr)"/><path class="ln-accent" d="M380 120L466 166" marker-end="url(#arr-accent)"/>
+<text class="tx2" x="408" y="62" font-size="15">easy</text><text class="tx-mono" x="396" y="168" font-size="15">hard</text>
+</svg></figure>
+</section>
+<section id="choose" data-title="Choosing a rung">
+<p>Ask three questions in order. Is the sequence of steps known? Is the set of branches known? Can a cheap check tell done from not done?</p>
+<aside class="callout" data-kind="key"><p>Use the lowest rung that passes your own evaluation, and move up only when a measurement says so.</p></aside>
+<p><a class="xref" data-m="m04">Module 04</a> builds the loop rung from one call. <a class="xref" data-m="m09">Module 09</a> is not in this fixture set, which exercises a cross reference to a missing module.</p>
+</section>

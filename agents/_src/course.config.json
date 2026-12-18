@@ -1,0 +1,66 @@
+{
+  "title": "The Agent Stack",
+  "tagline": "What has to exist around a model before agents, alone or in teams, finish the job.",
+  "parts": [
+    {
+      "n": 1,
+      "title": "One agent"
+    },
+    {
+      "n": 2,
+      "title": "The harness"
+    },
+    {
+      "n": 3,
+      "title": "Many agents"
+    },
+    {
+      "n": 4,
+      "title": "Knowing it works"
+    },
+    {
+      "n": 5,
+      "title": "Practice"
+    }
+  ],
+  "modules": [
+    "m00",
+    "m01",
+    "m02",
+    "m03",
+    "m04",
+    "m05",
+    "m06",
+    "m07",
+    "m08",
+    "m09",
+    "m10",
+    "m11",
+    "m12",
+    "m13",
+    "m14",
+    "m15",
+    "m16",
+    "m17"
+  ],
+  "partOf": {
+    "m00": 1,
+    "m01": 1,
+    "m02": 1,
+    "m03": 1,
+    "m04": 2,
+    "m05": 2,
+    "m06": 2,
+    "m07": 2,
+    "m08": 2,
+    "m09": 3,
+    "m10": 3,
+    "m11": 3,
+    "m12": 3,
+    "m13": 3,
+    "m14": 4,
+    "m15": 4,
+    "m16": 5,
+    "m17": 5
+  }
+}

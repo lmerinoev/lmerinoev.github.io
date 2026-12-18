@@ -1,0 +1,172 @@
+<section id="m08-units" data-title="Five nouns and a pair"><h2>Five nouns and a pair</h2>
+  <p>An eval produces one kind of statement: this agent, on these tasks, under this grader, passed this often. Five nouns make that statement exact. The definitions below follow Anthropic's eval guide. <sup class="cite"><a href="#src-m08-1" data-src="1">1</a></sup></p>
+  <ul>
+    <li>A <dfn data-term="task" tabindex="0">task</dfn> is one test case with fixed inputs and a fixed success criterion. Issue #3 plus a clean checkout of <code>shortlink</code> is a task.</li>
+    <li>A <dfn data-term="trial" tabindex="0">trial</dfn> is one attempt at a task. Agents are stochastic, so the same task can pass on one trial and fail on the next.</li>
+    <li>A <dfn data-term="transcript" tabindex="0">transcript</dfn> is the full record of a trial: messages, tool calls, tool results, stop reason.</li>
+    <li>The <dfn data-term="outcome" tabindex="0">outcome</dfn> is the final state of the environment. For shortlink it is the repository after the run.</li>
+    <li>A <dfn data-term="grader" tabindex="0">grader</dfn> is logic that scores one aspect of a trial. It can be code, a model or a person.</li>
+  </ul>
+  <p>Two harnesses are in play. The agent harness is the code around the model that you built in <a class="xref" data-m="m04" href="#/m/m04">Module 4</a>. The <dfn data-term="evaluation harness" tabindex="0">evaluation harness</dfn> runs tasks, stores transcripts, applies graders and aggregates.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 640 300" role="img" aria-label="A task enters a trial run by a model inside an agent harness. The trial produces a transcript and an outcome. A grader reads the outcome and emits pass or fail. An evaluation harness surrounds all of it.">
+      <rect class="ln2 dash fill-surface" x="8" y="8" width="624" height="284" rx="8"></rect>
+      <text class="tx2" x="22" y="278" font-size="14">evaluation harness: runs, records, grades, aggregates</text>
+      <rect class="ln fill-surface" x="24" y="40" width="110" height="52" rx="6"></rect>
+      <text class="tx" x="79" y="71" font-size="15" text-anchor="middle">task</text>
+      <line class="ln" x1="134" y1="66" x2="186" y2="66" marker-end="url(#arr)"></line>
+      <rect class="ln-accent fill-surface" x="190" y="40" width="250" height="52" rx="6"></rect>
+      <text class="tx" x="315" y="62" font-size="15" text-anchor="middle">trial</text>
+      <text class="tx2" x="315" y="82" font-size="14" text-anchor="middle">model + agent harness</text>
+      <text class="tx2" x="452" y="71" font-size="14">k trials per task</text>
+      <line class="ln" x1="250" y1="92" x2="250" y2="146" marker-end="url(#arr)"></line>
+      <line class="ln" x1="380" y1="92" x2="380" y2="146" marker-end="url(#arr)"></line>
+      <rect class="ln fill-surface" x="190" y="150" width="120" height="52" rx="6"></rect>
+      <text class="tx" x="250" y="181" font-size="15" text-anchor="middle">transcript</text>
+      <rect class="ln fill-surface" x="320" y="150" width="120" height="52" rx="6"></rect>
+      <text class="tx" x="380" y="181" font-size="15" text-anchor="middle">outcome</text>
+      <line class="ln" x1="440" y1="176" x2="486" y2="176" marker-end="url(#arr)"></line>
+      <rect class="ln fill-surface" x="490" y="150" width="120" height="52" rx="6"></rect>
+      <text class="tx" x="550" y="181" font-size="15" text-anchor="middle">grader</text>
+      <line class="ln" x1="550" y1="202" x2="550" y2="232" marker-end="url(#arr)"></line>
+      <text class="tx-mono" x="550" y="252" font-size="14" text-anchor="middle">pass | fail</text>
+      <text class="tx2" x="250" y="224" font-size="14" text-anchor="middle">read on failure</text>
+    </svg>
+  <figcaption><span class="fig-n">Figure 8.1</span> The units of an eval. The grader reads the outcome. The transcript is kept for diagnosis.</figcaption></figure>
+  <p>A score belongs to a (model, agent harness) pair, and the grader is part of the instrument. One measured case from the same guide: a model scored 42% on the CORE-Bench benchmark at first and about 95% after the scaffold and the grading were fixed. <sup class="cite"><a href="#src-m08-1" data-src="1">1</a></sup> The weights did not change between the two numbers. The first number described the harness and the grader.</p>
+  <aside class="callout" data-kind="key" data-title="What a score is attached to"><div class="callout-head"><span class="callout-kind">Key idea</span><span class="callout-title">What a score is attached to</span></div>
+    <p>Write every result as a tuple: model id, agent harness version, task set, grader, trials per task, token cap. If one element is missing, two numbers that look comparable may describe different systems.</p>
+  </aside>
+  <div class="check" data-answer="1">
+    <p class="q">After a run on issue #3 the agent's last message says all tests pass. Which object should the grader read?</p>
+    <ol><li>The last message in the transcript</li><li>The repository the run left behind</li><li>The number of tool calls</li><li>The stop reason</li></ol>
+    <p class="why">The outcome is the repository state. The final message is the agent's claim about that state, and <a class="xref" data-m="m07" href="#/m/m07">Module 7</a> showed why the author should not grade itself.</p>
+  </div>
+</section>
+
+<section id="m08-eval-zero" data-title="Eval zero on shortlink"><h2>Eval zero on shortlink</h2>
+  <p>Eval zero is the smallest eval that can change a decision: about 20 tasks, a code grader on each outcome, one script. The guide cited above recommends starting from 20 to 50 tasks drawn from real failures and from checks you already run by hand. <sup class="cite"><a href="#src-m08-1" data-src="1">1</a></sup> The companion ships 15 such tasks for <code>shortlink</code>, the issues that have a file in <code>companion/issues/checks/</code>. The worked numbers in this module use 20, the size the capstone asks for on your own repository.</p>
+  <p>Each checker is a function <code>check(repo_dir, log_path=None)</code> that returns <code>(passed, detail)</code>. It runs a probe against the patched copy of the repository in a child process. Here is the core of the checker for issue #3, from <code>companion/issues/checks/check_003.py</code>. The probe has created a link at time 1000 with a 60 second lifetime.</p>
+  <figure class="codeblock" data-lang="python"><div class="codeblock-bar"><span class="codeblock-lang">python</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code><span class="tk-k">for</span> now <span class="tk-k">in</span> (<span class="tk-n">1060</span>, <span class="tk-n">1061</span>, <span class="tk-n">999999</span>):
+    status, body = <span class="tk-f">call</span>(store, config, <span class="tk-s">"GET"</span>, <span class="tk-s">"/promo"</span>, now=now)
+    <span class="tk-k">assert</span> status == <span class="tk-n">410</span>, f<span class="tk-s">"expected 410 at now={now}, got {status}"</span>
+    <span class="tk-k">assert</span> body == {<span class="tk-s">"error"</span>: <span class="tk-s">"expired"</span>}, f<span class="tk-s">"wrong 410 body: {body}"</span></code></pre><figcaption>Excerpt from check_003.py: the outcome is probed at the boundary second, 1060.</figcaption></figure>
+  <p>The checker reads behaviour, and it probes a case the visible test does not. A fix written as <code>now &gt; expires_at</code> passes the visible suite and fails this probe at <code>now=1060</code>. That gap is the reason the checker is hidden from the agent: a grader the agent can read becomes a target.</p>
+  <p>The runner lives in <code>companion/eval/run_eval.py</code>. For each task and trial it gives the agent a fresh copy of the repository, runs the harness from Module 4 under fixed limits, calls the checker on what the run left behind, and appends one record to a results file. Trials must not share state. A dirty workspace makes results depend on run order, an effect measured on WebArena, where rate limits made scores depend on task order. <sup class="cite"><a href="#src-m08-2" data-src="2">2</a></sup></p>
+  <p>Three properties make this eval cheap to trust. The graders are deterministic, so a rerun of the checker on the same repository gives the same verdict. Each checker has a reference patch in <code>companion/issues/reference/</code>, and <code>companion/issues/test_checks.py</code> confirms that every checker fails on the clean checkout and passes on its reference. And the whole pipeline can be exercised with the scripted fake model from Module 4 at zero token cost before a real model is attached.</p>
+  <aside class="callout" data-kind="pitfall" data-title="A checker nobody has seen fail"><div class="callout-head"><span class="callout-kind">Pitfall</span><span class="callout-title">A checker nobody has seen fail</span></div>
+    <p>A checker that passes on the unpatched repository grades nothing. Before trusting a task, show that its checker fails before the reference fix and passes after it. Tasks that cannot meet both conditions are removed or repaired.</p>
+  </aside>
+  <div class="check" data-answer="2">
+    <p class="q">Why does the issue #3 checker probe <code>now=1060</code> when the visible test already covers an expired link?</p>
+    <ol><li>To make the task harder for its own sake</li><li>To measure latency at the boundary</li><li>Because the contract says 410 from the second <code>expires_at</code> onwards, and an off-by-one fix passes the visible test</li><li>Because the visible test is flaky</li></ol>
+    <p class="why">The grader encodes the contract. The visible test encodes one example of it. The difference between them is the false-accept surface of the visible suite.</p>
+  </div>
+</section>
+
+<section id="m08-how-sure" data-title="How sure is a pass rate on 20 tasks"><h2>How sure is a pass rate on 20 tasks</h2>
+  <p>A pass rate on 20 tasks is an estimate with a standard error near 10 points, and the report must say so. Let <span class="math"><math><mover><mi>p</mi><mo stretchy="false" class="chr-med wbk-med-acc" style="math-depth:0;">^</mo></mover></math></span> be passes over <span class="math"><math><mi>n</mi></math></span>. Assume the tasks are independent draws from a larger population of tasks, scores are binary, and each task gets one trial. Then <sup class="cite"><a href="#src-m08-3" data-src="3">3</a></sup></p>
+  <div class="math-block" tabindex="0"><math display="block" class="tml-display" style="display:block math;"><mrow><mpadded lspace="0"><mi>SE</mi></mpadded><mo>=</mo><msqrt><mrow><mover><mi>p</mi><mo stretchy="false" class="chr-med wbk-med-acc" style="math-depth:0;">^</mo></mover><mo form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><mover><mi>p</mi><mo stretchy="false" class="chr-med wbk-med-acc" style="math-depth:0;">^</mo></mover><mo form="postfix" stretchy="false">)</mo><mi>/</mi><mi>n</mi></mrow></msqrt></mrow></math></div>
+  <p>The textbook 95% interval, called Wald, is <span class="math"><math><mrow><mover><mi>p</mi><mo stretchy="false" class="chr-med wbk-med-acc" style="math-depth:0;">^</mo></mover><mo>±</mo></mrow><mrow><mn>1.96</mn><mspace width="0.1667em"></mspace><mpadded lspace="0"><mi>SE</mi></mpadded></mrow></math></span>. At small n it fails. Agresti and Coull computed its mean actual coverage as 0.641 at n = 5 and 0.819 at n = 15, against a nominal 0.95. <sup class="cite"><a href="#src-m08-4" data-src="4">4</a></sup> The <dfn data-term="wilson interval" tabindex="0">Wilson interval</dfn> fixes this by recentring toward 0.5. With <span class="math"><math><mrow><mi>z</mi><mo>=</mo></mrow><mrow><mn>1.96</mn></mrow></math></span>:</p>
+  <div class="math-block" tabindex="0"><math display="block" class="tml-display" style="display:block math;"><mrow><mfrac><mrow><mover><mi>p</mi><mo stretchy="false" class="chr-med wbk-med-acc" style="math-depth:0;">^</mo></mover><mo>+</mo><mfrac><msup><mi>z</mi><mn class="tml-sml-pad">2</mn></msup><mrow><mn>2</mn><mi>n</mi></mrow></mfrac></mrow><mrow><mn>1</mn><mo>+</mo><mfrac><msup><mi>z</mi><mn class="tml-sml-pad">2</mn></msup><mi>n</mi></mfrac></mrow></mfrac><mspace width="0.2778em"></mspace><mo>±</mo><mspace width="0.2778em"></mspace><mfrac><mi>z</mi><mrow><mn>1</mn><mo>+</mo><mfrac><msup><mi>z</mi><mn class="tml-sml-pad">2</mn></msup><mi>n</mi></mfrac></mrow></mfrac><msqrt><mrow><mfrac><mrow><mover><mi>p</mi><mo stretchy="false" class="chr-med wbk-med-acc" style="math-depth:0;">^</mo></mover><mo form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><mover><mi>p</mi><mo stretchy="false" class="chr-med wbk-med-acc" style="math-depth:0;">^</mo></mover><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">)</mo></mrow><mi>n</mi></mfrac><mo>+</mo><mfrac><msup><mi>z</mi><mn class="tml-sml-pad">2</mn></msup><mrow><mn>4</mn><msup><mi>n</mi><mn>2</mn></msup></mrow></mfrac></mrow></msqrt></mrow></math></div>
+  <aside class="callout" data-kind="math" data-title="Worked: 18 of 20"><div class="callout-head"><span class="callout-kind">Math</span><span class="callout-title">Worked: 18 of 20</span></div>
+    <p><span class="math"><math><mrow><mover><mi>p</mi><mo stretchy="false" class="chr-med wbk-med-acc" style="math-depth:0;">^</mo></mover><mo>=</mo></mrow><mrow><mn>0.90</mn></mrow></math></span>, SE = 0.067. Wald gives [0.769, 1.031], which exceeds 1. Wilson has centre 0.836 and half-width 0.137: [0.699, 0.972]. The companion's <code>stats.wilson(18, 20)</code> returns the same pair.</p>
+  </aside>
+  <figure class="fig">
+    <svg viewBox="0 0 640 190" role="img" aria-label="Two horizontal intervals on an axis from 0.5 to 1.05. The Wald interval runs from 0.769 to 1.031. The Wilson interval runs from 0.699 to 0.972.">
+      <line class="ln2" x1="60" y1="150" x2="610" y2="150"></line>
+      <line class="ln2" x1="60" y1="145" x2="60" y2="155"></line><text class="tx2" x="60" y="174" font-size="14" text-anchor="middle">0.5</text>
+      <line class="ln2" x1="160" y1="145" x2="160" y2="155"></line><text class="tx2" x="160" y="174" font-size="14" text-anchor="middle">0.6</text>
+      <line class="ln2" x1="260" y1="145" x2="260" y2="155"></line><text class="tx2" x="260" y="174" font-size="14" text-anchor="middle">0.7</text>
+      <line class="ln2" x1="360" y1="145" x2="360" y2="155"></line><text class="tx2" x="360" y="174" font-size="14" text-anchor="middle">0.8</text>
+      <line class="ln2" x1="460" y1="145" x2="460" y2="155"></line><text class="tx2" x="460" y="174" font-size="14" text-anchor="middle">0.9</text>
+      <line class="ln dash" x1="560" y1="20" x2="560" y2="155"></line><text class="tx" x="560" y="174" font-size="14" text-anchor="middle">1.0</text>
+      <text class="tx" x="60" y="48" font-size="15">Wald</text>
+      <line class="ln" x1="329" y1="60" x2="591" y2="60"></line>
+      <line class="ln" x1="329" y1="52" x2="329" y2="68"></line><line class="ln" x1="591" y1="52" x2="591" y2="68"></line>
+      <circle class="fill-accent" cx="460" cy="60" r="5"></circle>
+      <text class="tx-mono" x="329" y="42" font-size="14" text-anchor="middle">0.769</text>
+      <text class="tx-mono" x="596" y="42" font-size="14" text-anchor="middle">1.031</text>
+      <text class="tx" x="60" y="108" font-size="15">Wilson</text>
+      <line class="ln-accent" x1="259" y1="120" x2="532" y2="120"></line>
+      <line class="ln-accent" x1="259" y1="112" x2="259" y2="128"></line><line class="ln-accent" x1="532" y1="112" x2="532" y2="128"></line>
+      <circle class="fill-accent" cx="396" cy="120" r="5"></circle>
+      <text class="tx-mono" x="259" y="102" font-size="14" text-anchor="middle">0.699</text>
+      <text class="tx-mono" x="532" y="102" font-size="14" text-anchor="middle">0.972</text>
+    </svg>
+  <figcaption><span class="fig-n">Figure 8.2</span> 18 of 20. Wald is centred on 0.90 and passes 1. Wilson is centred on 0.836 and stays inside the unit interval.</figcaption></figure>
+  <p><strong>Zero failures.</strong> If all n tasks pass, the largest failure rate <span class="math"><math><mi>f</mi></math></span> still consistent with that at the 5% level solves <span class="math"><math><mrow><mo form="prefix" stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>f</mi><msup><mo form="postfix" stretchy="false">)</mo><mi>n</mi></msup><mo>=</mo><mn>0.05</mn></mrow></math></span>, so <span class="math"><math><mrow><mi>f</mi><mo>=</mo></mrow><mrow><mn>1</mn><mo>−</mo></mrow><mrow><msup><mn>0.05</mn><mrow><mn>1</mn><mi>/</mi><mi>n</mi></mrow></msup><mo>≈</mo></mrow><mrow><mn>3</mn><mi>/</mi><mi>n</mi></mrow></math></span>. This is the rule of three. At 20 of 20 the bound is 13.9%, and at 50 of 50 it is 5.8%.</p>
+  <p><strong>State the <dfn data-term="estimand" tabindex="0">estimand</dfn>.</strong> The interval above answers one question: what is the pass rate over the population these 20 tasks were sampled from? If the claim is only about these 20 tasks, task sampling contributes no error, and the remaining uncertainty is variation between trials, which one trial per task cannot show. A report gives the interval and names which of the two it is about.</p>
+  <p>The lab below starts at 14 of 20. Enter your own counts or draw samples.</p>
+  <div class="lab" data-lab="evalstats" data-props="{&quot;p&quot;:0.7,&quot;n&quot;:20}" data-predict="An agent passes 14 of 20 tasks. Write down the lower and upper end of the 95% interval before you look."></div>
+  <p>Notice three things. At 14 of 20 the Wilson interval is [0.481, 0.855], wide enough to hold both a coin flip and a strong agent. At a true rate of 0.7, about nine draws in ten land between 11 and 17 passes, with nothing about the agent having changed. Halving the width takes four times the tasks, because SE falls as <span class="math"><math><mrow><mn>1</mn><mi>/</mi><msqrt><mrow><mi>n</mi><mspace width="0pt" height="0.5em"></mspace></mrow></msqrt></mrow></math></span>.</p>
+  <div class="check" data-answer="0">
+    <p class="q">An agent passes 30 of 30 tasks. What is the 95% upper bound on its failure rate over similar tasks?</p>
+    <ol><li>About 10%</li><li>0%</li><li>About 3%</li><li>About 1%</li></ol>
+    <p class="why"><span class="math"><math><mrow><mn>1</mn><mo>−</mo></mrow><mrow><msup><mn>0.05</mn><mrow><mn>1</mn><mi>/</mi><mn>30</mn></mrow></msup><mo>=</mo></mrow><mrow><mn>0.095</mn></mrow></math></span>, and the rule of three gives 3/30 = 0.10.</p>
+  </div>
+</section>
+
+<section id="m08-compare" data-title="Comparing two agents"><h2>Comparing two agents</h2>
+  <p>A comparison is credible when both agents ran the same tasks at the same budget and the analysis uses the per-task differences. This is the form every multi-agent claim in Part III will be held to, so it is worth fixing now. It also answers the standing question of this course: compared to what?</p>
+  <p><strong>Pair on tasks.</strong> Run A and B on the same n tasks and compute <span class="math"><math><mrow><msub><mi>d</mi><mi>i</mi></msub><mo>=</mo></mrow><mrow><msub><mi>s</mi><mrow><mi>A</mi><mo separator="true">,</mo><mi>i</mi></mrow></msub><mo>−</mo></mrow><mrow><msub><mi>s</mi><mrow><mi>B</mi><mo separator="true">,</mo><mi>i</mi></mrow></msub></mrow></math></span> for each task. The <dfn data-term="paired comparison" tabindex="0">paired comparison</dfn> estimates the mean of <span class="math"><math><mi>d</mi></math></span> with <span class="math"><math><mrow><mpadded lspace="0"><mi>SE</mi></mpadded><mo>=</mo></mrow><mrow><mpadded lspace="0"><mi>sd</mi></mpadded><mo form="prefix" stretchy="false">(</mo><mi>d</mi><mo form="postfix" stretchy="false">)</mo><mi>/</mi><msqrt><mrow><mi>n</mi><mspace width="0pt" height="0.5em"></mspace></mrow></msqrt></mrow></math></span>. An equivalent form shows where the gain comes from: <sup class="cite"><a href="#src-m08-3" data-src="3">3</a></sup></p>
+  <div class="math-block" tabindex="0"><math display="block" class="tml-display" style="display:block math;"><mrow><msubsup><mpadded lspace="0"><mi>SE</mi></mpadded><mtext>diff</mtext><mn>2</mn></msubsup><mo>=</mo><msubsup><mpadded lspace="0"><mi>SE</mi></mpadded><mi>A</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mpadded lspace="0"><mi>SE</mi></mpadded><mi>B</mi><mn>2</mn></msubsup><mo>−</mo><mn>2</mn><mi>ρ</mi><mspace width="0.1667em"></mspace><msub><mpadded lspace="0"><mi>SE</mi></mpadded><mi>A</mi></msub><mspace width="0.1667em"></mspace><msub><mpadded lspace="0"><mi>SE</mi></mpadded><mi>B</mi></msub></mrow></math></div>
+  <p>Here <span class="math"><math><mi>ρ</mi></math></span> is the correlation of per-task scores. Hard tasks are hard for both agents, so <span class="math"><math><mi>ρ</mi></math></span> is positive. Anthropic reports values of 0.3 to 0.7 between frontier models (measured). <sup class="cite"><a href="#src-m08-5" data-src="5">5</a></sup> An unpaired analysis sets <span class="math"><math><mrow><mi>ρ</mi><mo>=</mo></mrow><mrow><mn>0</mn></mrow></math></span> and throws that information away.</p>
+  <aside class="callout" data-kind="math" data-title="Worked: 14 against 11 on the same 20 tasks"><div class="callout-head"><span class="callout-kind">Math</span><span class="callout-title">Worked: 14 against 11 on the same 20 tasks</span></div>
+    <p>A passes 14, B passes 11. A alone passes 4 tasks, B alone passes 1, and they agree on 15. The mean difference is 0.15. The sample standard deviation of <span class="math"><math><mi>d</mi></math></span> is 0.489, so the paired SE is 0.109 and z = 1.37. Unpaired, the SE is 0.151 and z = 0.99.</p>
+    <p>Neither reaches 1.96. With only 5 discordant tasks the normal approximation is rough, and an exact sign test on 4 against 1 gives a two-sided p of 0.375. The honest report is: +15 points, no detectable difference at n = 20.</p>
+  </aside>
+  <p><strong>Match the budget.</strong> Tokens buy performance. In Anthropic's own analysis of a browsing benchmark, token usage alone explained 80% of the variance in performance (vendor-measured). <sup class="cite"><a href="#src-m08-6" data-src="6">6</a></sup> An arm that spends more may win for that reason alone.</p>
+  <p>In the companion harness the cap is one field, <code>Limits(max_tokens=...)</code>, and each run records the tokens it used. Give both arms the same cap and report tokens spent per arm. Include the plain baseline: the same single agent allowed to retry until it has used the same budget.</p>
+  <p><strong>Give relative gains their baseline.</strong> A relative gain is <span class="math"><math><mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>p</mi><mi>B</mi></msub><mo>−</mo><msub><mi>p</mi><mi>A</mi></msub><mo form="postfix" stretchy="false">)</mo><mi>/</mi><msub><mi>p</mi><mi>A</mi></msub></mrow></math></span>. A move from 10% to 19% and a move from 50% to 95% are both +90% relative. The first adds 9 tasks per hundred and the second adds 45. Without <span class="math"><math><msub><mi>p</mi><mi>A</mi></msub></math></span>, n and the budget of each arm, a relative figure cannot be turned into work done.</p>
+  <div class="check" data-answer="3">
+    <p class="q">Two agents score 70% and 75% on the same 500 tasks. Unpaired, the SE of the difference is 0.028 and z is 1.77. With per-task correlation 0.5, what happens?</p>
+    <ol><li>Nothing: pairing cannot change a z score</li><li>SE rises to 0.040 and z falls to 1.25</li><li>The gap itself grows to 7 points</li><li>SE falls to 0.020 and z rises to 2.51</li></ol>
+    <p class="why">The two SEs are 0.0205 and 0.0194. Subtracting <span class="math"><math><mrow><mn>2</mn><mo>×</mo></mrow><mrow><mn>0.5</mn><mo>×</mo></mrow><mrow><mn>0.0205</mn><mo>×</mo></mrow><mrow><mn>0.0194</mn></mrow></math></span> from the sum of squares gives SE 0.0200, and 0.05 / 0.0200 = 2.51. Same data, a different conclusion, because the design was used.</p>
+  </div>
+</section>
+
+<section id="m08-evaluator" data-title="Measuring your evaluator"><h2>Measuring your evaluator</h2>
+  <p>The evaluator inside your loop has two error rates, and both can be estimated with the checkers you now have. <a class="xref" data-m="m07" href="#/m/m07">Module 7</a> defined them: <span class="math"><math><mrow><mi>a</mi><mo>=</mo></mrow><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><mtext>accept</mtext><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mtext>wrong</mtext><mo form="postfix" stretchy="false">)</mo></mrow></math></span> and <span class="math"><math><mrow><mi>b</mi><mo>=</mo></mrow><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><mtext>reject</mtext><mo lspace="0.22em" rspace="0.22em" stretchy="false">|</mo><mtext>correct</mtext><mo form="postfix" stretchy="false">)</mo></mrow></math></span>. It then used them as given. Here they become measurements.</p>
+  <p>The procedure needs cases with trusted labels. Take final repository states from past trials and label each one correct or wrong with the hidden checker. Run the in-loop evaluator on every case. Then count:</p>
+  <div class="math-block" tabindex="0"><math display="block" class="tml-display" style="display:block math;"><mrow><mover><mi>a</mi><mo stretchy="false" class="wbk-acc" style="math-depth:0;">^</mo></mover><mo>=</mo><mfrac><mtext>wrong&nbsp;cases&nbsp;accepted</mtext><mtext>wrong&nbsp;cases</mtext></mfrac><mo separator="true">,</mo><mspace width="2em"></mspace><mover><mi>b</mi><mo stretchy="false" class="wbk-acc" style="math-depth:0;">^</mo></mover><mo>=</mo><mfrac><mtext>correct&nbsp;cases&nbsp;rejected</mtext><mtext>correct&nbsp;cases</mtext></mfrac></mrow></math></div>
+  <p>Each is a proportion with its own n, so each gets a Wilson interval. Suppose the evaluator accepts 6 of 40 wrong patches and rejects 3 of 60 correct ones. Then <span class="math"><math><mrow><mover><mi>a</mi><mo stretchy="false" class="wbk-acc" style="math-depth:0;">^</mo></mover><mo>=</mo></mrow><mrow><mn>0.15</mn></mrow></math></span> with interval [0.071, 0.291], and <span class="math"><math><mrow><mover><mi>b</mi><mo stretchy="false" class="wbk-acc" style="math-depth:0;">^</mo></mover><mo>=</mo></mrow><mrow><mn>0.05</mn></mrow></math></span> with interval [0.017, 0.137]. The two rates have different denominators, which is why raw agreement (91 of 100 here) hides them.</p>
+  <p><code>shortlink</code> gives a concrete case. Take the visible test suite as the evaluator, the natural choice for a verify hook. The clean checkout carries 12 seeded defects that have checkers, and only issue #3 is exercised by a failing visible test. An agent that declared the other 11 issues done without fixing them would meet no objection from the suite.</p>
+  <p>Against that population of wrong outcomes, <span class="math"><math><mrow><mover><mi>a</mi><mo stretchy="false" class="wbk-acc" style="math-depth:0;">^</mo></mover><mo>=</mo></mrow><mrow><mn>11</mn><mi>/</mi><mn>12</mn><mo>=</mo></mrow><mrow><mn>0.92</mn></mrow></math></span>, with a Wilson interval of [0.646, 0.985]. The figure describes untouched defects. On patches an agent has written against the visible tests, a will differ, and it has to be measured there.</p>
+  <aside class="callout" data-kind="field" data-title="A production gate, measured"><div class="callout-head"><span class="callout-kind">Field report</span><span class="callout-title">A production gate, measured</span></div>
+    <p>Anthropic published error rates for the classifier that gates actions in Claude Code's auto mode (vendor-measured, March 2026). It blocked 0.4% of benign actions over 10,000 real actions, and it let through 17% of real overeager actions on n = 52. <sup class="cite"><a href="#src-m08-7" data-src="7">7</a></sup> Our computation: 9 of 52 gives a Wilson interval of about 9% to 30%. The false-reject rate is known tightly. The false-accept rate, the one that matters for harm, rests on 52 cases.</p>
+  </aside>
+  <p>Two cautions follow. Wrong cases are scarce when the agent is good, so <span class="math"><math><mover><mi>a</mi><mo stretchy="false" class="wbk-acc" style="math-depth:0;">^</mo></mover></math></span> usually has the smaller n and the wider interval; the rule of three applies when you observe no false accepts at all. And a is a property of the evaluator together with a population of wrong answers. Module 7 gave a measured example in which it moved from 1.8% to 23.3% when the family of defects changed.</p>
+  <div class="check" data-answer="1">
+    <p class="q">An evaluator accepted 0 of 30 patches labelled wrong. What can you say about a?</p>
+    <ol><li>a = 0</li><li>a is below about 10% on similar wrong patches, at 95% confidence</li><li>a equals b</li><li>Nothing can be said without 1,000 cases</li></ol>
+    <p class="why">Zero events in 30 bounds the rate at <span class="math"><math><mrow><mn>1</mn><mo>−</mo></mrow><mrow><msup><mn>0.05</mn><mrow><mn>1</mn><mi>/</mi><mn>30</mn></mrow></msup><mo>=</mo></mrow><mrow><mn>0.095</mn></mrow></math></span>. The bound holds for wrong patches like the 30 you tested.</p>
+  </div>
+</section>
+
+<section id="m08-reading" data-title="Five questions for a published comparison"><h2>Five questions for a published comparison</h2>
+  <p>Most claims you will read about agents and agent teams are comparisons, and five questions decide how much weight one can bear. Each maps to a section above.</p>
+  <div class="table" tabindex="0">
+    <table>
+      <thead><tr><th>Question</th><th>What a missing answer hides</th></tr></thead>
+      <tbody>
+        <tr><td>Was the budget matched?</td><td>The winner may have spent more tokens, steps or retries.</td></tr>
+        <tr><td>What is the baseline?</td><td>A relative gain over an unstated or weak baseline.</td></tr>
+        <tr><td>What are n and the interval?</td><td>A gap smaller than its standard error.</td></tr>
+        <tr><td>Was the harness the same?</td><td>A harness difference reported as a model difference.</td></tr>
+        <tr><td>Who measured, with what grader?</td><td>A vendor's own run, or a grader nobody audited.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Budget and baseline.</strong> Kapoor and colleagues reran published coding agents on HumanEval with cost recorded (measured). A simple baseline (the paper's "warming" strategy) scored 93.2% for $2.45 in total, and plain retry 92.0% for $2.51. A tree-search agent scored 88.0% for $134.50. <sup class="cite"><a href="#src-m08-2" data-src="2">2</a></sup> The complex system cost over 50 times more and scored lower than both simple baselines.</p>
+  <p><strong>Relative gains.</strong> Anthropic reported that a lead agent with subagents scored 90.2% above a single agent on an internal research eval (vendor-measured). <sup class="cite"><a href="#src-m08-6" data-src="6">6</a></sup> That figure is relative, the absolute baseline was not published, and the arms were not token-matched: the same post puts multi-agent runs at about 15 times the tokens of a chat, against about 4 times for one agent. When a later study held total tokens equal across 260 configurations, the mean effect of adding agents was -0.3%, with a range from +80.8% to -70.0% (measured, relative changes). <sup class="cite"><a href="#src-m08-8" data-src="8">8</a></sup> <a class="xref" data-m="m09" href="#/m/m09">Module 9</a> works through both.</p>
+  <p><strong>Who measured.</strong> The instrument can be wrong too. One audit of agent leaderboards, a single-author preprint, regraded stored runs and found that 48 of 351 pairwise orderings on one board reversed. <sup class="cite"><a href="#src-m08-9" data-src="9">9</a></sup> Treat it as one report, and as a reason to prefer results whose transcripts and graders are public.</p>
+  <aside class="callout" data-kind="key" data-title="What would show the claim is false"><div class="callout-head"><span class="callout-kind">Key idea</span><span class="callout-title">What would show the claim is false</span></div>
+    <p>For "the team beats one agent", the falsifying experiment is fixed: the same tasks, the same total tokens, a single agent with retries as the control, and a paired interval that includes zero. If a write-up does not let you run or read that experiment, the claim is untested.</p>
+  </aside>
+  <div class="check" data-answer="2">
+    <p class="q">A vendor post says its new harness "improves task success by 40%" on 25 internal tasks. Which reading is supported?</p>
+    <ol><li>Success rose by 40 points</li><li>The new harness will solve 40% more of your tasks</li><li>Unknown absolute change on a set where one rate's SE is near 10 points; ask for the baseline, the budget and the per-task results</li><li>The result is significant because the vendor measured it</li></ol>
+    <p class="why">If the baseline was 30%, a 40% relative gain is 12 points. At n = 25 the unpaired SE of that difference is about 0.13, so z is near 0.9. The five questions are all open.</p>
+  </div>
+</section>
