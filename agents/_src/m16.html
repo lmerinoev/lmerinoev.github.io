@@ -15,9 +15,9 @@
   ],
   "takeaways": [
     "Public fleet numbers are self-reported throughput under one harness. None comes with an auditable list or a before and after comparison.",
-    "A PR count is a numerator. Ask for attempts started, review minutes, follow-up fixes counted apart from reverts, and the share that is new work.",
+    "A PR count alone gives neither cost nor quality. Ask for attempts started, review minutes, follow-up fixes counted apart from reverts, and the share that is new work.",
     "Cost per accepted change is (tokens + review time at an hourly rate + expected fix cost) divided by the share that survives. In most plausible settings review time is the largest term.",
-    "A rule in prose is followed with some probability. A rule encoded as a lint, type or test is enforced on every run, and its error message can name the fix.",
+    "A rule in prose is followed with some probability, while a rule encoded as a lint, type or test is enforced on every run and its error message can name the fix.",
     "Price per token does not fix cost per task. At one list price, measured cost per task differed by about 4x (independent) to about 11x (vendor-run).",
     "Start with three alerts: spend rate, no progress, tool error rate. Set thresholds from your own traces and treat the published numbers as starting points.",
     "Write down, before you scale, the result that would make you turn the fleet off."
@@ -38,7 +38,7 @@
         "The fleet beat the same team working without agents"
       ],
       "answer": 0,
-      "why": "A revert rate counts reverts. A change fixed by a follow-up PR is not a revert, and that fix raises the PR count. Correctness, value and a before and after comparison all need numbers the report does not give."
+      "why": "A change fixed by a follow-up PR is not a revert, and that fix raises the PR count. Correctness, value and a before and after comparison all need numbers the report does not give."
     },
     {
       "q": "An AGENTS.md line says: \"Run the test suite before you say the work is complete.\" Where does it belong after the three-way sort?",
@@ -106,7 +106,7 @@
       "deliverable": "A one-page report: the four inputs, cost per accepted change, the two checks with their failing output, and the alert script with the looping trace that triggers it.",
       "rubric": [
         "Token spend includes failed and abandoned runs.",
-        "Review minutes were timed, not estimated afterwards.",
+        "Review minutes were timed during the review.",
         "Each check was shown to fail on a real violation before the prose rule was deleted.",
         "Every alert threshold is stated with the baseline it was derived from."
       ]
@@ -151,9 +151,9 @@
     <li><strong>Verification is the main skill.</strong> Without a way for the agent to check end-to-end behaviour, the human is the verifier and the bottleneck. <cite data-s="poteto-archive"></cite></li>
     <li><strong>Build the lever.</strong> Manual work that repeats becomes a tool the agent can invoke. <cite data-s="neuron-pstack"></cite></li>
     <li><strong>Coordinators.</strong> Each project has a coordinating agent that writes no code. <cite data-s="tenten-verify"></cite></li>
-    <li><strong>Agents merge after fresh verifiers sign off.</strong> One owner agent per change. Independent verifiers rerun the gates, exercise the behaviour and audit the diff without trusting its description. <cite data-s="tenten-verify"></cite></li>
+    <li><strong>Agents merge after fresh verifiers sign off.</strong> Each change has one owner agent. Independent verifiers rerun the gates, exercise the behaviour and audit the diff without trusting its description. <cite data-s="tenten-verify"></cite></li>
   </ul>
-  <figure class="fig" data-caption="The merge lane as described in secondary write-ups of pstack. The owner's opinion is not an input to the verdict. A person is asked only before an irreversible action.">
+  <figure class="fig" data-caption="The merge lane as described in secondary write-ups of pstack. The verdict ignores the owner's opinion. A person is asked only before an irreversible action.">
     <svg viewBox="0 0 640 250" role="img" aria-label="An owner agent produces a patch. Three fresh verifiers rerun gates, exercise behaviour and audit the diff. A verdict on the exact patch plus green CI on a fresh rebase leads to merge. Irreversible actions go to a human.">
       <rect class="ln fill-surface" x="10" y="95" width="120" height="56" rx="6"/>
       <text class="tx" x="70" y="119" font-size="15" text-anchor="middle">Owner agent</text>
@@ -182,10 +182,11 @@
     </svg>
   </figure>
   <aside class="callout" data-kind="field" data-title="The numbers, and how they reached us">
-    <p>Tan's count for August 2026 is about 2,500 merged PRs (self-reported, via secondary write-ups; whether the count is hers alone or her team's is not clear). <cite data-s="tenten-verify"></cite> For one later month her team's count is about 11,000, about 3,000 of them hers, with a revert rate near 0.5% that counts reverts only (self-reported, via secondary write-ups). <cite data-s="xiaohu-11k"></cite> Under a fifth of them were new features, by an estimate attributed to her (self-reported, via secondary write-ups and a podcast transcript without speaker labels), <cite data-s="poteto-archive"></cite> and the episode's show notes add that the count means little without revert data. <cite data-s="latent-space"></cite> She is described as running more than ten coordinators (self-reported, via secondary write-ups). <cite data-s="tenten-verify"></cite></p>
+    <p>Every figure in this box is self-reported and reached us through secondary write-ups. Tan's count for August 2026 is about 2,500 merged PRs; whether the count is hers alone or her team's is unclear. <cite data-s="tenten-verify"></cite> For one later month her team's count is about 11,000, about 3,000 of them hers, with a revert rate near 0.5% that counts reverts only. <cite data-s="xiaohu-11k"></cite></p>
+    <p>An estimate attributed to her, also from a podcast transcript without speaker labels, puts new features at under a fifth of them, <cite data-s="poteto-archive"></cite> and the episode's show notes add that the count means little without revert data. <cite data-s="latent-space"></cite> She is described as running more than ten coordinators. <cite data-s="tenten-verify"></cite></p>
     <p>One outside trial, n = 1: a task took about 30 minutes without pstack and about an hour with it, and the pstack run caught three false claims by the agent. <cite data-s="neuron-pstack"></cite></p>
   </aside>
-  <p>A second report comes from OpenAI: about a million lines and 1,500 PRs in five months from three to seven engineers, with no hand-written code (self-reported by the vendor). <cite data-s="openai-harness"></cite> That team runs light merge gates and argues corrections are cheap at high throughput. The pstack flow demands a verdict on the exact patch. The two disagree on where the check goes, and neither publishes a defect rate that would settle it.</p>
+  <p>A second report comes from OpenAI. Three to seven engineers produced about a million lines and 1,500 PRs in five months, with no hand-written code (self-reported by the vendor). <cite data-s="openai-harness"></cite> That team runs light merge gates and argues corrections are cheap at high throughput. The pstack flow demands a verdict on the exact patch. The two disagree on where the check goes, and neither publishes a defect rate that would settle it.</p>
   <div class="check" data-answer="1">
     <p class="q">A report says a team's agents merged 11,000 PRs in a month. Which label fits the number?</p>
     <ol>
@@ -194,21 +195,21 @@
       <li>Vendor-measured benchmark result</li>
       <li>Our reasoning</li>
     </ol>
-    <p class="why">The count was stated by the person who built the tooling, reached us through write-ups, and has no public list behind it. That does not make it false. It makes it a claim about activity.</p>
+    <p class="why">The count was stated by the person who built the tooling, reached us through write-ups, and has no public list behind it. It may be true; as stated, it describes activity only.</p>
   </div>
 </section>
 
 <section id="denominator" data-title="What a PR count leaves out">
-  <p>A PR count is a numerator. To turn it into a statement about work you need four more numbers: how many attempts were started, how many human minutes went into review, how many merged changes needed a follow-up fix, and how many were reverted. The skeptic's question from every module applies here in its plainest form: what does one unit of accepted work cost?</p>
+  <p>A PR count alone says nothing about the cost of a unit of work. To turn it into such a statement you need four more numbers: how many attempts were started, how many human minutes went into review, how many merged changes needed a follow-up fix, and how many were reverted. Together they give the cost of one unit of accepted work.</p>
   <p>Define an <dfn>accepted change</dfn> as a merged change that is still in place after a window you state in advance (30 or 90 days) without a revert. Per merged change, let <span class="tex">c</span> be the token cost with failed and abandoned runs and verifier runs included, <span class="tex">t</span> the review minutes, <span class="tex">w</span> the reviewer's hourly rate, <span class="tex">f</span> the share that needs a follow-up fix inside the window, <span class="tex">c_f</span> the cost of one fix, and <span class="tex">r</span> the share reverted. Then the <dfn>cost per accepted change</dfn> is</p>
   <div class="tex">C_{\text{acc}} = \frac{c + w\,t/60 + f\,c_f}{1 - r}</div>
-  <p>This is our formula. It assumes a reverted change is worth nothing, a fixed change is worth the same as a clean one, and review time is the only human cost. It leaves out value: a change nobody needed has a cost and no benefit, and the formula cannot see that.</p>
+  <p>The formula is ours. It assumes a reverted change is worth nothing, a fixed change is worth the same as a clean one, and review time is the only human cost. It does not measure value, so a change nobody needed counts the same as one that was needed.</p>
   <aside class="callout" data-kind="math" data-title="One worked example (illustrative inputs)">
-    <p>Take <span class="tex">c = \$6</span>, <span class="tex">t = 12</span> minutes, <span class="tex">w = \$120</span> an hour, <span class="tex">f = 0.10</span>, <span class="tex">c_f = \$40</span> and <span class="tex">r = 0.005</span>. These inputs are invented for the arithmetic. They are nobody's measurements.</p>
+    <p>Take <span class="tex">c = \$6</span>, <span class="tex">t = 12</span> minutes, <span class="tex">w = \$120</span> an hour, <span class="tex">f = 0.10</span>, <span class="tex">c_f = \$40</span> and <span class="tex">r = 0.005</span>. These inputs are invented for the arithmetic.</p>
     <div class="tex">C_{\text{acc}} = \frac{6 + 24 + 4}{0.995} = \$34.17</div>
     <p>Review is $24 of the $34, about 71%. Tokens are about 18%. A dashboard that shows only token spend reports $6.</p>
   </aside>
-  <figure class="fig" data-caption="The worked example as a bar. Widths are proportional to dollars per merged change. Token spend, the part a dashboard shows, is the second smallest. Review, the part most reports omit, is the largest.">
+  <figure class="fig" data-caption="The worked example as a bar. Widths are proportional to dollars per merged change. Token spend, the part a dashboard shows, is the second smallest; review, which most reports omit, is the largest.">
     <svg viewBox="0 0 640 130" role="img" aria-label="A horizontal bar of 34 dollars split into tokens 6 dollars, review 24 dollars and follow-up fixes 4 dollars.">
       <rect class="ln fill-accent" x="20" y="40" width="106" height="44"/>
       <rect class="ln fill-surface" x="126" y="40" width="423" height="44"/>
@@ -219,7 +220,7 @@
       <text class="tx2" x="20" y="112" font-size="14">$34 per merged change, $34.17 per accepted change at r = 0.005</text>
     </svg>
   </figure>
-  <p>Two consequences follow, both our reasoning. First, a follow-up fix is itself a merged PR, so a fleet that fixes its own mistakes raises its PR count by doing so. Second, a revert rate near 0.5% bounds <span class="tex">r</span> and says nothing about <span class="tex">f</span>. The numbers to ask any fleet report for are therefore attempts started, <span class="tex">t</span>, <span class="tex">f</span> counted apart from <span class="tex">r</span>, the share of changes that are new work, and the same team's figures before the fleet.</p>
+  <p>A follow-up fix is itself a merged PR, so a fleet that fixes its own mistakes raises its PR count by doing so (our reasoning). A revert rate near 0.5% bounds <span class="tex">r</span> and says nothing about <span class="tex">f</span>. The numbers to ask any fleet report for are therefore attempts started, <span class="tex">t</span>, <span class="tex">f</span> counted apart from <span class="tex">r</span>, the share of changes that are new work, and the same team's figures before the fleet.</p>
   <aside class="callout" data-kind="pitfall" data-title="Driving review time to zero">
     <p>Setting <span class="tex">t = 0</span> in the example gives $10.05, a 71% saving on paper. It also removes the only human check. The saving is real only if something else has a measured false-accept rate <span class="tex">a</span> on your failures (<a class="xref" data-m="m07">Module 7</a>, <a class="xref" data-m="m12">Module 12</a>).</p>
   </aside>
@@ -236,17 +237,17 @@
 </section>
 
 <section id="prose" data-title="Prose to mechanism: the three-way sort">
-  <p>A rule written in an instruction file is followed with some probability on each run. A rule encoded as a check is enforced on every run. That difference (our reasoning) is why the strongest practice in the field reports is deleting prose. The one controlled study of repository context files found no gain in task success and more than 20% higher cost, with benefit limited to practices the code does not reveal (measured, preprint). <cite data-s="agentsmd-eval"></cite> <a class="xref" data-m="m05">Module 5</a> covers that study.</p>
+  <p>A rule written in an instruction file is followed with some probability on each run, and a rule encoded as a check is enforced on every run. We think that difference explains why the strongest practice in the field reports is deleting prose. The one controlled study of repository context files found no gain in task success and more than 20% higher cost, with benefit limited to practices the code does not reveal (measured, preprint). <cite data-s="agentsmd-eval"></cite> <a class="xref" data-m="m05">Module 5</a> covers that study.</p>
   <p>The <dfn>three-way sort</dfn> comes from pstack's no-prose skill as described in a secondary write-up. <cite data-s="tenten-noprose"></cite> Take each claim in AGENTS.md, skills and rule files and put it in one bin:</p>
   <ol>
     <li><strong>Restates code or types.</strong> Delete it.</li>
     <li><strong>Mechanically enforceable.</strong> Encode it as a type, test or lint whose error message names the fix. Confirm that it fails on a real violation. Then delete the prose.</li>
     <li><strong>Irreducible judgment.</strong> Keep it if it is concise.</li>
   </ol>
-  <p>Security guardrails are the exception: they stay in prose until the enforcing code is verified. A related rule from the same source sets the order of repair. A mistake counts as a class after two occurrences, and the fix goes to the strongest layer available: architecture first, then types and lint, then tests, then documents and rules. <cite data-s="tenten-verify"></cite> OpenAI's team reports the same direction: an AGENTS.md of about 100 lines that points into documents a CI job lints. <cite data-s="openai-harness"></cite></p>
+  <p>Security guardrails stay in prose until the enforcing code is verified. A related rule from the same source sets the order of repair. A mistake counts as a class after two occurrences, and the fix goes to the strongest layer available: architecture first, then types and lint, then tests, then documents and rules. <cite data-s="tenten-verify"></cite> OpenAI's team moved the same way, with an AGENTS.md of about 100 lines that points into documents a CI job lints. <cite data-s="openai-harness"></cite></p>
   <div class="table">
     <table>
-      <tr><th>Rule in shortlink's AGENTS.md</th><th>Bin</th><th>What replaces it</th></tr>
+      <tr><th>Rule from shortlink's AGENTS.md</th><th>Bin</th><th>What replaces it</th></tr>
       <tr><td>The API lives in <code>shortlink/api.py</code> and the store is SQLite.</td><td>Restates code</td><td>Nothing. Delete.</td></tr>
       <tr><td>A handler always returns a status and a body, never a bare status.</td><td>Enforceable: type</td><td>A return annotation on each handler and a type checker in CI.</td></tr>
       <tr><td>Standard library only. Add no dependencies.</td><td>Enforceable: lint</td><td>The import check below.</td></tr>
@@ -275,7 +276,7 @@ def third_party(root):
                     yield (f"{path}: imports {top}. shortlink is "
                            "stdlib-only: use the standard library, "
                            "or open an issue to add a dependency.")</code></pre>
-  <p>This course is built the same way. Its writing rules began as prose in a charter: no dashes, a banned-word list, five sentences to a paragraph, every source cited. A build script now enforces them and each error says how to rewrite the line. What the script cannot check is whether a sentence claims more than its source supports. That stayed with reviewers, which is the third bin.</p>
+  <p>This course is built the same way. Its writing rules began as prose in a charter: no dashes, a banned-word list, five sentences to a paragraph, every source cited. A build script now enforces them and each error says how to rewrite the line. The script cannot check whether a sentence claims more than its source supports. That judgment stayed with reviewers, in the third bin.</p>
   <aside class="callout" data-kind="key">
     <p>Each rule moved from prose to a check lowers <span class="tex">t</span> in the cost formula, because a reviewer no longer has to look for that class of mistake.</p>
   </aside>
@@ -292,19 +293,19 @@ def third_party(root):
 </section>
 
 <section id="economics" data-title="Economics: sticker price, cost per task, review bandwidth">
-  <p>The price per token does not determine the cost of a task. Cost per task is a sum over model calls of fresh input, cached input and output tokens, each times its price (our reasoning from published price lists; <a class="xref" data-m="m05">Module 5</a> has the caching arithmetic). Models and harnesses differ in how many tokens they spend on the same task, so equal list prices give unequal bills.</p>
+  <p>Cost per task is a sum over model calls of fresh input, cached input and output tokens, each times its price (our reasoning from published price lists; <a class="xref" data-m="m05">Module 5</a> has the caching arithmetic). Models and harnesses differ in how many tokens they spend on the same task, so equal list prices give unequal bills.</p>
   <aside class="callout" data-kind="hype" data-title="Same sticker price, different bill (December 2026)">
     <p>GPT-6.3 Astra and Claude Fable 5.2 both list at $8 per million input tokens and $40 per million output tokens. <cite data-s="openai-astra"></cite> Independently measured by Artificial Analysis: $6.13 against $26.54 per task on its index, about 4.3x, at scores of 64 and 65, with the costlier model writing about six times the output tokens. <cite data-s="aa-astra"></cite> Vendor-measured, in OpenAI's own Terminal-Bench 4.1 runs: $4.40 against $49.98 per task, about 11x. <cite data-s="openai-astra"></cite></p>
-    <p>The two ratios differ because the tasks, harnesses and measurer differ. Neither is your ratio. In the independent breakdown, cache traffic was $4.28 of the $6.13, about 70%: on long runs the bill is mostly context being read again. <cite data-s="aa-astra"></cite></p>
+    <p>The two ratios differ because the tasks, harnesses and measurer differ. Your ratio may match neither. In the independent breakdown, cache traffic was $4.28 of the $6.13, about 70%. On long runs most of the bill pays for context read again. <cite data-s="aa-astra"></cite></p>
   </aside>
-  <p>Re-reading also dominates in one practitioner's account of a bot fleet. The author describes a bot that woke every 15 minutes, found nothing to do, and re-read its whole chat each time, and reports that 75% of exported token usage went to re-reading (self-reported, one account, seen by us only as search-result excerpts; weak). <cite data-s="aiduck"></cite> The mechanism needs no source: a polling trigger multiplies context cost by the number of wake-ups whether or not there is work. An event trigger, a short fresh context per wake-up, or compaction removes it.</p>
+  <p>Re-reading also dominates in one practitioner's self-reported account of a bot fleet, which we saw only as search-result excerpts and rate as weak. The author describes a bot that woke every 15 minutes, found nothing to do, and re-read its whole chat each time, and reports that 75% of exported token usage went to re-reading. <cite data-s="aiduck"></cite> A polling trigger multiplies context cost by the number of wake-ups whether or not there is work. An event trigger, a short fresh context per wake-up, or compaction removes it.</p>
   <p>The lab below opens the context budget on its cost view.</p>
   <div class="lab" data-lab="context" data-props='{"focus":"cost"}'
        data-predict="The default 30-turn run re-sends a growing history every turn. With caching off, what share of the bill do you expect to be input tokens: about a third, about two thirds, or over 90%?"></div>
-  <p>Notice which control moves the total most. Switching caching on changes the price of re-read tokens. Compaction and tool-result clearing change their number. Output tokens, the part a price list makes look expensive, are usually the smaller term on long runs.</p>
+  <p>Watch which control moves the total most. Caching changes the price of re-read tokens, while compaction and tool-result clearing change how many there are. Output tokens, the part a price list makes look expensive, are usually the smaller term on long runs.</p>
   <p><strong>Owned or rented models.</strong> The case that a small fine-tuned model you own beats a rented frontier model rests, as far as we could read, on weak evidence. One podcast demo, reached through summaries, had a fine-tuned open model at 34% against 32% for a frontier model on one informal task, at a claimed thousandth of the running cost, with no stated task count. <cite data-s="owned-lightcone"></cite> One vendor post claimed a $500 fine-tune beat frontier setups on the vendor's own benchmark, and commenters noted there was no stated held-out split and no data or maintenance cost. <cite data-s="hn-finetune"></cite> </p>
   <p>The argument may be right for narrow, stable tasks. Evidence for your case is a paired comparison on your held-out tasks with training, serving and retraining in the cost (<a class="xref" data-m="m14">Module 14</a>).</p>
-  <p><strong><dfn>Review bandwidth</dfn>.</strong> Osmani names review capacity as the limit on how many loops can run at once (practitioner report). <cite data-s="osmani-loop"></cite> In numbers: a reviewer with two hours a day at 12 minutes a change clears 10 changes. A fleet that opens 50 either grows the queue by 40 a day or pushes review to 2.4 minutes each. The second option changes the review's false-accept rate, and <a class="xref" data-m="m15">Module 15</a> shows what a gate approved almost every time is worth.</p>
+  <p><strong><dfn>Review bandwidth</dfn>.</strong> Osmani names review capacity as the limit on how many loops can run at once (practitioner report). <cite data-s="osmani-loop"></cite> A reviewer with two hours a day at 12 minutes a change clears 10 changes. A fleet that opens 50 either grows the queue by 40 a day or pushes review to 2.4 minutes each. The second option changes the review's false-accept rate, and <a class="xref" data-m="m15">Module 15</a> shows what a gate approved almost every time is worth.</p>
   <div class="check" data-answer="3">
     <p class="q">A bot wakes every 15 minutes around the clock and re-reads 60,000 tokens of history each time at $0.40 per million cached tokens. What does a day of finding nothing cost in re-reading alone?</p>
     <ol>
@@ -318,7 +319,7 @@ def third_party(root):
 </section>
 
 <section id="operations" data-title="Operations: alerts, runbook, incident review, shadow runs">
-  <p>A fleet is a service that spends money while nobody watches, so it needs what any service needs: alerts, a way to stop it, and a habit of learning from failures. The one systematic scan of public repositories found confirmed autonomous loops in 217 of about 36,600, and found no committed stop conditions or budget files in them (measured, one-day scan of public repositories). <cite data-s="lulla-loops"></cite> The controls below are therefore uncommon in what is public.</p>
+  <p>A fleet spends money while nobody watches, so like any service it needs alerts, a way to stop it, and a review of each failure. The one systematic scan of public repositories found confirmed autonomous loops in 217 of about 36,600, and found no committed stop conditions or budget files in them (measured, one-day scan of public repositories). <cite data-s="lulla-loops"></cite> So the controls below are rare in public repositories.</p>
   <p>Start with three alerts. The thresholds are our starting points. Replace each with a figure derived from two weeks of your own traces.</p>
   <pre class="code" data-lang="yaml" data-caption="Three alerts. Every number is a starting point, to be reset from your own baseline."><code>alerts:
   spend_rate:
@@ -336,11 +337,11 @@ def third_party(root):
     warn: over 0.2
     page: over 0.5 across the fleet (a dependency is down)
     action: pause new runs; do not retry in a tight loop</code></pre>
-  <p>Shipping products use the same shapes. Claude Code's auto mode pauses after 3 consecutive or 20 total blocked actions, and its workflow tool warns before a run projected to exceed 25 agents or 1.5 million tokens (vendor documentation). <cite data-s="cc-permissions cc-workflows"></cite> The companion harness stops a run after three identical calls and at a dollar cap (<code>companion/harness/harness.py</code>). A cap inside the run and an alert outside it are separate controls: the cap fails when the harness itself is the bug.</p>
+  <p>Shipping products use the same shapes. Claude Code's auto mode pauses after 3 consecutive or 20 total blocked actions, and its workflow tool warns before a run projected to exceed 25 agents or 1.5 million tokens (vendor documentation). <cite data-s="cc-permissions cc-workflows"></cite> The companion harness stops a run after three identical calls and at a dollar cap (<code>companion/harness/harness.py</code>). A cap inside the run and an alert outside it are separate controls, and only the alert still works when the harness itself is the bug.</p>
   <p>The lab opens three recorded failures at the alert step.</p>
   <div class="lab" data-lab="postmortem" data-props='{"focus":"alerts"}'
        data-predict="In the runaway-loop trace, which alert would have fired first: spend rate, no progress, or tool error rate? Decide before you look at the running cost."></div>
-  <p>Notice that each failure is caught by a different signal. The runaway loop repeats calls long before its spend looks abnormal. The duplicate side effect trips no alert at all and needs the ledger from <a class="xref" data-m="m04">Module 4</a>. The verifier's false accept is invisible to all three, which is why the routine in the next section samples merged changes by hand.</p>
+  <p>Each failure is caught by a different signal. The runaway loop repeats calls long before its spend looks abnormal. The duplicate side effect trips no alert at all and needs the ledger from <a class="xref" data-m="m04">Module 4</a>. The verifier's false accept is invisible to all three, so the routine in the next section samples merged changes by hand.</p>
   <p>A <dfn>runbook</dfn> for a runaway or misbehaving run has six steps:</p>
   <ol>
     <li>Stop: kill the run, and if the cause is unknown set fleet concurrency to zero and revoke the run's credentials.</li>
@@ -367,7 +368,7 @@ def third_party(root):
 </section>
 
 <section id="routine" data-title="A minimal operating routine (our suggestion)">
-  <p>This routine is our suggestion. It is assembled from the mechanisms in this course, and no study has tested it as a whole. It is sized for one person running a handful of agents, and its purpose is to keep the four inputs of <span class="tex">C_{\text{acc}}</span> measured instead of assumed.</p>
+  <p>We assembled this routine from the mechanisms in this course, and no study has tested it as a whole. It is sized for one person running a handful of agents, and its purpose is to keep the four inputs of <span class="tex">C_{\text{acc}}</span> measured instead of assumed.</p>
   <h3>Daily, ten minutes</h3>
   <ul>
     <li>Read the alerts that fired and the runs that hit a cap.</li>
@@ -388,7 +389,7 @@ def third_party(root):
     <li>Ablate one block of instructions. The method described for pstack compares full, domain-only and minimal instructions with three fresh runs each, blinded, judged by a model from another vendor. No results from it have been published. <cite data-s="tenten-noprose"></cite></li>
     <li>Reread the stop rule you wrote at the start: the result that would make you turn the fleet off.</li>
   </ul>
-  <p>The order of adoption matters more than the list (our reasoning). Tan's reported advice is to make a single change loop trustworthy before scaling to many agents. <cite data-s="xiaohu-11k"></cite> In terms of this module: measure <span class="tex">C_{\text{acc}}</span> for one agent first. A fleet multiplies whatever that number is.</p>
+  <p>The order of adoption matters more than the list (our reasoning). Tan's reported advice is to make a single change loop trustworthy before scaling to many agents. <cite data-s="xiaohu-11k"></cite> In this module's terms, measure <span class="tex">C_{\text{acc}}</span> for one agent first, because a fleet repeats that cost on every change.</p>
   <div class="check" data-answer="2">
     <p class="q">Your weekly numbers show token cost per merged change fell 30% and follow-up fixes rose from 8% to 20%. Using the example's $40 fix cost and $6 starting token cost, what happened to the numerator of cost per accepted change?</p>
     <ol>

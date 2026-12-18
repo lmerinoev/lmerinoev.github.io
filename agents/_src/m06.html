@@ -4,8 +4,8 @@
   "n": 6,
   "part": 2,
   "title": "Direction: prompts, specs and briefs",
-  "subtitle": "What you leave unsaid, the model decides",
-  "summary": "A prompt is a specification, and each constraint it omits is a choice handed to the model. This module turns a request into a brief with five fields, the last of which is a done criterion a program can evaluate.",
+  "subtitle": "Prompts as specifications, and the brief a worker needs",
+  "summary": "A prompt fixes some properties of the output, and the model chooses the rest. A brief pins them down in five fields, the last a done criterion a program can evaluate.",
   "capability": "Write a brief with objective, output format, tools and sources, boundaries and a checkable done criterion.",
   "objectives": [
     "Count the decisions a request leaves open and say which of them the model will make.",
@@ -16,24 +16,24 @@
   "takeaways": [
     "A prompt is a specification. Each constraint it omits is a degree of freedom the model fills by sampling.",
     "A done criterion is a predicate a program can evaluate. A worker's statement that it finished is a claim that still needs evidence.",
-    "A checkable predicate can still be weak: it is a necessary condition, and its gap is the evaluator's false-accept rate.",
+    "A checkable predicate is a necessary condition. Wrong work that still passes it makes up the evaluator's false-accept rate.",
     "A brief has five fields: objective, output format, tools and sources, boundaries (Anthropic's four) and a done criterion.",
-    "A fixed cap per generation forces decomposition: 300 seconds at 45 seconds per call needs at least 7 calls, whoever does the splitting.",
+    "A fixed cap per generation forces decomposition. At 45 seconds per call, 300 seconds needs at least 7 calls, whoever does the splitting.",
     "Plan first when a wrong attempt is expensive or hard to undo. Prototype first when attempts are cheap and a checker exists."
   ],
   "quiz": [
     { "q": "A video model generates at most 45 seconds per call. What is the smallest number of calls that can cover a 4 minute film?", "options": ["4", "5", "6", "8"], "answer": 2, "why": "240 / 45 = 5.33, and a call cannot be fractional, so 6. Five calls cover only 225 seconds." },
-    { "q": "Which of these is a done criterion in the sense of this module?", "options": ["The rate limiter is robust and well documented.", "The agent reports that all three deliverables are finished.", "A reviewer feels the patch is ready.", "The 4th request in one second returns 429, docs/api.md names both settings, and the visible suite still passes."], "answer": 3, "why": "Only the last can be evaluated by a program with no judgment. The second is the worker's own claim, which is the thing a done criterion exists to check." },
+    { "q": "Which of these is a done criterion in the sense of this module?", "options": ["The rate limiter is robust and well documented.", "The agent reports that all three deliverables are finished.", "A reviewer feels the patch is ready.", "The 4th request in one second returns 429, docs/api.md names both settings, and the visible suite still passes."], "answer": 3, "why": "Only the last can be evaluated by a program with no judgment. The second is the worker's own claim, and a done criterion exists to check such claims." },
     { "q": "A request leaves 5 independent two-way choices open. You pin 3 of them in the brief. How many distinct outcomes still satisfy the brief?", "options": ["4", "8", "2", "32"], "answer": 0, "why": "2^5 = 32 before. Three pinned choices leave 2^2 = 4. Each constraint halves the space only when the choices are independent and binary." },
-    { "q": "A lead agent sends three subagents the same one-line research instruction. Two return overlapping work and one covers the wrong year. Which field of the brief was missing?", "options": ["Output format", "Boundaries, with a narrower objective per worker", "Tools and sources", "A larger token budget"], "answer": 1, "why": "Overlap and drift are scope failures: nothing told each worker what it owned and what lay outside. A format would make the three reports comparable but would not stop the duplication." },
+    { "q": "A lead agent sends three subagents the same one-line research instruction. Two return overlapping work and one covers the wrong year. Which field of the brief was missing?", "options": ["Output format", "Boundaries, with a narrower objective per worker", "Tools and sources", "A larger token budget"], "answer": 1, "why": "Overlap and drift are scope failures. No worker was told what it owned or what lay outside its task. A format would make the three reports comparable and leave the duplication in place." },
     { "q": "What does the single frame of the dictated film prompt support?", "options": ["That long prompts produce better video than short ones.", "That the orchestrator split the prompt into exactly seven shots.", "That the input was dictated and written as ordered beats with explicit cuts.", "That GPT-6.3 Astra drove the video model."], "answer": 2, "why": "The frame shows a dictation waveform and the structure of the text. The tools are second-hand, the split is our inference from the cap, and with no control run nothing is shown about length and quality.", "dated": true },
-    { "q": "Issue #12 threads a new column through store, API and stats, and one existing test pins an exact response body. Which order fits?", "options": ["Prototype first: every attempt is cheap, so skip the plan.", "Neither: hand it to five writers with one prompt.", "Prototype first, because a plan is always wasted on a refactor.", "Plan first: agree the column order and response shape, then write code."], "answer": 3, "why": "The parts must agree with each other, so a wrong early choice costs rework in every file. That is the condition under which reviewing a short plan is cheaper than a failed attempt." }
+    { "q": "Issue #12 threads a new column through store, API and stats, and one existing test pins an exact response body. Which order fits?", "options": ["Prototype first: every attempt is cheap, so skip the plan.", "Neither: hand it to five writers with one prompt.", "Prototype first, because a plan is always wasted on a refactor.", "Plan first: agree the column order and response shape, then write code."], "answer": 3, "why": "The parts must agree with each other, so a wrong early choice costs rework in every file. Under that condition a short plan costs less to review than a failed attempt costs to redo." }
   ],
   "cards": [
     { "front": "In what sense is a prompt a specification?", "back": "It fixes some properties of the output and leaves the rest open. Every open property is decided by the model's sampling, so it can differ between runs." },
     { "front": "What makes a done criterion checkable?", "back": "A program can evaluate it to true or false from the artifact alone, with no judgment and no trust in the worker's report." },
     { "front": "What are the five fields of a brief?", "back": "Objective, output format, tools and sources, boundaries, and a done criterion. The first four are Anthropic's (June 2025); the fifth is added here." },
-    { "front": "Why can a predicate that passes still mean the work is wrong?", "back": "A predicate is a necessary condition. A docs check that looks for the string 429 accepts docs that describe the wrong behaviour. That gap is a false accept." },
+    { "front": "Why can a predicate that passes still mean the work is wrong?", "back": "A predicate is a necessary condition. A docs check that looks for the string 429 accepts docs that describe the wrong behaviour. Such a pass is a false accept." },
     { "front": "A generator caps one call at c seconds. How many calls does a film of T seconds need at least?", "back": "The ceiling of T / c. For T = 300 and c = 45 that is 7, so some component must split the work and join the pieces." },
     { "front": "When does planning first beat prototyping first?", "back": "When a wrong attempt costs more than reading a plan: paid or irreversible actions, or coupled parts that must agree before any of them is written." },
     { "front": "Why does a subagent need a brief when the lead already knows the task?", "back": "A subagent starts with an empty context. The brief is the whole of what it knows about the task, the scope and the expected output." }
@@ -42,7 +42,7 @@
     "title": "Write the brief for issue #7",
     "phone": "Issue #7's checker accepts docs/api.md if it contains the strings 429, rate_limit and rate_burst. Describe one docs section that passes this predicate and is still wrong, then write a stronger predicate that would reject it.",
     "desk": {
-      "brief": "Write a five-field brief for issue #7 and test whether it changes the outcome. You compare a one-line request against your brief on the same model and budget, using the companion checker as the judge.",
+      "brief": "Write a five-field brief for issue #7 and test whether it changes the outcome. Compare a one-line request against your brief on the same model and budget, with the companion checker as the judge.",
       "steps": [
         "Read the body of issue 7 in companion/issues/issues.json and list every decision it pins (algorithm, client key, status and body, where state lives, time source).",
         "Write two task texts: the one-line request 'Add rate limiting to the API', and a brief with objective, output format, tools and sources, boundaries and a done criterion written as predicates.",
@@ -87,16 +87,16 @@
 </script>
 
 <section id="spec" data-title="A prompt is a specification">
-  <p>A prompt is a <dfn>specification</dfn>: it fixes some properties of the output and leaves the rest open. The model fills every open property by sampling, so two runs of one prompt can differ in exactly the places the prompt was silent. Writing direction is the work of deciding which of those places you can afford to leave open.</p>
-  <p>Call each unconstrained property a <dfn>degree of freedom</dfn>. Take the one-line request "add rate limiting to the API" for <code>shortlink</code>. It leaves at least seven decisions open: the algorithm, what identifies a client, the limit, the status code and body of a refusal, where the counters live, whether a refused request still counts as a hit, and which clock is used.</p>
+  <p>A prompt is a <dfn>specification</dfn>. It fixes some properties of the output and leaves the rest open. The model fills each open property by sampling, so two runs of one prompt can differ wherever the prompt was silent. Writing direction means deciding which of those places can stay open.</p>
+  <p>Call each unconstrained property a <dfn>degree of freedom</dfn>. The one-line request "add rate limiting to the API" for <code>shortlink</code> leaves at least seven decisions open: the algorithm, what identifies a client, the limit, the status code and body of a refusal, where the counters live, whether a refused request still counts as a hit, and which clock is used.</p>
   <aside class="callout" data-kind="math" data-title="Counting what is left open">
-    <p>Assumption: the open decisions are independent and each has two plausible answers. This is our reasoning, a counting model and nothing more.</p>
+    <p>Assume the open decisions are independent and each has two plausible answers. This counting model is our reasoning.</p>
     <div class="tex">\#\text{outcomes} = 2^{d}, \qquad d = 7 \;\Rightarrow\; 2^{7} = 128</div>
-    <p>One request, 128 implementations that all satisfy it. A checker written from the full issue accepts only those that match it on every decision it probes. Each constraint you add halves the space.</p>
+    <p>The one request admits 128 implementations. A checker written from the full issue accepts only those that match it on every decision it probes. Each added constraint halves the space.</p>
   </aside>
-  <p>The body of issue #7 in the companion pins all seven. It names a token bucket per client, takes the client from <code>request["client"]</code>, sets two <code>Config</code> fields with defaults, fixes the 429 body, puts bucket state on the <code>Store</code> object, says a refused request is not a hit, and makes time the <code>now</code> argument. None of that is style. Each sentence removes a decision the model would otherwise make for you.</p>
-  <p>Two consequences follow. Length is the wrong variable: a long prompt of generic advice removes no degrees of freedom, and a short one that pins the seven decisions removes them all. </p>
-  <p>Over-constraint has a cost too. Anthropic's general guidance prefers a stated goal, with the reason behind each rule, to a hand-written step plan <cite data-s="anthropic-prompting"></cite>. Our reading of why: a step plan fixes choices the model might have made better. Constrain the outcomes you will check, and leave open what you do not care about.</p>
+  <p>The body of issue #7 in the companion pins all seven. It names a token bucket per client, takes the client from <code>request["client"]</code>, sets two <code>Config</code> fields with defaults, fixes the 429 body, puts bucket state on the <code>Store</code> object, says a refused request is not a hit, and makes time the <code>now</code> argument. Each sentence removes a decision the model would otherwise make.</p>
+  <p>How much a prompt constrains depends on which decisions it pins. A short prompt that pins all seven constrains more than a long one of generic advice, which pins none.</p>
+  <p>Anthropic's general guidance prefers a stated goal, with the reason behind each rule, to a hand-written step plan <cite data-s="anthropic-prompting"></cite>. Our reading is that a step plan fixes choices the model might have made better. Constrain the outcomes you will check and leave the rest open.</p>
   <div class="check" data-answer="1">
     <p class="q">A request leaves 4 independent two-way choices open. How many distinct outcomes satisfy it, and how many remain after you pin one choice?</p>
     <ol><li>8, then 4</li><li>16, then 8</li><li>16, then 15</li><li>4, then 3</li></ol>
@@ -105,8 +105,8 @@
 </section>
 
 <section id="done" data-title="Done is a predicate">
-  <p>A <dfn>done criterion</dfn> is a <dfn>predicate</dfn> a program can evaluate on the artifact: tests pass, a lint is clean, a score reaches a threshold. The academic definition of loop engineering requires each run to be bounded by a machine-checkable stop condition <cite data-s="lulla-loop"></cite>. A worker's statement that it finished is a claim, and the predicate is how the claim gets checked.</p>
-  <p>Issue #7 asks for three deliverables: code, a docs section and tests. "Rate limiting works and is documented" cannot be evaluated. The companion checker turns it into four predicates. This is the real function from <code>companion/issues/checks/check_007.py</code>; <code>PROBE</code> is a script of assertions such as "the 4th request in one second returns 429 with <code>retry_after</code> 1".</p>
+  <p>A <dfn>done criterion</dfn> is a <dfn>predicate</dfn> a program can evaluate on the artifact, such as a passing test suite, a clean lint or a score above a threshold. The academic definition of loop engineering requires each run to be bounded by a machine-checkable stop condition <cite data-s="lulla-loop"></cite>. A worker's statement that it finished is a claim, and the predicate checks it.</p>
+  <p>Issue #7 asks for three deliverables: code, a docs section and tests. "Rate limiting works and is documented" cannot be evaluated. The companion checker turns it into four predicates. The function below is taken from <code>companion/issues/checks/check_007.py</code>; <code>PROBE</code> is a script of assertions such as "the 4th request in one second returns 429 with <code>retry_after</code> 1".</p>
   <pre class="code" data-lang="python" data-caption="The done criterion for issue #7, as code."><code>def check(repo_dir, log_path=None):
     passed, detail = run_probe(repo_dir, PROBE)
     if not passed:
@@ -123,8 +123,9 @@
     if broken:
         return False, f"visible tests fail: {', '.join(broken)}"
     return True, "ok"</code></pre>
-  <p>Read the four predicates by strength. The behaviour probe is strong: it runs the code and compares exact status codes and bodies. The regression check is strong on what the visible suite covers. The docs check is weak: it accepts any file containing three strings, including one that describes the wrong behaviour. The tests check is weaker still, since a test that mentions 429 need not assert anything.</p>
-  <p>A predicate is therefore a necessary condition. Where it is weak, a wrong artifact passes, and the rate at which that happens is the false-accept rate <span class="tex">a</span> that <a class="xref" data-m="m07">Module 7</a> puts into the retry arithmetic. Two rules follow, both our reasoning. Write the predicate before the work starts, since writing it forces the open decisions into view. And return evidence with the verdict: the function returns a pair, a boolean and a detail string, and the string is what a failed attempt reads next.</p>
+  <p>The four predicates differ in strength. The behaviour probe is strong because it runs the code and compares exact status codes and bodies. The regression check is strong on what the visible suite covers. The docs check is weak, since it accepts any file containing three strings, including one that describes the wrong behaviour. The tests check is weaker, since a test that mentions 429 need not assert anything.</p>
+  <p>A predicate is therefore a necessary condition. Where it is weak, a wrong artifact passes, and the rate at which that happens is the false-accept rate <span class="tex">a</span> that <a class="xref" data-m="m07">Module 7</a> puts into the retry arithmetic.</p>
+  <p>We draw two rules from this (our reasoning). Write the predicate before the work starts, because writing it exposes the open decisions. Return evidence with the verdict. The function returns a boolean and a detail string, and the next attempt reads the string.</p>
   <div class="check" data-answer="2">
     <p class="q">An agent's patch for issue #7 adds the sentence "Returns 429 when rate_limit or rate_burst is exceeded" to the docs and no rate-limiting code. Which predicate rejects it?</p>
     <ol><li>The docs check</li><li>The tests check</li><li>The behaviour probe</li><li>None of them</li></ol>
@@ -133,7 +134,7 @@
 </section>
 
 <section id="brief" data-title="The brief: four fields and a done criterion">
-  <p>A <dfn>brief</dfn> is the written task handed to a worker that starts with an empty context. The worker knows what the brief says and nothing else, so the brief has to carry the scope as well as the goal. Anthropic's June 2025 report on its research system names four fields: an objective, an output format, guidance on tools and sources, and clear task <dfn>boundaries</dfn> <cite data-s="anthropic-multiagent"></cite>. This course adds a fifth, the done criterion, following the pstack swarm skill, where each brief must stand alone and each worker returns a verdict with evidence <cite data-s="pstack-swarm"></cite>.</p>
+  <p>A <dfn>brief</dfn> is the written task handed to a worker that starts with an empty context. The worker knows only what the brief says, so the brief must carry the scope as well as the goal. Anthropic's June 2025 report on its research system names four fields: an objective, an output format, guidance on tools and sources, and clear task <dfn>boundaries</dfn> <cite data-s="anthropic-multiagent"></cite>. This course adds a fifth, the done criterion, following the pstack swarm skill, where each brief must stand alone and each worker returns a verdict with evidence <cite data-s="pstack-swarm"></cite>.</p>
   <div class="table"><table>
     <tr><th>Field</th><th>For issue #7</th><th>Failure without it</th></tr>
     <tr><td>Objective</td><td>Per-client token bucket on every route</td><td>A different algorithm, or a limit on one route</td></tr>
@@ -142,21 +143,21 @@
     <tr><td>Boundaries</td><td>May add tests; must not edit existing tests or the schema</td><td>A failing test is "fixed" by rewriting it</td></tr>
     <tr><td>Done criterion</td><td>The four predicates of the last section</td><td>The worker stops when it believes it is done</td></tr>
   </table></div>
-  <p>Anthropic's counterexample is a short instruction to research the semiconductor shortage, given to several subagents. As reported, one studied the 2021 automotive chip shortage while two others duplicated each other on 2025 supply chains <cite data-s="anthropic-multiagent"></cite>. No reasoning error is needed to explain this. The instruction left the period and the division of labour open, and each worker filled them independently.</p>
+  <p>Anthropic's counterexample is a short instruction to research the semiconductor shortage, given to several subagents. As reported, one studied the 2021 automotive chip shortage while two others duplicated each other on 2025 supply chains <cite data-s="anthropic-multiagent"></cite>. The instruction left the period and the division of labour open, and each worker filled them in on its own.</p>
   <p>The lab below builds the brief for issue #7 one field at a time.</p>
   <div class="lab" data-lab="brief" data-props='{"preset":"issue7"}'
        data-predict="Clear the boundaries field and leave the other four filled. Before you look: what will the worker do that you did not ask for?"></div>
-  <p>What to notice: each empty field maps to a specific failure, and the failures differ in how late you find them. A missing output format costs you minutes. A missing boundary can cost the test suite its meaning, because a worker allowed to edit tests can make any predicate pass. Notice also that the done criterion is the only field a program can enforce. The other four are read by the model and can be ignored by it.</p>
-  <p>What would show the five fields are unnecessary? Run the one-line request and the brief on the same model at the same budget, score both with the hidden checker, and count passes. If the counts match over enough runs, the brief added nothing for this task. The desk exercise does a small version of that comparison.</p>
+  <p>Each empty field maps to a specific failure, and the failures surface at different times. A missing output format costs minutes. A missing boundary can cost the test suite its meaning, because a worker allowed to edit tests can make any predicate pass. The done criterion is the only field a program can enforce. The model reads the other four and can ignore them.</p>
+  <p>A direct comparison would show whether the five fields matter. Run the one-line request and the brief on the same model at the same budget, score both with the hidden checker, and count passes. If the counts match over enough runs, the brief added nothing for this task. The desk exercise runs a small version of it.</p>
 </section>
 
 <section id="case" data-title="One boxed case: a dictated film prompt">
-  <p>A clip that circulated in mid December 2026 is useful as one worked reading of a prompt as a specification, provided the evidence is kept in its three grades. The box below separates what a single frame shows, what is second-hand, and what follows by arithmetic.</p>
+  <p>A clip that circulated in mid December 2026 gives one worked reading of a prompt as a specification. The box below keeps the evidence in three grades: what a single frame shows, what is second-hand, and what follows by arithmetic.</p>
   <aside class="callout" data-kind="field" data-title="What one frame supports">
     <p><strong>Seen.</strong> The course owner supplied one frame of the streamer xQc's session, taken from an X post dated 16 December 2026. It shows an agent app, a voice-dictation waveform under the input box, and a long transcribed prompt. The text is continuous narration: named beats in order, camera direction, stated cause and effect, and explicit edit instructions (the phrase "jump cut" recurs).</p>
     <p><strong>Second-hand.</strong> That the session took about 30 minutes, that the result ran about five minutes, and that GPT-6.3 Astra drove Kling 4.5 through an MCP server all rest on X posts seen only as search-result text <cite data-s="x-drahirt"></cite>. Decrypt reports separately that he appears to prompt by voice <cite data-s="decrypt-xqc"></cite>.</p>
     <p><strong>Follows.</strong> Kling 4.5 Preview generates 3 to 45 seconds per call <cite data-s="tnglobal-kling"></cite>. A film of 300 seconds therefore needs at least <span class="tex">\lceil 300/45 \rceil = 7</span> calls. Some component split the description into shots and joined the clips. Which component, and how, is unverified.</p>
-    <p><strong>Limits.</strong> One frame of one run. There is no control: no shorter prompt on the same pipeline, no count of discarded takes. The case cannot show that length or dictation caused the result.</p>
+    <p><strong>Limits.</strong> The evidence is one frame of one run. There is no control run with a shorter prompt on the same pipeline, and no count of discarded takes. The case cannot show that length or dictation caused the result.</p>
   </aside>
   <figure class="fig" data-caption="A 300 second film against a 45 second cap per generation: at least 7 calls (six of 45 seconds and one of 30 is one way to cut it). The split itself was not observed.">
     <svg viewBox="0 0 640 210" role="img" aria-label="A horizontal bar of 300 seconds divided into seven segments, six of 45 seconds and one of 30 seconds, under a single box labelled one dictated prompt, with an arrow labelled split, unverified.">
@@ -183,30 +184,30 @@
       <text class="tx" x="320" y="198" text-anchor="middle" font-size="14">6 x 45 + 30 = 300: seven generations at the least</text>
     </svg>
   </figure>
-  <p>Read as engineering, the structure in the frame matches what a decomposer needs, and this part is our reasoning. Ordered beats give a total order to map onto consecutive clips. Explicit cuts say where one clip may end. Stable names for people and objects act as keys that keep a character the same across calls. A published prompting guide for this video model asks for the same things: timed beats with one main action each, a camera move per beat, and each character described once under one name <cite data-s="runware-kling"></cite>.</p>
-  <p>One open-source pipeline shows what a splitter can look like. It writes a shot list, holds it for approval before any paid call, generates reference sheets for characters and places, then generates and reviews each shot <cite data-s="makevoid-anime"></cite>. That is a brief per shot with a review step. Whether the clip was made that way is not known.</p>
+  <p>In our reasoning, the structure in the frame matches what a decomposer needs. Ordered beats give a total order to map onto consecutive clips. Explicit cuts say where one clip may end. Stable names for people and objects act as keys that keep a character the same across calls. A published prompting guide for this video model asks for the same things: timed beats with one main action each, a camera move per beat, and each character described once under one name <cite data-s="runware-kling"></cite>.</p>
+  <p>One open-source pipeline shows what a splitter can look like. It writes a shot list, holds it for approval before any paid call, generates reference sheets for characters and places, then generates and reviews each shot <cite data-s="makevoid-anime"></cite>. Each shot gets a brief and a review. Whether the clip was made that way is not known.</p>
 </section>
 
 <section id="plan" data-title="Plan first or prototype first">
-  <p>Practitioners hold two positions on what should come between the brief and the work, and neither has a controlled comparison behind it that we found. Present both, then choose by cost.</p>
-  <p><strong>Plan first.</strong> The agent writes a plan, a person or a second agent reviews it, and only then does execution start. The anime pipeline above is an instance: the shot list waits for approval because every later call costs money <cite data-s="makevoid-anime"></cite>. The argument is that a plan is a cheap artifact in which a wrong decomposition is visible before it has been paid for.</p>
-  <p><strong>Prototype first.</strong> The Neuron's account of the pstack system built by Lauren Tan, who builds Grok Bot at SpaceXAI (the merged SpaceX and xAI), puts it in one line: <q>Prototyping is planning, but with code.</q> <cite data-s="neuron-pstack"></cite> The same account describes a skill that makes the agent restate the request before acting. The argument is that code meets the type checker and the tests, and a plan meets only a reader. A post seen in search results paraphrases Tan as wanting prompts to be ambitious as well <cite data-s="x-aiducklabs"></cite>; that is second-hand.</p>
-  <p>Our reasoning on when each fits. Let <span class="tex">c_a</span> be the cost of one wrong attempt, including undoing it, and <span class="tex">c_r</span> the cost of producing and reviewing a plan. Planning first pays when <span class="tex">c_a &gt; c_r</span> for the errors a plan can reveal.</p>
+  <p>Practitioners hold two positions on what comes between the brief and the work. We found no controlled comparison behind either, so the choice below rests on cost.</p>
+  <p><strong>Plan first.</strong> The agent writes a plan, a person or a second agent reviews it, and only then does execution start. The anime pipeline above is an instance: the shot list waits for approval because every later call costs money <cite data-s="makevoid-anime"></cite>. Its proponents argue that a plan is a cheap artifact that exposes a wrong decomposition before anyone pays for it.</p>
+  <p><strong>Prototype first.</strong> The Neuron's account of the pstack system built by Lauren Tan, who builds Grok Bot at SpaceXAI (the merged SpaceX and xAI), puts it in one line: <q>Prototyping is planning, but with code.</q> <cite data-s="neuron-pstack"></cite> The same account describes a skill that makes the agent restate the request before acting. Its proponents argue that code faces the type checker and the tests, while a plan faces only a reader. A post seen in search results, a second-hand report, paraphrases Tan as wanting prompts to be ambitious as well <cite data-s="x-aiducklabs"></cite>.</p>
+  <p>We choose between them by cost (our reasoning). Let <span class="tex">c_a</span> be the cost of one wrong attempt, including undoing it, and <span class="tex">c_r</span> the cost of producing and reviewing a plan. Planning first pays when <span class="tex">c_a &gt; c_r</span> for the errors a plan can reveal.</p>
   <ul>
     <li>Issue #3 is a one-file fix with a failing test. An attempt costs seconds and reverts cleanly. Prototype.</li>
     <li>Issue #12 threads a column through store, API and stats, and one existing test pins an exact response body. A wrong column order surfaces in every file. Plan the interface, then write.</li>
     <li>Any step that spends money or cannot be undone gets a plan and an approval before it runs.</li>
   </ul>
-  <p>The two positions agree on more than they dispute. Both want the request restated before work starts, and both want a predicate at the end. They differ on which artifact carries the intermediate decisions: a document or a running program.</p>
+  <p>Both positions want the request restated before work starts and a predicate at the end. They differ on which artifact carries the intermediate decisions, a document or a running program.</p>
   <div class="check" data-answer="0">
     <p class="q">A task makes 40 paid video generations from a shot list. A wrong shot list wastes all 40. Which order fits, and why?</p>
     <ol><li>Plan first: reviewing the list costs far less than one wasted batch.</li><li>Prototype first: generation is the only real test.</li><li>Prototype first: plans are always ignored by the model.</li><li>Either: the cost is the same.</li></ol>
-    <p class="why">The cost of a wrong attempt is 40 paid calls, and the error (a bad decomposition) is one a plan can reveal. That is the condition c_a greater than c_r.</p>
+    <p class="why">The cost of a wrong attempt is 40 paid calls, and the error (a bad decomposition) is one a plan can reveal. So c_a is greater than c_r.</p>
   </div>
 </section>
 
 <section id="vendor" data-title="Vendor guidance, and voice as an input">
-  <p>The model vendors' own prompting guides for agentic models converge on a few durable points, and all of them are about constraints and checks. The model-specific details are dated and sit in the box below.</p>
+  <p>The vendors' prompting guides for agentic models agree on a few durable points about constraints and checks. The model-specific details are dated and sit in the box below.</p>
   <ul>
     <li>State the output you want explicitly, and give the reason behind a rule so the model can apply it to cases you did not list <cite data-s="anthropic-prompting"></cite>.</li>
     <li>Say what to do in place of what to avoid, and keep state in files across context windows <cite data-s="anthropic-prompting"></cite>.</li>
@@ -215,10 +216,10 @@
   </ul>
   <aside class="callout" data-kind="hype" data-title="&quot;Prompt engineering is dead&quot;, December 2026">
     <p>The phrase ran as a headline the same week a dictated prompt, reportedly half an hour long, spread widely <cite data-s="decrypt-xqc"></cite>. The guides support neither reading. Anthropic's guide for Claude Fable 5.2 advises removing stale cautions and writing narrow exceptions in place of blanket prohibitions, and asks for reports written <q>for an intelligent but low-context reader</q> <cite data-s="anthropic-fable-prompting"></cite>. OpenAI's guide for GPT-6.3 Astra advises pruning broad style instructions one at a time and testing after each removal <cite data-s="openai-latest-model"></cite>.</p>
-    <p>Both say the same thing: delete generic rules, add task-specific constraints. What stopped paying is incantation. Specification did not.</p>
+    <p>Both guides advise deleting generic rules and adding constraints specific to the task.</p>
   </aside>
-  <p>Voice is an input mode with its own error profile, and no vendor guide we opened covers it. The rest of this paragraph is our reasoning. Speech makes dense description cheap: a person can narrate ordered beats faster than they can type them, which lowers the cost of removing degrees of freedom. Transcription adds its own faults in exchange. It garbles identifiers, file names and negations, and a dropped "not" inverts a boundary.</p>
-  <p>The practical rule is to treat a dictated prompt as a draft. Read the transcript before it is sent, check every identifier against the repository, and put the done criterion in typed text or code. Decrypt's report includes an agent replying that it had not understood a voice prompt, which is the benign failure <cite data-s="decrypt-xqc"></cite>. The costly one is a transcript that is understood and wrong.</p>
+  <p>Voice is an input mode with its own error profile. No vendor guide we opened covers it, so the rest of this paragraph is our reasoning. A person can narrate ordered beats faster than they can type them, so dictation lowers the cost of removing degrees of freedom. Transcription garbles identifiers, file names and negations, and a dropped "not" inverts a boundary.</p>
+  <p>Treat a dictated prompt as a draft. Read the transcript before it is sent, check every identifier against the repository, and put the done criterion in typed text or code. Decrypt's report includes an agent replying that it had not understood a voice prompt <cite data-s="decrypt-xqc"></cite>. That costs one retry. An agent that acts on a garbled transcript does the wrong work.</p>
   <div class="check" data-answer="3">
     <p class="q">You dictate a brief for issue #7 and the transcript reads "you may edit existing tests". You said "may not". Which control catches this before the worker acts?</p>
     <ol><li>A longer prompt</li><li>A higher reasoning effort</li><li>The docs predicate</li><li>Reading the transcript before it is sent</li></ol>

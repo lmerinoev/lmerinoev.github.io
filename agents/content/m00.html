@@ -1,5 +1,5 @@
 <section id="m00-seven-words" data-title="Seven words, one sentence each"><h2>Seven words, one sentence each</h2>
-  <p>Seven words carry most of the 2026 conversation about AI agents, and each has a plain meaning. Read these once. Every later module uses them in exactly this sense.</p>
+  <p>Seven words carry most of the 2026 conversation about AI agents. Every later module uses them in the sense defined here.</p>
   <ul>
     <li><strong><dfn data-term="agent" tabindex="0">Agent</dfn>.</strong> A program that asks a language model what to do next, does it, shows the model the result, and repeats. <sup class="cite"><a href="#src-m00-1" data-src="1">1</a></sup></li>
     <li><strong><dfn data-term="harness" tabindex="0">Harness</dfn>.</strong> All the code around the model: it builds each request, runs the actions the model asks for, enforces limits and keeps records. <sup class="cite"><a href="#src-m00-2" data-src="2">2</a></sup></li>
@@ -12,7 +12,7 @@
   <p>Two more words are needed before the first run. A <dfn data-term="token" tabindex="0">token</dfn> is the unit a model reads and writes. One token is about four English characters, or three quarters of a word, by a rule of thumb that OpenAI published for its older models. <sup class="cite"><a href="#src-m00-8" data-src="8">8</a></sup> A <dfn data-term="tool call" tabindex="0">tool call</dfn> is a short structured message from the model that names a tool and its arguments, such as "read this file".</p>
   <p>The running example for the whole course is <code>shortlink</code>, a small URL-shortener service with about 12 files, about 40 tests and 30 numbered issues. The agent we study turns one issue into a tested patch. The code is in the course's <code>companion/</code> directory.</p>
   <aside class="callout" data-kind="key" data-title="One sentence to keep"><div class="callout-head"><span class="callout-kind">Key idea</span><span class="callout-title">One sentence to keep</span></div>
-    <p>The model proposes. Code around it acts, checks and remembers. Most of this course is about that code.</p>
+    <p>The model proposes actions. Code around the model executes them, checks the results and keeps the records. Most of this course is about that code.</p>
   </aside>
   <div class="check" data-answer="2">
     <p class="q">A team writes 50 fixed bug reports, each with a script that says whether the bug is fixed, and runs their agent on all 50 after every change. Which of the seven words names what they built?</p>
@@ -22,7 +22,7 @@
 </section>
 
 <section id="m00-one-run" data-title="Watch one run"><h2>Watch one run</h2>
-  <p>An agent run is a short sequence of model calls with ordinary program steps between them. Issue #3 of <code>shortlink</code> says that an expired link answers with HTTP status 200 (success) when it should answer 410 (gone). One test fails, and the fix belongs in one file. Here is a run, constructed for teaching. The tool names and output formats are those of the companion harness in <code>companion/harness/</code>.</p>
+  <p>An agent run is a short sequence of model calls with ordinary program steps between them. Issue #3 of <code>shortlink</code> says that an expired link answers with HTTP status 200 (success) when it should answer 410 (gone). One test fails, and the fix belongs in one file. The run below was constructed for teaching. The tool names and output formats are those of the companion harness in <code>companion/harness/</code>.</p>
   <figure class="codeblock" data-lang="text"><div class="codeblock-bar"><span class="codeblock-lang">text</span><button class="codeblock-copy" type="button" aria-label="Copy code">Copy</button></div><pre tabindex="0"><code>task  Issue #3: an expired link returns 200. It should return 410.
 
 1 model    run_tests()
@@ -35,9 +35,9 @@
   harness  ran the tests   -&gt; exit code 0, OK
 5 model    "resolve() now returns 410 for an expired link."
   harness  no tool call    -&gt; stop, reason: done</code></pre><figcaption>One run on issue #3. Each step is one model call. The model line is what it proposed; the harness line is what the code did and what came back.</figcaption></figure>
-  <p>Step through a similar scripted run in the lab below. It has seven model calls instead of five (it lists the directory and reads the test first), and its token counts are its own. It shows what the transcript hides: the size of the request sent on each call, and the tokens and dollars each step adds.</p>
+  <p>Step through a similar scripted run in the lab below. It has seven model calls instead of five (it lists the directory and reads the test first), and its token counts are its own. The lab also shows the size of the request sent on each call and the tokens and dollars each step adds. The transcript leaves these out.</p>
   <div class="lab" data-lab="loop" data-props="{&quot;scenario&quot;:&quot;fix-test&quot;,&quot;mode&quot;:&quot;watch&quot;}" data-predict="Before you step: at which step does the request sent to the model become largest, and roughly how many times larger is it than the first request?"></div>
-  <p>Notice three things. The model never touches a file: every line that changes the world is a harness line. The request grows at every step, because the harness sends the whole history again. And the run stops because code decided it should, when a reply arrived with no tool call in it.</p>
+  <p>The model never touches a file. Every file write and test run in the transcript is on a harness line. The request grows at every step because the harness resends the whole history. The harness stops the run when a reply arrives with no tool call in it.</p>
   <figure class="fig">
     <svg viewBox="0 0 640 300" role="img" aria-label="Sequence diagram with three lifelines: model API, harness, and working copy. The harness sends messages and tool definitions to the model, the model returns a tool call, the harness checks policy and runs the tool in the working copy, the result comes back, and the harness appends it and calls the model again.">
       <rect class="ln fill-surface" x="20" y="14" width="150" height="40" rx="6"></rect>
@@ -62,8 +62,8 @@
     </svg>
   <figcaption><span class="fig-n">Figure 0.1</span> One step of the run. The model returns a request. The harness checks it, executes it and appends the result to the history it will send next time.</figcaption></figure>
   <h3>What an agent physically is</h3>
-  <p>An agent is a process on a computer: your laptop, a build server or a rented cloud machine. It holds a list of messages, sends that list over HTTPS to a model API (the provider's web endpoint that runs the model), and receives text back. The model itself runs in the provider's data centre and has no access to your files. When the reply contains a tool call, the process validates it, checks it against its rules about what may be touched (its policy), executes it locally, then appends the result to the list. <sup class="cite"><a href="#src-m00-9" data-src="9">9</a></sup></p>
-  <p>A chat app is the same construction with someone else's code in the middle. The ChatGPT app keeps your conversation, resends it, and runs tools such as web search on your behalf. It is a harness you did not write and cannot inspect. Building agents means writing that middle yourself.</p>
+  <p>An agent is a process on a computer, such as your laptop, a build server or a rented cloud machine. It holds a list of messages, sends that list over HTTPS to a model API (the provider's web endpoint that runs the model), and receives text back. The model itself runs in the provider's data centre and has no access to your files. When the reply contains a tool call, the process validates it, checks it against its rules about what may be touched (its policy), executes it locally, then appends the result to the list. <sup class="cite"><a href="#src-m00-9" data-src="9">9</a></sup></p>
+  <p>A chat app is the same construction with someone else's code in the middle. The ChatGPT app keeps your conversation, resends it, and runs tools such as web search on your behalf. Its harness is code you did not write and cannot inspect. Building an agent means writing that code.</p>
   <div class="check" data-answer="1">
     <p class="q">In step 3 of the transcript, which component wrote the new content of <code>shortlink/api.py</code> to disk?</p>
     <ol><li>The model, through the API</li><li>The harness, after checking the path</li><li>The test runner</li><li>The provider's data centre</li></ol>
@@ -72,14 +72,14 @@
 </section>
 
 <section id="m00-one-prompt" data-title="Why not one big prompt"><h2>Why not one big prompt</h2>
-  <p>One prompt cannot fix issue #3 alone, because a model call can do one thing: turn the text it is given into more text. Three things are missing, and each is a job for code.</p>
-  <p><strong>It cannot act.</strong> A reply that says "change <code>resolve()</code> to return 410" changes nothing. Someone has to apply the edit. In the tool-call protocol the model emits a request and a separate program decides whether to run it. <sup class="cite"><a href="#src-m00-9" data-src="9">9</a></sup> If you paste the patch into the file yourself, you are the harness.</p>
-  <p><strong>It cannot check.</strong> The model's statement that the patch works is a prediction. Evidence comes from the environment: the test either passes or fails when run. In the transcript, step 4 exists only to produce that evidence. A single prompt has no step 4.</p>
-  <p><strong>It cannot remember past its window.</strong> The model API is stateless: it keeps nothing between calls, so each call must carry everything the model needs. <sup class="cite"><a href="#src-m00-9" data-src="9">9</a></sup> The limit on one call is the <dfn data-term="context window" tabindex="0">context window</dfn>. As a dated example, GPT-6.3 Astra lists a window of about one million tokens. <sup class="cite"><a href="#src-m00-10" data-src="10">10</a></sup> </p>
+  <p>A model call turns the text it is given into more text. One prompt cannot fix issue #3, because it cannot edit the file, cannot run the test and cannot hold more than one context window. Code has to supply each of these.</p>
+  <p><strong>It cannot act.</strong> A reply that says "change <code>resolve()</code> to return 410" changes nothing. Someone has to apply the edit. In the tool-call protocol the model emits a request and a separate program decides whether to run it. <sup class="cite"><a href="#src-m00-9" data-src="9">9</a></sup> A person who pastes the patch into the file is acting as the harness.</p>
+  <p><strong>It cannot check.</strong> The model's statement that the patch works is a prediction. Evidence comes from the environment, where the test passes or fails when run. In the transcript, step 4 produces that evidence. A single prompt returns its reply before anything like step 4 can run.</p>
+  <p><strong>It cannot remember past its window.</strong> The model API is stateless. It keeps nothing between calls, so each call must carry everything the model needs. <sup class="cite"><a href="#src-m00-9" data-src="9">9</a></sup> The limit on one call is the <dfn data-term="context window" tabindex="0">context window</dfn>. As a dated example, GPT-6.3 Astra lists a window of about one million tokens. <sup class="cite"><a href="#src-m00-10" data-src="10">10</a></sup> </p>
   <p>All of <code>shortlink</code> fits in such a window. A production repository with years of history does not, and a run that lasts hours produces more tool output than any window holds.</p>
-  <p>So the one-big-prompt plan fails on mechanism, and a stronger model does not change the mechanism. A stronger model proposes better edits. It still cannot run a test it was never allowed to run, and it cannot respect a permission boundary that nobody wrote. <a class="xref" data-m="m02" href="#/m/m02">Module 2</a> takes the model apart as a component, including what its improvements do and do not fix.</p>
-  <aside class="callout" data-kind="pitfall" data-title="You are the loop"><div class="callout-head"><span class="callout-kind">Pitfall</span><span class="callout-title">You are the loop</span></div>
-    <p>Pasting an error message back into a chat window and asking again is a loop with a human evaluator. It works. It also costs your attention on every pass and stops when you stop. Writing the loop as code is what lets it run while nobody watches, which is why its stop rule matters (<a class="xref" data-m="m07" href="#/m/m07">Module 7</a>).</p>
+  <p>A stronger model proposes better edits. Running the tests and enforcing a permission boundary stay with the harness whatever the model. <a class="xref" data-m="m02" href="#/m/m02">Module 2</a> takes the model apart as a component, including which failures a better model removes.</p>
+  <aside class="callout" data-kind="pitfall" data-title="Pasting errors back by hand"><div class="callout-head"><span class="callout-kind">Pitfall</span><span class="callout-title">Pasting errors back by hand</span></div>
+    <p>Pasting an error message back into a chat window and asking again is a loop with a human evaluator. It works and needs your attention on every pass. A loop written as code runs while nobody watches, so it needs a stop rule written in code (<a class="xref" data-m="m07" href="#/m/m07">Module 7</a>).</p>
   </aside>
   <div class="check" data-answer="3">
     <p class="q">You give a model the whole <code>shortlink</code> repository and issue #3 in one prompt and get back a patch. What do you know about the patch?</p>
@@ -89,7 +89,7 @@
 </section>
 
 <section id="m00-stack" data-title="The stack is a convention"><h2>The stack is a convention</h2>
-  <p>The 2026 vocabulary sorts the code around a model into layers, and the layering is a convention about who is responsible for what. It comes from practitioner essays, and nobody has tested it as a theory. One X article draws five layers: model, harness, loop, graph, and a workflow on top (this course calls the top layer organisation). We saw that article only as excerpts in search results. <sup class="cite"><a href="#src-m00-11" data-src="11">11</a></sup> Readable essays from the same months agree on the division of labour. <sup class="cite"><a href="#src-m00-12" data-src="12">12</a><span>,</span><a href="#src-m00-13" data-src="13">13</a></sup></p>
+  <p>The 2026 vocabulary sorts the code around a model into layers, each responsible for one kind of decision. The layering comes from practitioner essays and has not been tested. One X article draws five layers: model, harness, loop, graph, and a workflow on top (this course calls the top layer organisation). We saw that article only as excerpts in search results. <sup class="cite"><a href="#src-m00-11" data-src="11">11</a></sup> Readable essays from the same months agree on the division of labour. <sup class="cite"><a href="#src-m00-12" data-src="12">12</a><span>,</span><a href="#src-m00-13" data-src="13">13</a></sup></p>
   <figure class="fig">
     <svg viewBox="0 0 640 316" role="img" aria-label="Five stacked layers. Organisation: who owns the outcome; failure owned: nobody may approve the merge. Graph: choose the next job; failure: two workers take one job. Loop: attempt, evaluate, recover; failure: done reported with a failing test. Harness: context, tools, policy, state; failure: a write outside the repository. Model: propose the next action; failure: a wrong edit proposed.">
       <text class="tx2" x="24" y="22" font-size="14">layer</text>
@@ -117,9 +117,9 @@
       <text class="tx2" x="400" y="285" font-size="14">a wrong edit proposed</text>
     </svg>
   <figcaption><span class="fig-n">Figure 0.2</span> The stack as used in this course. Each layer has one job and owns one kind of failure. The three middle layers are all code around the model.</figcaption></figure>
-  <p>The word harness is used in two sizes, and this course fixes one. In the layer diagram it is the narrow layer of context, tools, policy and state. In a source-code study of eleven shipped systems it means everything in an agent except the model, so that an agent is a model plus a harness. <sup class="cite"><a href="#src-m00-2" data-src="2">2</a></sup> We use the second, wider meaning throughout.</p>
+  <p>The word harness has two common meanings. In the layer diagram it is the narrow layer of context, tools, policy and state. In a source-code study of eleven shipped systems it means everything in an agent except the model, so that an agent is a model plus a harness. <sup class="cite"><a href="#src-m00-2" data-src="2">2</a></sup> We use the second, wider meaning throughout.</p>
   <p>Loop and graph then name two responsibilities that live inside that code or sit above it. The loop decides whether one attempt is finished. The graph decides which job runs next.</p>
-  <p>The layering earns its place by assigning failures. When a run goes wrong, ask which layer had the job.</p>
+  <p>When a run goes wrong, use the layers to find the code that had the job.</p>
   <ul>
     <li>The model owns a bad proposal.</li>
     <li>The harness owns an action that should have been refused, or a fact that fell out of the context.</li>
@@ -159,7 +159,7 @@
     <p>Output: 1,100 tokens at $40 per million is <span class="math"><math><mrow><mn>1,100</mn><mo>×</mo></mrow><mrow><mn>40</mn><mi>/</mi><mn>1,000,000</mn><mo>=</mo></mrow><mrow><mi>$</mi><mn>0.044</mn></mrow></math></span>.</p>
     <p>The run costs <span class="math"><math><mrow><mn>0.080</mn><mo>+</mo></mrow><mrow><mn>0.044</mn><mo>=</mo></mrow><mrow><mi>$</mi><mn>0.124</mn></mrow></math></span>, about 12 cents. Twenty such runs, enough for a small eval, cost <span class="math"><math><mrow><mn>20</mn><mo>×</mo></mrow><mrow><mn>0.124</mn><mo>=</mo></mrow><mrow><mi>$</mi><mn>2.48</mn></mrow></math></span>.</p>
   </aside>
-  <p>Look at the input column. The finished conversation is about 3,160 tokens long (3,100 read at the last step plus 60 written). The bill counts 10,000 input tokens, about three times as many, because the first 600 tokens were sent five times and the file was sent three times. Longer runs make this ratio worse. <a class="xref" data-m="m05" href="#/m/m05">Module 5</a> does that arithmetic and shows how caching changes it.</p>
+  <p>The finished conversation is about 3,160 tokens long (3,100 read at the last step plus 60 written). The bill counts 10,000 input tokens, about three times as many, because the first 600 tokens were sent five times and the file was sent three times. Longer runs make this ratio worse. <a class="xref" data-m="m05" href="#/m/m05">Module 5</a> does that arithmetic and shows how caching changes it.</p>
   <p>List price is also a poor guide to cost per task. An independent index measured two flagship models with the same $8 and $40 list price at $6.13 and $26.54 per task on its benchmark suite (measured), and the costlier one wrote about six times as many output tokens. <sup class="cite"><a href="#src-m00-14" data-src="14">14</a></sup> The quantity to track is dollars per finished task, which <a class="xref" data-m="m16" href="#/m/m16">Module 16</a> develops.</p>
   <div class="check" data-answer="1">
     <p class="q">The same run (10,000 input tokens, 1,100 output tokens) is sent to a cheaper model priced at $2 per million input tokens and $10 per million output tokens. What does it cost?</p>
@@ -173,7 +173,7 @@
   <p>Every number in the course carries one of three evidence labels, stated in the sentence.</p>
   <ul>
     <li><strong>Measured.</strong> A result with a method and a denominator. When the maker of a product ran the test on its own product, we say vendor-measured.</li>
-    <li><strong>Self-reported.</strong> One practitioner's account of their own work. Useful, and unverified.</li>
+    <li><strong>Self-reported.</strong> One practitioner's account of their own work. It is useful and unverified.</li>
     <li><strong>Our reasoning.</strong> An argument or a calculation made in this course from stated assumptions. The token table above is an example.</li>
   </ul>
   <p>The vocabulary arrived in a sequence, one term every few months. The dates below come from a secondary article that traced first uses, and credit for several terms is contested. <sup class="cite"><a href="#src-m00-15" data-src="15">15</a></sup></p>
@@ -182,7 +182,7 @@
       <thead><tr><th>Term</th><th>Named or popularised</th><th>Hype check</th></tr></thead>
       <tbody>
         <tr><td>MCP</td><td>Nov 2024 <sup class="cite"><a href="#src-m00-6" data-src="6">6</a></sup></td><td>A connector format. It adds reach, and every connected tool is new input the agent will trust (<a class="xref" data-m="m15" href="#/m/m15">Module 15</a>).</td></tr>
-        <tr><td>Context engineering</td><td>Jun 2025</td><td>Choosing what goes into the context window on each call. Names a real budget: the window is finite and billed on every call.</td></tr>
+        <tr><td>Context engineering</td><td>Jun 2025</td><td>Choosing what goes into the context window on each call. It names a real budget, because the window is finite and billed on every call.</td></tr>
         <tr><td>Harness engineering</td><td>Feb 2026</td><td>Measured on two coding benchmarks with 30 tasks each: harness choice moved success by about 2 and 5 points, and cost by up to 5x. <sup class="cite"><a href="#src-m00-16" data-src="16">16</a></sup></td></tr>
         <tr><td>Loop engineering</td><td>Jun 2026</td><td>Measured: 217 of about 36,600 scanned public repositories, about 0.59%, ran a confirmed autonomous loop. <sup class="cite"><a href="#src-m00-3" data-src="3">3</a></sup></td></tr>
         <tr><td>Graph engineering</td><td>Jul 2026</td><td>A loop is already a small graph, and the mechanics are older than the label. <sup class="cite"><a href="#src-m00-17" data-src="17">17</a></sup></td></tr>
@@ -191,8 +191,8 @@
     </table>
   </div>
   <aside class="callout" data-kind="hype" data-title="Reading a hype post"><div class="callout-head"><span class="callout-kind">Hype check</span><span class="callout-title">Reading a hype post</span></div>
-    <p>One account's posts, seen by us only as search-result excerpts, follow a template: a named lab or person "just dropped" a course, then the ladder of words (prompts, agents, loops, graphs), then a percentage of engineers said to work this way. <sup class="cite"><a href="#src-m00-19" data-src="19">19</a></sup> Across reposts of the same clip, months apart, the percentage rose. No source was attached either time.</p>
-    <p>Apply the labels. The figure is neither measured (no method, no denominator) nor self-reported (no named person reporting their own work). It gets no label, so it gets no weight. The ladder of words in such a post is real vocabulary. The number riding on it is decoration.</p>
+    <p>One account's posts, seen by us only as search-result excerpts, follow a template: a named lab or person has "dropped" a course, then the ladder of words (prompts, agents, loops, graphs), then a percentage of engineers said to work this way. <sup class="cite"><a href="#src-m00-19" data-src="19">19</a></sup> Across reposts of the same clip, months apart, the percentage rose. No source was attached either time.</p>
+    <p>The figure is neither measured (no method, no denominator) nor self-reported (no named person reporting their own work). It earns no evidence label and gets no weight in this course.</p>
   </aside>
-  <p>For every new term or release, ask three questions. Which number does it change: the chance that an attempt succeeds, the chance that a wrong result is accepted, or the cost? Who measured it? Against what baseline? <a class="xref" data-m="m01" href="#/m/m01">Module 1</a> starts with the first decision those questions inform: whether a task needs an agent at all.</p>
+  <p>For every new term or release, find out which number it changes (the chance that an attempt succeeds, the chance that a wrong result is accepted, or the cost), who measured it, and against what baseline. <a class="xref" data-m="m01" href="#/m/m01">Module 1</a> starts with the first decision those questions inform: whether a task needs an agent at all.</p>
 </section>

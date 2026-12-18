@@ -5,21 +5,21 @@
   "part": 1,
   "title": "What counts as an agent",
   "subtitle": "Who decides control flow, and the lowest rung that works",
-  "summary": "One test separates a workflow from an agent: whether code or the model picks the next step. A ladder of nine rungs, from no model at all to several agents, lets you place a task and justify the cheapest design that does it.",
+  "summary": "A system is a workflow when code picks the next step and an agent when the model picks it. A ladder of nine rungs, from no model at all to several agents, lets you place a task and justify the cheapest design that does it.",
   "capability": "Place a task on the ladder and justify the lowest rung that works.",
   "objectives": [
     "Apply the control-flow test to tell a workflow from an agent.",
-    "Recognise tasks that need no model, and say why a script wins there.",
+    "Recognise tasks that need no model, and say why a script is the better design there.",
     "Name the patterns Anthropic described in December 2024 and give a shortlink example of each.",
     "State what ReAct and CoALA each contribute to how agents are described."
   ],
   "takeaways": [
-    "The test: if code fixes the order of calls, it is a workflow. If the model picks the next step at run time, it is an agent.",
+    "If code fixes the order of calls, the system is a workflow. If the model picks the next step at run time, it is an agent.",
     "Two decisions define a rung: who picks the next step and who decides to stop.",
     "Rung zero has no model. When the rule can be written down, a script is cheaper, faster and gives the same answer every time.",
     "The pattern names (prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer) are Anthropic's, from December 2024. The ordering into a ladder is ours.",
     "Anthropic's advice is to use the simplest design that works and to start with direct API calls.",
-    "Vendor-measured token use: an agent about 4x a chat exchange, a multi-agent system about 15x, so each climb must buy something measurable.",
+    "Vendor-measured token use: an agent about 4x a chat exchange, a multi-agent system about 15x, so each climb should produce a measured gain.",
     "Most deployed systems are compound: code-controlled stages with a model-controlled loop inside one of them."
   ],
   "quiz": [
@@ -62,7 +62,7 @@
   ],
   "cards": [
     { "front": "What is the control-flow test?", "back": "Ask who picks the next step. If code fixes the order, it is a workflow. If the model picks at run time, it is an agent." },
-    { "front": "When does rung zero (no model) win?", "back": "When the rule can be written down exactly: the script costs no tokens, runs in milliseconds and returns the same answer every time." },
+    { "front": "When does rung zero (no model) win?", "back": "When the rule can be written down exactly. The script then costs no tokens, runs in milliseconds and returns the same answer every time." },
     { "front": "Which workflow patterns did Anthropic name in December 2024?", "back": "Prompt chaining, routing, parallelization (sectioning and voting), orchestrator-workers and evaluator-optimizer, all built on an augmented LLM." },
     { "front": "What is a compound AI system?", "back": "A system that solves a task with several interacting components, such as multiple model calls, retrievers and tools. Workflows and agents are both instances." },
     { "front": "What did ReAct contribute?", "back": "The cycle of free-text reasoning, an action, and an observation read before the next step. Today's tool loop has the same shape." },
@@ -74,7 +74,7 @@
     "title": "Place six tasks on the ladder",
     "phone": "A shortlink maintainer wants duplicate issues detected when a new issue arrives. There are 30 issues today. Which rung do you start on, and what observation would make you climb one rung?",
     "desk": {
-      "brief": "Place real tasks on the ladder and defend each placement against the rung below it. Use the 30 shortlink issues in companion/issues/ as the task list. The skill being tested is refusing a higher rung until the lower one has been shown to fail.",
+      "brief": "Place real tasks on the ladder and defend each placement against the rung below it. Use the 30 shortlink issues in companion/issues/ as the task list. The exercise tests whether you refuse a higher rung until the lower one has been shown to fail.",
       "steps": [
         "Pick six shortlink issues, including #3, #7, #12 and #19.",
         "For each, write the lowest rung you believe works and one sentence saying why the rung below fails.",
@@ -94,7 +94,7 @@
     { "term": "workflow", "def": "A system in which program code fixes the order of model and tool calls, and the model fills in steps without choosing the next one." },
     { "term": "agentic system", "def": "Anthropic's umbrella term covering both workflows and agents." },
     { "term": "compound AI system", "def": "A system that solves a task with several interacting components, such as multiple model calls, retrievers and external tools." },
-    { "term": "augmented LLM", "def": "One model call extended with retrieval, tools and memory: the building block of the workflow patterns." },
+    { "term": "augmented LLM", "def": "One model call extended with retrieval, tools and memory, used as the building block of the workflow patterns." },
     { "term": "prompt chaining", "def": "A fixed sequence of model calls in which each call consumes the previous output, with optional checks in code between them." },
     { "term": "routing", "def": "Classifying an input with a model, then dispatching it to one of a fixed set of specialised prompts or handlers." },
     { "term": "orchestrator-workers", "def": "A pattern in which one model call decomposes a task at run time, delegates the parts to worker calls and combines their results." },
@@ -124,7 +124,7 @@
 </script>
 
 <section id="test" data-title="The test: who decides control flow">
-  <p>One question sorts every system in this course: who picks the next step, your code or the model? Anthropic drew the line this way in December 2024. A <dfn>workflow</dfn> runs model and tool calls along paths that code fixed in advance. An agent is a system in which the model directs its own process and its own tool use at run time. <cite data-s="anthropic-bea"></cite></p>
+  <p>This course sorts every system by who picks the next step, the program code or the model. Anthropic drew the line this way in December 2024. A <dfn>workflow</dfn> runs model and tool calls along paths that code fixed in advance. An agent is a system in which the model directs its own process and its own tool use at run time. <cite data-s="anthropic-bea"></cite></p>
   <p>Anthropic's later short form is <q>LLMs autonomously using tools in a loop</q> <cite data-s="anthropic-context"></cite>, where LLM stands for large language model. Its umbrella term for both kinds is <dfn>agentic system</dfn>.</p>
   <p>Other definitions are in circulation. The classical one from 1995 calls anything an agent that perceives an environment and acts on it, which admits a thermostat. <cite data-s="cs329z-l1"></cite> Stanford's CS329Z describes a model core with planning, memory and tools, acting and observing in a loop. <cite data-s="cs329z-l1"></cite> We adopt the control-flow test because it can be applied to a diagram or a source file in a minute.</p>
   <figure class="fig" data-caption="The same three calls under two owners. Left: code fixes the order. Right: the model chooses the next call each turn and the harness executes it.">
@@ -158,7 +158,7 @@
       <text class="tx2" x="480" y="228" font-size="14" text-anchor="middle">order chosen during the run</text>
     </svg>
   </figure>
-  <p>The test has a second half: who decides to stop? In a workflow, code stops when the last stage returns. In an agent, the model signals that it is finished, and the harness bounds that decision with caps on steps, tokens and time. These two decisions, next step and stop, are the coordinates for everything below.</p>
+  <p>The second half of the test is who decides to stop. In a workflow, code stops when the last stage returns. In an agent, the model signals that it is finished, and the harness bounds that decision with caps on steps, tokens and time.</p>
   <div class="check" data-answer="1">
     <p class="q">A script calls a model to summarise an issue, then calls it again to draft a reply from the summary, then posts the reply. The model is called twice. Is this an agent under the control-flow test?</p>
     <ol><li>Yes, because a model is called more than once</li><li>No: code fixed both steps and their order, so it is a workflow</li><li>Yes, because it posts a reply to the outside world</li><li>It depends on which model is used</li></ol>
@@ -167,9 +167,9 @@
 </section>
 
 <section id="rung-zero" data-title="Rung zero: no model at all">
-  <p>The cheapest design has no model in it, and it should be ruled out before anything else is considered. If the rule that maps input to output can be written down exactly, a script, a SQL query or a regular expression will do the job.</p>
+  <p>The cheapest design has no model in it. Rule it out before considering anything else. If the rule that maps input to output can be written down exactly, a script, a SQL query or a regular expression will do the job.</p>
   <p><code>shortlink</code> has several such jobs. Deleting expired links is one SQL statement that compares an expiry time with the clock. Checking that a requested short code uses only permitted characters is a pattern match. Counting hits per link is a query. None of these has a judgment call in it.</p>
-  <p>Compare the two designs on four properties. This comparison is our reasoning from how the components work.</p>
+  <p>The comparison below is our reasoning from how the components work.</p>
   <div class="table">
     <table>
       <thead><tr><th>Property</th><th>Script</th><th>Model call</th></tr></thead>
@@ -181,7 +181,7 @@
       </tbody>
     </table>
   </div>
-  <p>A model earns its place when the rule cannot be written down: the input is free text, the cases are open-ended, or a correct answer needs reading and judgment. Deciding whether a new issue duplicates an old one is such a case once wording varies. Even there, a cheap rule can run first and pass only the unclear cases to a model.</p>
+  <p>A model is worth its cost when the rule cannot be written down, for example when the input is free text, the cases are open-ended, or a correct answer needs reading and judgment. Deciding whether a new issue duplicates an old one is such a case once wording varies. Even there, a cheap rule can run first and pass only the unclear cases to a model.</p>
   <p>Anthropic's guidance points the same way. It advises finding the simplest solution that works and adding complexity only when it demonstrably improves results, and it notes that this can mean building no agentic system at all. It also advises starting with direct calls to the model API, since many patterns take a few lines of code. <cite data-s="anthropic-bea"></cite></p>
   <div class="check" data-answer="0">
     <p class="q">A <code>shortlink</code> operator wants every link created with a URL that is not <code>http</code> or <code>https</code> to be rejected. Which design fits?</p>
@@ -249,7 +249,7 @@
   <p>The lab asks a few questions about a task and returns the lowest rung that fits, with its reason. It numbers the same nine rungs from 1 (no model) to 9 (multi-agent), one higher than the list above.</p>
   <div class="lab" data-lab="ladder" data-props='{}'
        data-predict="Before you answer the lab's questions for issue #7 (rate limiting, docs and tests): which rung do you expect, and which single answer would move it one rung down?"></div>
-  <p>Notice which answers move the result. The count of model calls is never asked. What moves it is whether a fixed rule would do, whether the path is the same every time, whether the next step depends on what a tool returns, whether the parts are independent, whether a program can check the output, and whether one context window holds the material.</p>
+  <p>The lab's answer depends on whether a fixed rule would do, whether the path is the same every time, whether the next step depends on what a tool returns, whether the parts are independent, whether a program can check the output, and whether one context window holds the material. It does not ask how many model calls a design makes.</p>
   <aside class="callout" data-kind="pitfall" data-title="A critic with nothing to check against">
     <p>Rung 6 fits when the criteria are clear and iteration measurably helps. <cite data-s="anthropic-bea"></cite> A Stanford CS329Z lecture reports that self-critique with no external feedback can reduce performance. <cite data-s="cs329z-l6"></cite> Give the evaluator a test, a rubric or a schema, or stay on a lower rung.</p>
   </aside>
@@ -261,14 +261,14 @@
 </section>
 
 <section id="spectrum" data-title="Compound systems: agent is a spectrum">
-  <p>Deployed systems rarely sit on one rung, so "is it an agent?" is better asked as "which decisions does the model own?" A February 2024 essay from Berkeley gave the general category a name. A <dfn>compound AI system</dfn> solves a task with several interacting components, such as multiple model calls, retrievers and external tools, where the alternative is one call to one model. <cite data-s="zaharia-compound"></cite> Workflows and agents are both compound systems.</p>
+  <p>Deployed systems rarely sit on one rung, so the useful classification is which decisions the model owns. A February 2024 essay from Berkeley gave the general category a name. A <dfn>compound AI system</dfn> solves a task with several interacting components, such as multiple model calls, retrievers and external tools, where the alternative is one call to one model. <cite data-s="zaharia-compound"></cite> Workflows and agents are both compound systems.</p>
   <p>A realistic <code>shortlink</code> pipeline shows the mix. A script drops spam by rule (rung 0). A router labels what remains (rung 3). Bugs go to an agent loop that produces a patch (rung 7). Code then runs the test suite and decides whether the patch is accepted.</p>
-  <p>The model owns the next step inside one stage only. Code owns the order of stages and the final verdict.</p>
-  <p>Each rung climbed is paid for. Anthropic states the trade plainly: agentic systems give up latency and cost in exchange for task performance. <cite data-s="anthropic-bea"></cite> Its own figures, vendor-measured on its research product, put an agent at about 4 times the tokens of a chat exchange and a multi-agent system at about 15 times. <cite data-s="anthropic-multi"></cite></p>
+  <p>In this pipeline the model chooses the next step only inside the agent stage. Code sets the order of the stages and accepts or rejects the patch.</p>
+  <p>Anthropic states that agentic systems give up latency and cost in exchange for task performance. <cite data-s="anthropic-bea"></cite> Its own figures, vendor-measured on its research product, put an agent at about 4 times the tokens of a chat exchange and a multi-agent system at about 15 times. <cite data-s="anthropic-multi"></cite></p>
   <aside class="callout" data-kind="math" data-title="The price of the top rung">
     <p>Both multipliers are relative to chat. Multi-agent against one agent is therefore <span class="tex">15 / 4 = 3.75</span> times the tokens. These are one vendor's figures for one product. Use them as an order of magnitude.</p>
   </aside>
-  <p>The comparison a skeptic asks for is the rung below at the same budget. A 2024 analysis of agent benchmarks found that reporting accuracy alone misleads, and argued for reporting cost beside accuracy. <cite data-s="kapoor"></cite> <a class="xref" data-m="m08">Module 8</a> sets up that comparison.</p>
+  <p>The fair comparison for any rung is the rung below it at the same budget. A 2024 analysis of agent benchmarks found that reporting accuracy alone misleads, and argued for reporting cost beside accuracy. <cite data-s="kapoor"></cite> <a class="xref" data-m="m08">Module 8</a> sets up that comparison.</p>
   <aside class="callout" data-kind="key" data-title="The rule for this course">
     <p>Start on the lowest rung that could work. Climb one rung only when a measurement shows the lower one failing, and record what the climb cost.</p>
   </aside>
@@ -280,11 +280,11 @@
 </section>
 
 <section id="reference-models" data-title="Two reference models: ReAct and CoALA">
-  <p>Two papers supply most of the vocabulary used to describe what happens inside the top rungs. One contributes the cycle and the other the parts list.</p>
-  <p><strong><dfn>ReAct</dfn></strong> (Yao et al., October 2022) is a prompting pattern. The model writes a short piece of reasoning, then an action, then reads an observation from the environment before reasoning again. With one or two worked examples in the prompt, the paper measured gains of 34 points on ALFWorld (a text-based household game) and 10 points on WebShop (a simulated shopping site), in absolute success rate, over imitation and reinforcement learning baselines. <cite data-s="react"></cite> Those are 2022 models.</p>
-  <p>The lasting contribution is the cycle: the run in <a class="xref" data-m="m00">Module 0</a> is five turns of it. In current models the reasoning step is often a built-in reasoning budget (tokens the model spends thinking before it answers, <a class="xref" data-m="m02">Module 2</a>), which is our reading and not the paper's claim.</p>
+  <p>Most of the vocabulary for the inside of the top rungs comes from two papers. ReAct describes the reason, act, observe cycle, and CoALA gives a parts list for any language agent.</p>
+  <p><strong><dfn>ReAct</dfn></strong> (Yao et al., October 2022) is a prompting pattern. The model writes a short piece of reasoning, then an action, then reads an observation from the environment before reasoning again. With one or two worked examples in the prompt, the paper measured gains of 34 points on ALFWorld (a text-based household simulation) and 10 points on WebShop (a simulated shopping site), in absolute success rate, over imitation and reinforcement learning baselines. <cite data-s="react"></cite> Those are 2022 models.</p>
+  <p>The run in <a class="xref" data-m="m00">Module 0</a> is five turns of this cycle. In current models the reasoning step is often a built-in reasoning budget (tokens the model spends thinking before it answers, <a class="xref" data-m="m02">Module 2</a>). That mapping is our reading and goes beyond the paper.</p>
   <p><strong><dfn>CoALA</dfn></strong> (Sumers et al., September 2023) is a descriptive framework. It characterises any language agent by three things. Memory has four modules: working (the active state), episodic (past experience), semantic (knowledge about the world) and procedural (the model's weights plus the agent's code). Actions are external, on the environment, or internal: retrieve from memory, reason, or learn by writing to memory. A decision cycle proposes, evaluates and selects an action, executes it and observes. <cite data-s="coala"></cite></p>
-  <p>CoALA's use is as a checklist. Applied to the <code>shortlink</code> agent, in our mapping: working memory is the message list, procedural memory is the harness code and the model, semantic memory is the repository's documentation, and episodic memory is empty, because the agent keeps nothing from earlier runs. That empty slot is a design decision, and <a class="xref" data-m="m05">Module 5</a> returns to it.</p>
+  <p>CoALA works as a checklist. Applied to the <code>shortlink</code> agent, in our mapping: working memory is the message list, procedural memory is the harness code and the model, semantic memory is the repository's documentation, and episodic memory is empty, because the agent keeps nothing from earlier runs. That empty slot is a design decision, and <a class="xref" data-m="m05">Module 5</a> returns to it.</p>
   <div class="check" data-answer="1">
     <p class="q">After each run, the <code>shortlink</code> agent appends a line to a notes file saying which test command worked. Later runs read the file. In CoALA's terms, what was added?</p>
     <ol><li>A new external action only</li><li>A learning action that writes long-term memory, and a retrieval action that reads it</li><li>A larger working memory</li><li>A second decision cycle</li></ol>
@@ -312,8 +312,8 @@
       </tbody>
     </table>
   </div>
-  <p>Read the right-hand column from top to bottom. Until 2024 the additions are ideas about what the model does. From 2024 they are about the system around it: components, interfaces, patterns, harnesses. That shift is why the next module treats the model as one component, and why the modules after it are about everything else.</p>
+  <p>In the right-hand column, the additions before 2024 are ideas about what the model does. From 2024 they concern the system around it: components, interfaces, patterns and harnesses. The next module therefore treats the model as one component, and the modules after it cover the rest of the system.</p>
   <aside class="callout" data-kind="hype" data-title="A launch number and its baseline">
-    <p>Devin's launch claimed 13.86% of SWE-bench issues (real GitHub issues from open-source Python projects) resolved unassisted. The baselines it was compared with had been told which file to fix. <cite data-s="devin-vb"></cite> Two months later SWE-agent reported 12.5% with an open harness. <cite data-s="swe-agent"></cite> A first-of-its-kind number is only as informative as the comparison beside it.</p>
+    <p>Devin's launch claimed 13.86% of SWE-bench issues (real GitHub issues from open-source Python projects) resolved unassisted. The baselines it was compared with had been told which file to fix. <cite data-s="devin-vb"></cite> Two months later SWE-agent reported 12.5% with an open harness. <cite data-s="swe-agent"></cite></p>
   </aside>
 </section>

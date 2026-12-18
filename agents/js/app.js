@@ -13,7 +13,7 @@ const main = $('#view'), live = $('#live'), dock = $('#dock'), dialog = $('#shee
 const scrolls = new Map(); let seq = 0, cleanup = null, curK = null, kSeq = Date.now(), course = null, lastDock = null, first = true;
 
 // ---- theme ----
-const PAPER = { light: '#F4F6FA', dark: '#0F2542' };
+const PAPER = { light: '#FFFFFF', dark: '#141414' };
 function applyTheme(t) {
   const root = document.documentElement, metas = $$('meta[name="theme-color"]');
   if (t === 'light' || t === 'dark') { root.dataset.theme = t; metas.forEach(m => { m.content = PAPER[t]; }); }

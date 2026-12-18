@@ -59,7 +59,7 @@ export function hostLab(el, opts = {}) {
       if (typeof mod.default !== 'function') throw new Error('no default export');
     } catch (e) { console.warn(`lab ${name} could not be loaded`, e); return missing('This lab is not available yet. The section reads without it.'); }
     if (!predict || opts.gateDone) return open();
-    frame('gate', `<div class="lab-gate"><p class="lab-gate-k">Predict first</p><p class="lab-gate-q">${esc(predict)}</p><button class="btn btn--primary" type="button">I have a number in mind</button></div>`, mod.title);
+    frame('gate', `<div class="lab-gate"><p class="lab-gate-k">Before you start</p><p class="lab-gate-q">${esc(predict)}</p><button class="btn btn--primary" type="button">Open the lab</button></div>`, mod.title);
     el.querySelector('.lab-gate .btn').addEventListener('click', () => { opts.onGate?.(); open(); el.querySelector('.lab-body').setAttribute('tabindex', '-1'); el.querySelector('.lab-body').focus({ preventScroll: true }); });
   };
 

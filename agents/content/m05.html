@@ -1,15 +1,15 @@
 <section id="m05-budget" data-title="A budget spent on every turn"><h2>A budget spent on every turn</h2>
-<p>The model keeps nothing between calls, so every call re-sends everything: the system prompt, the tool definitions, the task and the whole history so far. The loop in <a class="xref" data-m="m04" href="#/m/m04">Module 4</a> does this in plain sight, passing the full <code>messages</code> list to <code>complete</code> on each step. Codex does the same against OpenAI's API, re-sending the full history on each request so that requests stay stateless. <sup class="cite"><a href="#src-m05-1" data-src="1">1</a></sup> <dfn data-term="context engineering" tabindex="0">Context engineering</dfn> is the work of choosing that token set at every step. <sup class="cite"><a href="#src-m05-2" data-src="2">2</a></sup></p>
+<p>The model keeps nothing between calls, so every call re-sends everything: the system prompt, the tool definitions, the task and the whole history so far. The loop in <a class="xref" data-m="m04" href="#/m/m04">Module 4</a> passes the full <code>messages</code> list to <code>complete</code> on each step. Codex does the same against OpenAI's API, re-sending the full history on each request so that requests stay stateless. <sup class="cite"><a href="#src-m05-1" data-src="1">1</a></sup> <dfn data-term="context engineering" tabindex="0">Context engineering</dfn> is the work of choosing that token set at every step. <sup class="cite"><a href="#src-m05-2" data-src="2">2</a></sup></p>
 <p>The cost of re-sending has a closed form under three assumptions. The prefix (system prompt, tool definitions, task) has a fixed size of <span class="math"><math><mi>S</mi></math></span> tokens. Each turn appends <span class="math"><math><mi>d</mi></math></span> tokens of reply and tool results. Nothing is cached and nothing is removed. Then turn <span class="math"><math><mi>t</mi></math></span> sends <span class="math"><math><mrow><mi>S</mi><mo>+</mo></mrow><mrow><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="false">)</mo><mi>d</mi></mrow></math></span> input tokens, and a run of <span class="math"><math><mi>T</mi></math></span> turns sends</p>
 <div class="math-block" tabindex="0"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>C</mi><mtext>plain</mtext></msub><mo form="prefix" stretchy="false">(</mo><mi>T</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mrow><munderover><mo movablelimits="false">∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover></mrow><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>S</mi><mo>+</mo><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="false">)</mo><mi>d</mi><mo fence="true" symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo><mo>=</mo><mi>T</mi><mi>S</mi><mo>+</mo><mfrac><mrow><mi>d</mi><mspace width="0.1667em"></mspace><mi>T</mi><mo form="prefix" stretchy="false">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo form="postfix" stretchy="false" lspace="0em" rspace="0em">)</mo></mrow><mn>2</mn></mfrac><mi>.</mi></mrow></math></div>
 <p>The first term is linear in the number of turns and the second is quadratic. The history term is the larger one once <span class="math"><math><mrow><mi>T</mi><mo>&gt;</mo></mrow><mrow><mn>1</mn><mo>+</mo></mrow><mrow><mn>2</mn><mi>S</mi><mi>/</mi><mi>d</mi></mrow></math></span>.</p>
 <aside class="callout" data-kind="math" data-title="A 30-turn run on shortlink"><div class="callout-head"><span class="callout-kind">Math</span><span class="callout-title">A 30-turn run on shortlink</span></div>
 <p>Take <span class="math"><math><mrow><mi>S</mi><mo>=</mo></mrow><mrow><mn>6,000</mn></mrow></math></span> tokens and <span class="math"><math><mrow><mi>d</mi><mo>=</mo></mrow><mrow><mn>1,500</mn></mrow></math></span> tokens per turn, a file window or a test log each time. These sizes are our assumption for a run on issue #7.</p>
 <div class="math-block" tabindex="0"><math display="block" class="tml-display" style="display:block math;"><mrow><msub><mi>C</mi><mtext>plain</mtext></msub><mo form="prefix" stretchy="false">(</mo><mn>30</mn><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mn>30</mn><mo>⋅</mo><mn>6,000</mn><mo>+</mo><mn>1,500</mn><mo>⋅</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mn>30</mn><mo>⋅</mo><mn>29</mn></mrow><mn>2</mn></mfrac></mstyle><mo>=</mo><mn>180,000</mn><mo>+</mo><mn>652,500</mn><mo>=</mo><mn>832,500</mn></mrow></math></div>
-<p>The last turn alone sends 49,500 tokens. History is 78% of the total. The two terms are equal at 9 turns, and history is the larger from turn 10 on. Doubling the run to 60 turns costs 3,015,000 tokens: 3.6 times as much for twice the work.</p>
+<p>The last turn alone sends 49,500 tokens. History is 78% of the total. The two terms are equal at 9 turns, and history is the larger from turn 10 on. Doubling the run to 60 turns costs 3,015,000 tokens, 3.6 times as much for twice the work.</p>
 </aside>
-<p>Two limits follow, and they arrive at different times. The bill grows from the first turn. The window, a hard cap on one request, is far away: at these sizes a 200,000-token window fills at turn 131. An agent can become expensive long before it overflows.</p>
-<p>The formula is a teaching model. Real turns vary in size, and the rest of this module is about breaking its assumptions on purpose.</p>
+<p>The window is a hard cap on one request, and at these sizes a 200,000-token window fills at turn 131. The cost of re-sending grows from the first turn, long before the window overflows.</p>
+<p>The formula is a teaching model, and real turns vary in size. Clearing, compaction and caching, described below, each break one of its assumptions on purpose.</p>
 <div class="check" data-answer="2">
   <p class="q">With <span class="math"><math><mrow><mi>S</mi><mo>=</mo></mrow><mrow><mn>4,000</mn></mrow></math></span> and <span class="math"><math><mrow><mi>d</mi><mo>=</mo></mrow><mrow><mn>1,000</mn></mrow></math></span>, from which turn count is the history term larger than the prefix term?</p>
   <ol>
@@ -23,31 +23,31 @@
 </section>
 
 <section id="m05-rot" data-title="Context rot: the evidence and its limit"><h2>Context rot: the evidence and its limit</h2>
-<p>Longer inputs were measurably worse inputs on the models of 2025, which is the second reason to keep a window small. <dfn data-term="context rot" tabindex="0">Context rot</dfn> is Chroma's name for the fall in recall and reasoning accuracy as input length grows. Two studies carry the evidence.</p>
+<p>On the models of 2025, accuracy measurably fell as inputs grew longer, which gives a second reason, after cost, to keep a window small. <dfn data-term="context rot" tabindex="0">Context rot</dfn> is Chroma's name for the fall in recall and reasoning accuracy as input length grows. Two studies carry the evidence.</p>
 <ul>
 <li><strong>Chroma, July 2025 (measured).</strong> All 18 models tested lost accuracy as the input grew, on tasks that are simple at short length. Distractors made the decline worse. On one memory benchmark every model did better with about 300 focused tokens than with about 113,000. <sup class="cite"><a href="#src-m05-3" data-src="3">3</a></sup></li>
 <li><strong>NoLiMa, ICML 2025 (measured).</strong> When the question shares few words with the passage that answers it, 11 of 13 models fell below half of their short-context score at 32,000 tokens. GPT-4o went from 99.3% to 69.7%. <sup class="cite"><a href="#src-m05-4" data-src="4">4</a></sup></li>
 </ul>
 <p>An older result from agent work points the same way. In the SWE-agent ablations of 2024, a harness that kept only the last five tool observations in full solved 18.0% of SWE-bench Lite against 15.0% with the full history (measured, one harness, one model generation). <sup class="cite"><a href="#src-m05-5" data-src="5">5</a></sup></p>
-<p>The usual explanation is that <span class="math"><math><mi>n</mi></math></span> tokens create on the order of <span class="math"><math><msup><mi>n</mi><mn>2</mn></msup></math></span> pairwise relations for attention to spread over, and that long sequences are rarer in training. <sup class="cite"><a href="#src-m05-2" data-src="2">2</a></sup> That is an argument, and the measurements above are what support it. They show a gradient. None of them shows a cliff at a fixed fill level.</p>
+<p>The usual explanation is that <span class="math"><math><mi>n</mi></math></span> tokens create on the order of <span class="math"><math><msup><mi>n</mi><mn>2</mn></msup></math></span> pairwise relations for attention to spread over, and that long sequences are rarer in training. <sup class="cite"><a href="#src-m05-2" data-src="2">2</a></sup> The explanation is an argument, supported by the measurements above. They show a gradient, and none shows a cliff at a fixed fill level.</p>
 <aside class="callout" data-kind="hype" data-title="&quot;Big windows made context engineering obsolete&quot;"><div class="callout-head"><span class="callout-kind">Hype check</span><span class="callout-title">"Big windows made context engineering obsolete"</span></div>
 <p>The measurements are from 2025 models. The research for this course found no replication on 2026 models, in either direction. Chroma sells a retrieval database, and its study does not separate length from task difficulty. <sup class="cite"><a href="#src-m05-3" data-src="3">3</a></sup></p>
-<p>So the accuracy claim is a hypothesis for current models. The cost claim from the previous section is arithmetic and holds at any window size. Test the first on your own tasks: run the same eval with a full history and with a trimmed one, and compare.</p>
+<p>For current models the accuracy claim is a hypothesis. The cost arithmetic of the previous section holds at any window size. To test the accuracy claim on your own tasks, run the same eval with a full history and with a trimmed one.</p>
 </aside>
 <div class="check" data-answer="1">
   <p class="q">A vendor says its new model has a 2 million token window, "so context management is no longer needed". Which reply is supported by this section and the last?</p>
   <ol>
-    <li>False: accuracy collapses once any window is half full.</li>
+    <li>False, because accuracy collapses once any window is half full.</li>
     <li>The window removes the overflow limit. Cost per turn still scales with what is sent, and the accuracy question needs a measurement on that model.</li>
-    <li>True: rot was a property of 2025 models and is fixed.</li>
+    <li>True, because rot was a property of 2025 models and is fixed.</li>
     <li>True, provided prompt caching is on.</li>
   </ol>
-  <p class="why">No source here measures a cliff, and none measures 2026 models. What survives a larger window is the arithmetic of re-sending and an open empirical question.</p>
+  <p class="why">No source here measures a cliff, and none measures 2026 models. A larger window leaves the arithmetic of re-sending in place and the empirical question open.</p>
 </div>
 </section>
 
 <section id="m05-moves" data-title="Four moves: write, select, compress, isolate"><h2>Four moves: write, select, compress, isolate</h2>
-<p>Every technique for managing a window is one of four moves, a grouping due to LangChain. <sup class="cite"><a href="#src-m05-6" data-src="6">6</a></sup> Each removes tokens from the request, and each has a price. The table reads them on the shortlink agent.</p>
+<p>LangChain groups every technique for managing a window into four moves. <sup class="cite"><a href="#src-m05-6" data-src="6">6</a></sup> Each removes tokens from the request at some cost. The table applies them to the shortlink agent.</p>
 <div class="table" tabindex="0"><table>
 <tbody><tr><th>Move</th><th>What it does</th><th>On shortlink</th><th>Price</th></tr>
 <tr><td>Write</td><td>Put information in a file outside the window and read it back when needed</td><td>A <code>NOTES.md</code> line: expiry is inclusive of the boundary second</td><td>One write, one read per session; notes go stale</td></tr>
@@ -55,10 +55,10 @@
 <tr><td>Compress</td><td>Replace content with a shorter version</td><td><code>run_tests</code> returns the exit code and the last 2,000 characters</td><td>Detail is lost; edits to history cost cache hits</td></tr>
 <tr><td>Isolate</td><td>Do part of the work in a separate window and return a summary</td><td>A helper explores the store layer and reports in a page</td><td>More tokens in total; see <a class="xref" data-m="m09" href="#/m/m09">Module 9</a></td></tr>
 </tbody></table></div>
-<p>The companion harness already makes two of these moves inside its tools. <code>read_file</code> returns at most 200 lines by default, with a first line that says which lines of how many. <code>search</code> stops at 50 hits. <code>run_tests</code> keeps the tail of the output, where a test runner prints its failures. A tool that bounds its own output is the cheapest context control there is, because it acts before the tokens enter the history and are re-sent on every later turn.</p>
-<p>The effect of a bound is easy to compute with the formula from the first section. An unbounded test log of 6,000 tokens, read at turn 5 of a 30-turn run, is re-sent on 25 later turns: 150,000 input tokens for one tool call. A 500-token tail costs 12,500.</p>
+<p>The companion harness already makes two of these moves inside its tools. <code>read_file</code> returns at most 200 lines by default, with a first line that says which lines of how many. <code>search</code> stops at 50 hits. <code>run_tests</code> keeps the tail of the output, where a test runner prints its failures. A tool that bounds its own output is the cheapest context control, because it acts before the tokens reach the history and are re-sent on every later turn.</p>
+<p>The formula from the first section prices a bound. An unbounded test log of 6,000 tokens, read at turn 5 of a 30-turn run, is re-sent on 25 later turns, which is 150,000 input tokens for one tool call. A 500-token tail costs 12,500.</p>
 <aside class="callout" data-kind="key" data-title="An order to try them in"><div class="callout-head"><span class="callout-kind">Key idea</span><span class="callout-title">An order to try them in</span></div>
-<p>Our suggestion, cheapest first: bound tool outputs, select on demand, write decisions to a file, compress old history, and isolate only when a subtask would flood the window. Isolation is the one move that raises total tokens. An isolated helper may spend tens of thousands of tokens to hand back one or two thousand. <sup class="cite"><a href="#src-m05-2" data-src="2">2</a></sup></p>
+<p>Our suggestion, cheapest first, is to bound tool outputs, select on demand, write decisions to a file, compress old history, and isolate only when a subtask would flood the window. Isolation is the one move that raises total tokens. An isolated helper may spend tens of thousands of tokens to hand back one or two thousand. <sup class="cite"><a href="#src-m05-2" data-src="2">2</a></sup></p>
 </aside>
 <div class="check" data-answer="0">
   <p class="q">A tool returns a 4,000-token result at turn 10 of a 30-turn run with no caching and no clearing. How many input tokens does that one result account for by the end?</p>
@@ -68,20 +68,20 @@
     <li>120,000</li>
     <li>40,000</li>
   </ol>
-  <p class="why">The result enters the history after turn 10 and is sent on turns 11 to 30, which is 20 turns: 20 × 4,000 = 80,000.</p>
+  <p class="why">The result joins the history after turn 10 and is sent on turns 11 to 30, which is 20 turns: 20 × 4,000 = 80,000.</p>
 </div>
 </section>
 
 <section id="m05-mechanics" data-title="Compaction, clearing, notes and retrieval"><h2>Compaction, clearing, notes and retrieval</h2>
-<p>Four mechanisms implement the moves in shipped harnesses, and the engineering question for each is what it can lose.</p>
-<p><strong><dfn data-term="compaction" tabindex="0">Compaction</dfn></strong> summarises a near-full history and restarts the run from the summary. Claude Code's version keeps decisions, open bugs and implementation details, plus the five most recently accessed files. Anthropic's advice is to tune the summarising prompt for recall first and trim afterwards. <sup class="cite"><a href="#src-m05-2" data-src="2">2</a></sup> Codex calls a dedicated compaction endpoint once the history passes a configured limit. <sup class="cite"><a href="#src-m05-1" data-src="1">1</a></sup> The risk is the one constraint the summary drops.</p>
+<p>Shipped harnesses implement the moves with four mechanisms, and each can lose information in its own way.</p>
+<p><strong><dfn data-term="compaction" tabindex="0">Compaction</dfn></strong> summarises a near-full history and restarts the run from the summary. Claude Code's version keeps decisions, open bugs and implementation details, plus the five most recently accessed files. Anthropic's advice is to tune the summarising prompt for recall first and trim afterwards. <sup class="cite"><a href="#src-m05-2" data-src="2">2</a></sup> Codex calls a dedicated compaction endpoint once the history passes a configured limit. <sup class="cite"><a href="#src-m05-1" data-src="1">1</a></sup> The risk is a constraint that the summary drops.</p>
 <p><strong><dfn data-term="tool-result clearing" tabindex="0">Tool-result clearing</dfn></strong> is the lightest form of compression. Old results deep in the history are replaced by a placeholder, and the record that the call happened stays. SWE-agent's rule of collapsing observations older than the last five is an instance. <sup class="cite"><a href="#src-m05-5" data-src="5">5</a></sup> It is safe when the result can be fetched again, as a file can, and unsafe for a result that no longer exists, such as the output of a test run before an edit.</p>
 <p><strong>Notes in files</strong> are the write move. One documented pattern for long tasks keeps a JSON list of features in which agents may only flip a pass flag, a progress log, a start-up script and git commits, all read at the start of every session. <sup class="cite"><a href="#src-m05-7" data-src="7">7</a></sup> A file survives compaction, a crash and a change of model.</p>
-<p><strong><dfn data-term="just-in-time retrieval" tabindex="0">Just-in-time retrieval</dfn></strong> is the select move. The agent holds paths and queries, and loads content with tools when a step needs it. Claude Code is a hybrid: a memory file up front, search at run time. <sup class="cite"><a href="#src-m05-2" data-src="2">2</a></sup> The price is latency and the context spent on wrong turns.</p>
-<p>A rule for choosing, as our reasoning. Write to a file what must survive a restart: decisions, constraints learned from failures, the list of what is done. Retrieve just in time what is large and can be derived again: file contents, logs, search results. Compact what is residue: old reasoning and results that later steps replaced.</p>
+<p><strong><dfn data-term="on-demand retrieval" tabindex="0">On-demand retrieval</dfn></strong> is the select move. The agent holds paths and queries, and loads content with tools when a step needs it. Claude Code combines the two, with a memory file up front and search at run time. <sup class="cite"><a href="#src-m05-2" data-src="2">2</a></sup> It costs latency and the context spent on wrong turns.</p>
+<p>By our reasoning, write to a file what must survive a restart: decisions, constraints learned from failures, the list of what is done. Retrieve on demand what is large and can be derived again: file contents, logs, search results. Compact what is residue: old reasoning and results that later steps replaced.</p>
 <p>The lab composes a window from its parts and prices a run.</p>
 <div class="lab" data-lab="context" data-props="{&quot;window&quot;:200000}" data-predict="Which single toggle cuts the cost of the whole run more: tool-result clearing or prompt caching? Write down your answer and a one-line reason before you touch either."></div>
-<p>Notice that the two toggles act on different quantities. Clearing reduces how many tokens are sent. Caching changes the price of tokens that are sent again unchanged. Turn both on and switch to the Dollars view: the cached curve steepens at the turn where clearing starts editing the history, and at the lab's defaults the run with both toggles costs more than the run with caching alone. The next section explains why.</p>
+<p>Clearing reduces how many tokens are sent, and caching lowers the price of tokens sent again unchanged. Turn both on and switch to the Dollars view. The cached curve steepens at the turn where clearing starts editing the history, and at the lab's defaults the run with both toggles costs more than the run with caching alone.</p>
 </section>
 
 <section id="m05-cache" data-title="Prompt caching arithmetic"><h2>Prompt caching arithmetic</h2>
@@ -91,7 +91,7 @@
 <aside class="callout" data-kind="math" data-title="The same 30 turns, cached"><div class="callout-head"><span class="callout-kind">Math</span><span class="callout-title">The same 30 turns, cached</span></div>
 <p>With <span class="math"><math><mrow><mi>S</mi><mo>=</mo></mrow><mrow><mn>6,000</mn></mrow></math></span>, <span class="math"><math><mrow><mi>d</mi><mo>=</mo></mrow><mrow><mn>1,500</mn></mrow></math></span>, <span class="math"><math><mrow><mi>T</mi><mo>=</mo></mrow><mrow><mn>30</mn></mrow></math></span>:</p>
 <div class="math-block" tabindex="0"><math display="block" class="tml-display" style="display:block math;"><mrow><mn>1.25</mn><mo>⋅</mo><mn>49,500</mn><mo>+</mo><mn>0.1</mn><mo>⋅</mo><mo form="prefix" stretchy="false">(</mo><mn>174,000</mn><mo>+</mo><mn>609,000</mn><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mn>61,875</mn><mo>+</mo><mn>78,300</mn><mo>=</mo><mn>140,175</mn></mrow></math></div>
-<p>That is 16.8% of the uncached 832,500, a factor of 5.9. Output tokens are billed as before. A write pays for itself at the first reuse: two uses cost 1.25 + 0.1 = 1.35 units against 2.</p>
+<p>That is 16.8% of the uncached 832,500, a factor of 5.9. Output tokens are billed as before. A write pays for itself at the first reuse, since two uses cost 1.25 + 0.1 = 1.35 units against 2.</p>
 </aside>
 <figure class="fig">
 <svg viewBox="0 0 640 300" role="img" aria-label="Line chart of cumulative input cost against turn number from 1 to 30. The uncached curve bends upward and ends at 832,500 token-units. The cached curve rises slowly and ends at 140,175.">
@@ -106,17 +106,17 @@
   <text class="tx" x="566" y="201.7" text-anchor="end" font-size="14">cached 140,175</text>
 </svg>
 <figcaption><span class="fig-n">Figure 5.1</span> Cumulative input cost of the 30-turn run in token-units, uncached and cached. Assumes S = 6,000, d = 1,500, every turn a cache hit. Our reasoning from documented multipliers.</figcaption></figure>
-<p>The saving depends on never editing what came before. Codex appends a new message when the sandbox or working directory changes instead of rewriting an earlier one, and an unstable ordering of tool definitions was a real source of cache misses there. <sup class="cite"><a href="#src-m05-1" data-src="1">1</a></sup> Compaction, clearing, a changed tool list and an edited system prompt all rewrite the prefix. Each buys a smaller context at the price of one fresh write.</p>
+<p>The saving holds only while earlier content stays unedited. Codex appends a new message when the sandbox or working directory changes instead of rewriting an earlier one, and an unstable ordering of tool definitions was a real source of cache misses there. <sup class="cite"><a href="#src-m05-1" data-src="1">1</a></sup> Compaction, clearing, a changed tool list and an edited system prompt all rewrite the prefix. Each shrinks the context and costs one fresh write.</p>
 <aside class="callout" data-kind="field" data-title="A bot that wakes to re-read"><div class="callout-head"><span class="callout-kind">Field report</span><span class="callout-title">A bot that wakes to re-read</span></div>
 <p>One account on X describes a bot that woke every 15 minutes, found nothing to do, and re-read its whole chat each time. The author reports that 75% of the tokens in an exported usage log went to re-reading (self-reported, one account, seen by us only as search-result excerpts). <sup class="cite"><a href="#src-m05-9" data-src="9">9</a></sup></p>
-<p>The mechanism needs no trust in the number. Fifteen minutes is 96 wakes a day. With a 50,000-token history, our assumption, that is 4.8 million input tokens a day for no work. A five-minute cache has expired by each wake, so each read is paid at the full or the write rate (our reasoning).</p>
+<p>The arithmetic does not depend on the reported number. Fifteen minutes is 96 wakes a day. With a 50,000-token history, our assumption, that is 4.8 million input tokens a day for no work. A five-minute cache has expired by each wake, so each read is paid at the full or the write rate (our reasoning).</p>
 </aside>
 <div class="check" data-answer="3">
   <p class="q">At turn 20 of the cached run above, the harness clears old tool results from the middle of the history. What is billed on turn 21?</p>
   <ol>
     <li>Everything at the read rate, since most of the text is unchanged.</li>
     <li>Only the cleared placeholders at the write rate.</li>
-    <li>Nothing extra: clearing happens on the client.</li>
+    <li>Nothing extra, because clearing happens on the client.</li>
     <li>The prefix up to the first edit at the read rate, and everything after it at the write rate.</li>
   </ol>
   <p class="why">Matching is by prefix. Content before the first changed token still hits. Everything after it is new to the cache, even text that is byte-identical to what was sent before.</p>
@@ -124,18 +124,18 @@
 </section>
 
 <section id="m05-memory" data-title="Memory files and AGENTS.md"><h2>Memory files and AGENTS.md</h2>
-<p>A <dfn data-term="memory file" tabindex="0">memory file</dfn> is text the harness loads into every session, which makes it part of the prefix <span class="math"><math><mi>S</mi></math></span> and a cost on every turn. The model's short-term memory is the window. Its long-term memory is whatever files the harness reloads. The common convention is <code>AGENTS.md</code>, an open Markdown format that OpenAI introduced in August 2025 and gave to the Linux Foundation's Agentic AI Foundation in December 2025. OpenAI counts over 60,000 adopting projects (self-reported). <sup class="cite"><a href="#src-m05-10" data-src="10">10</a></sup></p>
+<p>A <dfn data-term="memory file" tabindex="0">memory file</dfn> is text the harness loads into every session, which makes it part of the prefix <span class="math"><math><mi>S</mi></math></span> and a cost on every turn. Beyond the window, an agent remembers only what the harness reloads from files. The common convention is <code>AGENTS.md</code>, an open Markdown format that OpenAI introduced in August 2025 and gave to the Linux Foundation's Agentic AI Foundation in December 2025. OpenAI counts over 60,000 adopting projects (self-reported). <sup class="cite"><a href="#src-m05-10" data-src="10">10</a></sup></p>
 <p>Codex concatenates these files from the home directory and from the repository root down to the working directory, up to 32 KiB by default. <sup class="cite"><a href="#src-m05-1" data-src="1">1</a></sup></p>
-<p>The skeptic's question is: compared to the same agent without the file? One controlled study asked it. It found that repository context files gave no gain in task success and raised cost by over 20%, with benefit confined to non-standard practices (measured, a preprint in its third version). <sup class="cite"><a href="#src-m05-11" data-src="11">11</a></sup> One study is one study. It is also the only controlled one the research for this course found, and the vendor recommendations it contradicts come with no comparison.</p>
+<p>One controlled study compared agents with and without such files. It found that repository context files gave no gain in task success and raised cost by over 20%, with benefit confined to non-standard practices (measured, a preprint in its third version). <sup class="cite"><a href="#src-m05-11" data-src="11">11</a></sup> It is a single study and the only controlled one the research for this course found. The vendor recommendations it contradicts come with no comparison.</p>
 <p>The arithmetic agrees with the direction of the result. A 2,000-token file in a 30-turn run costs 30 × 2,000 = 60,000 input tokens uncached. Cached it costs 1.25 × 2,000 + 0.1 × 29 × 2,000 = 8,300 token-units. The file has to save more than that in avoided exploration to pay for itself.</p>
-<p>What to put there anyway, as our reasoning from the study and from practice:</p>
+<p>Our reasoning, from the study and from practice, gives what to include and what to leave out.</p>
 <ul>
 <li><strong>What the agent cannot find cheaply.</strong> The unusual command, the directory that must not be edited, the contract that lives in <code>docs/api.md</code>.</li>
 <li><strong>Pointers, in place of content.</strong> OpenAI's own team reports keeping the file near 100 lines, as a table of contents into versioned documentation that continuous integration checks (self-reported). <sup class="cite"><a href="#src-m05-12" data-src="12">12</a></sup></li>
 <li><strong>Nothing a program can enforce.</strong> A rule that a linter, a type or a test can check belongs there, where it costs no context. <a class="xref" data-m="m16" href="#/m/m16">Module 16</a> gives the sorting method.</li>
 </ul>
 <div class="check" data-answer="2">
-  <p class="q">Which line earns its place in shortlink's <code>AGENTS.md</code>?</p>
+  <p class="q">Which line should shortlink's <code>AGENTS.md</code> contain?</p>
   <ol>
     <li>"Indent with four spaces."</li>
     <li>"<code>store.py</code> defines the <code>Store</code> class."</li>

@@ -6,8 +6,8 @@
 <title>The Agent Stack</title>
 <meta name="description" content="An interactive course on engineering AI agents and the teams they form: what has to exist around a model before agents, alone or in teams, finish the job.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F2542" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,8 +24,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<link rel="preload" href="fonts/stix-two-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/sofia-sans-semi-condensed-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="labkit.css">
 <script>try{var t=JSON.parse(localStorage.getItem("agentstack:v1")||"{}").theme;if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}document.documentElement.dataset.boot=/^#?\/?$/.test(location.hash)?"home":"page"</script>
@@ -41,7 +39,6 @@
 
 <header class="topbar">
   <a class="mark" href="#/" aria-label="The Agent Stack, course map">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><rect x="8" y="8" width="13" height="13"/><rect x="13" y="13" width="8" height="8" fill="currentColor"/></svg>
     <span>The Agent Stack</span>
   </a>
   <div class="topbar-end">
@@ -49,7 +46,7 @@
     <nav class="topnav" id="topnav" aria-label="Course">
       <a href="#/">Map</a><a href="#/review">Review</a><a href="#/search">Search<span class="kbd" aria-hidden="true">/</span></a><a href="#/glossary">Glossary</a><a href="#/sources">Sources</a><a href="#/notes">Notes</a><a href="#/settings">Settings</a>
     </nav>
-    <button class="iconbtn" id="theme" type="button" aria-label="Switch between blueline and blueprint">
+    <button class="iconbtn" id="theme" type="button" aria-label="Switch between light and dark">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
     </button>
   </div>
