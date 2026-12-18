@@ -7,7 +7,8 @@ code, offline PWA. Served at `/agents/`. Unlisted (`noindex`), like the other st
 
 | Path | What |
 |---|---|
-| `index.html`, `app.css`, `labkit.css`, `js/` | The app. Plain ES modules, no framework. |
+| `index.html`, `app.css`, `labkit.css`, `js/` | The app. Plain ES modules on GitHub's Primer design system. |
+| `vendor/` | Primer CSS, Primer primitives, view-components CSS, github-markdown-css (MIT). See `vendor/README.md`. |
 | `labs/` | One ES module per lab. `labs/_dev.html?lab=<name>` is a bench for one lab. |
 | `content/` | Generated. Compiled modules, `course.json`, `search.json`, and the colophon. |
 | `companion/` | Runnable Python: the `shortlink` service, 30 issues with checkers, a minimal harness, an eval runner. `python3 check.py` runs everything. |
@@ -28,6 +29,7 @@ A lint error fails the build. The linter enforces the site's writing style and t
     python3 -m http.server 8765 --directory agents &
     cd agents/_build
     node test-app.mjs                      # every page, three widths, both themes, offline
+    node test-a11y.mjs                     # axe-core, WCAG 2.2 AA, every page
     for t in test-lab-*.mjs; do node $t; done
     (cd ../companion && python3 check.py)
 

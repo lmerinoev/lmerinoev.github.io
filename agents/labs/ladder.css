@@ -1,9 +1,20 @@
-/* ladder lab: the rung list. Tokens only. */
-.lab-ladder .lab-ladder-rungs { list-style: none; margin: 0; padding: 0; display: grid; }
-.lab-ladder .lab-ladder-rungs li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; min-height: 2.25rem; padding: 0 var(--s-2); border: 1px solid var(--line-strong); margin-top: -1px; background: var(--paper); }
-.lab-ladder .lab-ladder-rungs li.is-above { border-style: dashed; color: var(--ink-3); background: none; }
-.lab-ladder .lab-ladder-rungs li.is-chosen { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); font-weight: var(--w-bold); position: relative; }
-.lab-ladder .lab-ladder-rungs .lab-ladder-tag { font-size: var(--fs-2); font-weight: var(--w-regular); }
-.lab-ladder .lab-ladder-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.lab-ladder .lab-ladder-q { display: grid; gap: var(--s-1); padding: var(--s-2) 0; border-top: 1px solid var(--line); }
-.lab-ladder .lab-ladder-q:first-of-type { border-top: 0; }
+/* Lab: ladder. Primer markup (Box rows, radios in a fieldset, Label, Counter, Flash). Only layout lives here. */
+.lab-ladder .lab-task { margin: 0 0 var(--base-size-16); color: var(--fgColor-muted); }
+.lab-ladder .lab-task strong { color: var(--fgColor-default); font-weight: var(--base-text-weight-semibold); }
+.lab-ladder .lk-cols { padding-top: 0; }
+.lab-ladder .lab-col { display: grid; gap: var(--base-size-16); min-width: 0; align-content: start; }
+.lab-ladder .Box { min-width: 0; }
+.lab-ladder .Box-title { margin: 0; }
+.lab-ladder .Box ul, .lab-ladder .Box ol { margin: 0; padding: 0; list-style: none; }
+.lab-ladder .Box-row strong { font-weight: var(--base-text-weight-semibold); }
+.lab-ladder .lab-ladder-chips { display: flex; flex-wrap: wrap; gap: var(--base-size-8); }
+.lab-ladder .lab-ladder-q fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.lab-ladder .lab-ladder-yn { gap: var(--base-size-24); margin-top: var(--base-size-4); }
+.lab-ladder .lab-ladder-yn label { display: inline-flex; align-items: center; gap: var(--base-size-8); min-height: var(--control-minTarget-auto); min-width: var(--control-minTarget-auto); padding: var(--base-size-4) 0; font-weight: var(--base-text-weight-normal); cursor: pointer; }
+.lab-ladder .lab-ladder-yn input[type=radio] { margin: 0; }
+.lab-ladder .lab-ladder-q legend { padding: 0; }
+.lab-ladder .lab-ladder-rungs .Box-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: var(--base-size-8); align-items: center; padding-top: var(--base-size-8); padding-bottom: var(--base-size-8); }
+.lab-ladder .lab-ladder-rungs .is-chosen { font-weight: var(--base-text-weight-semibold); }
+.lab-ladder .lab-ladder-rungs .is-above > span:nth-child(2) { color: var(--fgColor-muted); }
+.lab-ladder .flash { display: flex; align-items: flex-start; padding: var(--base-size-12) var(--base-size-16); }
+.lab-ladder .flash > .octicon { flex: none; margin-top: 2px; }

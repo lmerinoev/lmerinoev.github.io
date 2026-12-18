@@ -31,7 +31,7 @@ export default function mount(root, props, ctx) {
       <div class="lk-panel lk-span-all"><p class="lk-panel-head"><b>P(task) against steps</b><span class="lk-hint">dashed: without retries</span></p><div data-o="plot"></div></div>
     </div>
     <div class="lk-controls lk-controls--sticky"><p class="lk-status" role="status" aria-live="polite" data-o="status"></p>
-      <button class="btn btn--primary" type="button" data-a="step">Step</button><button class="btn" type="button" data-a="more">Add 5 steps</button><button class="btn btn--quiet" type="button" data-a="clear">Rewind</button></div>`;
+      <button class="btn btn-primary" type="button" data-a="step">Step</button><button class="btn" type="button" data-a="more">Add 5 steps</button><button class="btn btn-invisible" type="button" data-a="clear">Rewind</button></div>`;
   const o = k => root.querySelector(`[data-o="${k}"]`);
   const X = n => 36 + (n / 50) * 274, Y = v => 150 - v * 130;
   const line = fn => Array.from({ length: 51 }, (_, n) => `${n ? 'L' : 'M'}${X(n).toFixed(1)} ${Y(fn(n)).toFixed(1)}`).join('');

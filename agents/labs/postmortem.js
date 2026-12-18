@@ -177,6 +177,13 @@ const COPY = [
     alerts: 'None of the three fires. A false accept looks healthy: normal spend, no repeats, one denial. The page comes from the checker or from a user.' },
 ];
 
+/* Octicons 19 (MIT), 16px path data copied from @primer/octicons/build/svg. */
+const PATH = {
+  ok: 'M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z',
+  info: 'M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z',
+};
+const oct = n => `<svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="${PATH[n]}"/></svg>`;
+
 export default function mount(root, props, ctx) {
   props = props || {}; ctx = ctx || {};
   const alertsFirst = props.focus === 'alerts', uid = 'pm' + Math.random().toString(36).slice(2, 7);
@@ -184,67 +191,82 @@ export default function mount(root, props, ctx) {
   const cases = RUNS.map(fresh); let cur = 0, sent = false;
   root.classList.add('lab-postmortem');
   root.innerHTML = `
-<p class="lk-task"><b>Task:</b> read each failed run. Find the first bad step, name the missing control, then pick the alert. The traces are scripted recordings on shortlink, with caching off and illustrative prices ($${PRICES.input} in, $${PRICES.output} out per million tokens).</p>
-<div class="lk-pad lk-stack">
-  <div class="lk-panel lk-stack lk-stack--tight">
-    <div class="lk-field"><span class="lk-label" id="${uid}-l">Recorded run</span>
-      <div class="lk-seg" role="radiogroup" aria-labelledby="${uid}-l">${RUNS.map((r, i) => `<label><input type="radio" name="${uid}-run" value="${i}"${i ? '' : ' checked'}><span>${i + 1}. ${r.name}</span></label>`).join('')}</div></div>
-    <p class="lk-hint" data-el="setup"></p>
-    <div class="lk-readouts">
-      <div class="lk-readout"><span class="lk-label">This run</span><strong class="lk-value lk-value--s" data-el="cost"></strong><span class="lk-unit" data-el="stop"></span></div>
-      <div class="lk-readout"><span class="lk-label">A correct run</span><strong class="lk-value lk-value--s" data-el="ref"></strong><span class="lk-unit" data-el="refSteps"></span></div>
-      <div class="lk-readout"><span class="lk-label">Ratio</span><strong class="lk-value lk-value--s" data-el="ratio"></strong><span class="lk-unit">times a correct run</span></div>
+<p class="color-fg-muted mb-3"><span class="text-semibold color-fg-default">Task:</span> read each failed run. Find the first bad step, name the missing control, then pick the alert. The traces are scripted recordings on shortlink, with caching off and illustrative prices ($${PRICES.input} in, $${PRICES.output} out per million tokens).</p>
+<div class="lab-pm-stack">
+  <div class="Box">
+    <div class="Box-header">
+      <div class="form-group m-0"><div class="form-group-header"><label for="${uid}-run">Recorded run</label></div>
+        <div class="form-group-body"><select class="form-select" id="${uid}-run" data-el="run">${RUNS.map((r, i) => `<option value="${i}">${i + 1}. ${r.name}</option>`).join('')}</select></div></div>
     </div>
-    <p class="lk-hint lk-mono" data-el="formula"></p>
+    <div class="Box-body"><p class="mb-0" data-el="setup"></p></div>
+    <ul class="lab-pm-list">
+      <li class="Box-row d-flex flex-justify-between flex-items-baseline lab-pm-gap"><span>This run <span class="f6 color-fg-muted" data-el="stop"></span></span><span class="text-mono text-semibold" data-el="cost"></span></li>
+      <li class="Box-row d-flex flex-justify-between flex-items-baseline lab-pm-gap"><span>A correct run <span class="f6 color-fg-muted" data-el="refSteps"></span></span><span class="text-mono text-semibold" data-el="ref"></span></li>
+      <li class="Box-row d-flex flex-justify-between flex-items-baseline lab-pm-gap"><span>Ratio <span class="f6 color-fg-muted">times a correct run</span></span><span class="text-mono text-semibold" data-el="ratio"></span></li>
+    </ul>
+    <div class="Box-footer text-mono f6 color-fg-muted lab-pm-wrap" data-el="formula"></div>
   </div>
-  <div class="lk-panel lk-stack lk-stack--tight" data-el="q"></div>
-  <div class="lk-panel"><p class="lk-panel-head"><b>Trace</b><span class="lk-hint">step, kind, call, running cost</span></p>
-    <ol class="lab-postmortem-trace" data-el="trace" aria-label="Trace rows"></ol>
-    <p class="lk-hint">Our model, not a measurement. Minute = sum of the latencies up to a row / 60,000. Digests are shortened stand-ins.</p></div>
+  <div class="Box">
+    <div class="Box-header d-flex flex-items-center flex-justify-between lab-pm-gap"><h3 class="Box-title" data-el="qTitle"></h3>
+      <span class="Progress lab-pm-progress" role="img" data-el="qBar"><span class="Progress-item" style="background-color: var(--bgColor-success-emphasis)"></span></span></div>
+    <div class="Box-body lab-pm-stack lab-pm-stack--tight" data-el="q"></div>
+  </div>
+  <div class="Box">
+    <div class="Box-header d-flex flex-items-center flex-justify-between lab-pm-gap"><h3 class="Box-title">Trace</h3><span class="f6 color-fg-muted">step, kind, call, running cost</span></div>
+    <ol class="lab-pm-list" data-el="trace" aria-label="Trace rows"></ol>
+    <div class="Box-footer f6 color-fg-muted">Our model, not a measurement. Minute = sum of the latencies up to a row / 60,000. Digests are shortened stand-ins.</div>
+  </div>
 </div>
 <div class="lk-controls lk-controls--sticky">
   <p class="lk-status" role="status" aria-live="polite" data-el="status"></p>
-  <button class="btn btn--primary" type="button" data-el="next">Next run</button>
-  <button class="btn btn--quiet" type="button" data-el="again">Start this run again</button>
+  <button class="btn btn-primary" type="button" data-el="next">Next run</button>
+  <button class="btn btn-invisible" type="button" data-el="again">Start this run again</button>
 </div>`;
   const el = {}; root.querySelectorAll('[data-el]').forEach(n => { el[n.dataset.el] = n; });
-  const radios = [...root.querySelectorAll(`input[name="${uid}-run"]`)];
 
   function render(scrollQ) {
     const run = RUNS[cur], ref = REFERENCES[cur], c = cases[cur], copy = COPY[cur], bad = firstBadStep(run);
     const cost = runCost(run), rc = runCost(ref), order = alertOrder(run), fired = c.alert ? order.filter(a => a.n != null) : [];
-    radios.forEach((r, i) => { r.checked = i === cur; });
+    el.run.value = String(cur);
+    [...el.run.options].forEach((o, i) => { o.textContent = `${i + 1}. ${RUNS[i].name}${cases[i].stage === 3 ? ' (done)' : ''}`; });
     el.setup.textContent = copy.setup;
     el.cost.textContent = usd(cost); el.stop.textContent = `stop reason ${run.stop}, ${run.rows.length} rows`;
     el.ref.textContent = usd(rc); el.refSteps.textContent = `issue #${run.issue}, ${ref.rows.filter(r => r.kind === 'model').length} model calls`;
     el.ratio.textContent = (cost / rc).toFixed(1);
     el.formula.textContent = `cost = sum of model rows = ${usd(cost)}; ${usd(cost)} / ${usd(rc)} = ${(cost / rc).toFixed(1)}`;
-    const opt = (label, i, kind, cls, tag) => `<button class="btn lab-postmortem-opt${cls ? ' ' + cls : ''}" type="button" data-${kind}="${i}"${cls && kind === 'alert' ? ' disabled' : ''}>${label}${tag ? ` <span class="lab-postmortem-tag">${tag}</span>` : ''}</button>`;
+    const opt = (label, i, kind, state, tag) => `<button class="btn lab-pm-opt${state === 'picked' ? ' lab-pm-opt--picked' : state === 'right' ? ' lab-pm-opt--right' : ''}" type="button" data-${kind}="${i}"${state && kind === 'alert' ? ' disabled' : ''}${state === 'picked' ? ' aria-pressed="true"' : ''}><span class="lab-pm-opt-t">${label}</span>${tag ? `<span class="Label${tag[1] ? ' Label--' + tag[1] : ''}">${tag[0]}</span>` : ''}</button>`;
+    const flash = (k, icon, html) => `<div class="flash flash-${k}">${oct(icon)}<div>${html}</div></div>`;
     const done = [];
-    if (c.stage > 0) done.push(`<p class="lk-note lk-note--pass"><b>First bad step: row ${bad}.</b> ${esc(copy.right)}</p>`);
-    if (c.stage > 1) done.push(`<p class="lk-note lk-note--pass"><b>Missing control: ${CONTROLS[copy.control].toLowerCase()}.</b> ${esc(copy.why[copy.control])}</p>`);
+    if (c.stage > 0) done.push(flash('success', 'ok', `<strong>First bad step: row ${bad}.</strong> ${esc(copy.right)}`));
+    if (c.stage > 1) done.push(flash('success', 'ok', `<strong>Missing control: ${CONTROLS[copy.control].toLowerCase()}.</strong> ${esc(copy.why[copy.control])}`));
+    const qn = Math.min(c.stage + 1, 3);
+    el.qTitle.textContent = c.stage === 3 ? 'All three answered' : `Question ${qn} of 3`;
+    el.qBar.firstElementChild.style.width = (c.stage / 3 * 100).toFixed(1) + '%';
+    el.qBar.setAttribute('aria-label', `${c.stage} of 3 questions answered`);
     let q = '';
-    if (c.stage === 0) q = `<p><b>1 of 3.</b> Tap the first bad step in the trace below: the first row where the run goes wrong, not the first row that looks odd.</p>`;
-    if (c.stage === 1) q = `<p><b>2 of 3.</b> Which missing control would have prevented this?</p><div class="lab-postmortem-opts">${CONTROLS.map((n, i) => opt(n, i, 'control', c.pick === i ? 'is-picked' : '', c.pick === i ? (i === copy.partial ? 'partly' : 'no') : '')).join('')}</div>`;
-    if (c.stage >= 2) q = `<p><b>3 of 3.</b> Which alert would have paged someone soonest?</p><div class="lab-postmortem-opts">${ALERTS.map(k => {
+    if (c.stage === 0) q = `<p class="mb-0">Select the first bad step in the trace below: the first row where the run goes wrong, not the first row that looks odd.</p>`;
+    if (c.stage === 1) q = `<p class="mb-0">Which missing control would have prevented this?</p><div class="lab-pm-opts">${CONTROLS.map((n, i) => opt(n, i, 'control', c.pick === i ? 'picked' : '', c.pick === i ? (i === copy.partial ? ['Partly', 'attention'] : ['No', 'danger']) : null)).join('')}</div>`;
+    if (c.stage >= 2) q = `<p class="mb-0">Which alert would have paged someone soonest?</p><div class="lab-pm-opts">${ALERTS.map(k => {
       const a = order.find(x => x.kind === k), when = a.n == null ? 'never fires' : `row ${a.n}, minute ${a.minute.toFixed(1)}`;
-      return opt(ALERT_NAMES[k], k, 'alert', c.alert ? (order[0].n != null && order[0].kind === k ? 'is-right' : c.alert === k ? 'is-picked' : 'is-shown') : '', c.alert ? when : '');
-    }).join('')}</div>${c.alert ? `<p class="lk-note lk-note--mark">${esc(copy.alerts)}</p>` : ''}`;
+      const right = order[0].n != null && order[0].kind === k;
+      return opt(ALERT_NAMES[k], k, 'alert', c.alert ? (right ? 'right' : c.alert === k ? 'picked' : 'shown') : '', c.alert ? [when, right ? 'success' : a.n == null ? '' : 'attention'] : null);
+    }).join('')}</div>${c.alert ? `<div class="flash">${oct('info')}<div>${esc(copy.alerts)}</div></div>` : ''}`;
     el.q.innerHTML = done.join('') + q;
     el.trace.innerHTML = run.rows.map(r => {
       const tags = [];
-      if (c.stage > 0 && r.n === bad) tags.push('first bad step');
-      fired.forEach(a => { if (a.n === r.n) tags.push(`${a.kind} alert fires, minute ${a.minute.toFixed(1)}`); });
+      if (c.stage > 0 && r.n === bad) tags.push(['first bad step', 'danger']);
+      fired.forEach(a => { if (a.n === r.n) tags.push([`${a.kind} alert fires, minute ${a.minute.toFixed(1)}`, 'attention']); });
       const what = r.kind === 'model' ? `in ${fmt(r.input_tokens)}, out ${fmt(r.output_tokens)} tokens` : r.kind === 'stop' ? `stop: ${r.stop}` : r.call;
       const meta = [r.detail && r.kind !== 'model' ? esc(r.detail) : '', r.kind === 'model' ? `cost ${usd(r.cost)}` : '',
         r.latency_ms != null ? `${(r.latency_ms / 1000).toFixed(1)} s` : '', r.result_digest ? `digest ${r.result_digest}` : ''].filter(Boolean).join(' · ');
-      const cls = (c.stage > 0 && r.n === bad ? ' is-bad' : '') + (tags.length > (c.stage > 0 && r.n === bad ? 1 : 0) ? ' is-fire' : '') + (c.stage === 0 && c.pick === r.n ? ' is-picked' : '') + (r.error ? ' is-error' : '');
-      return `<li><button type="button" class="lab-postmortem-row${cls}" data-n="${r.n}"${c.stage === 0 ? '' : ' aria-disabled="true"'} aria-label="Row ${r.n}, step ${r.step}, ${r.kind}, ${esc(what)}. ${meta}. Running cost ${usd(r.cum)}.${tags.length ? ' ' + tags.join(', ') + '.' : ''}">
-        <span class="lab-postmortem-n">${r.n}</span><span class="lab-postmortem-k">${r.step} ${r.kind}</span><span class="lab-postmortem-t">${esc(what)}</span><span class="lab-postmortem-c">${usd(r.cum, 3)}</span>
-        <span class="lab-postmortem-m">${meta}${tags.map(t => ` <span class="lab-postmortem-tag">${t}</span>`).join('')}</span></button></li>`;
+      const isBad = c.stage > 0 && r.n === bad, picked = c.stage === 0 && c.pick === r.n;
+      const cls = (isBad ? ' lab-pm-row--bad' : '') + (picked ? ' Box-row--blue' : '') + (!isBad && tags.length ? ' lab-pm-row--fire' : '');
+      return `<li class="Box-row p-0${cls}"><button type="button" class="lab-pm-row" data-n="${r.n}"${c.stage === 0 ? '' : ' aria-disabled="true"'}${picked ? ' aria-pressed="true"' : ''} aria-label="Row ${r.n}, step ${r.step}, ${r.kind}, ${esc(what)}. ${meta}. Running cost ${usd(r.cum)}.${tags.length ? ' ' + tags.map(t => t[0]).join(', ') + '.' : ''}">
+        <span class="lab-pm-n color-fg-muted">${r.n}</span><span class="lab-pm-k color-fg-muted">${r.step} ${r.kind}</span><span class="lab-pm-t${r.error ? ' fgColor-danger text-semibold' : ''}">${esc(what)}</span><span class="lab-pm-c">${usd(r.cum, 3)}</span>
+        <span class="lab-pm-m color-fg-muted">${meta}${tags.map(t => ` <span class="Label Label--${t[1]}">${t[0]}</span>`).join('')}</span></button></li>`;
     }).join('');
     const all = cases.filter(x => x.stage === 3).length;
-    el.status.innerHTML = c.say || (c.stage === 0 ? `<b>Run ${cur + 1} of 3.</b> Tap a row in the trace.` : c.stage === 1 ? 'Pick the missing control.' : c.stage === 2 ? 'Pick an alert. The firing times appear after you choose.' : '');
+    el.status.innerHTML = c.say || (c.stage === 0 ? `<b>Run ${cur + 1} of 3.</b> Select a row in the trace.` : c.stage === 1 ? 'Pick the missing control.' : c.stage === 2 ? 'Pick an alert. The firing times appear after you choose.' : '');
     el.next.disabled = c.stage < 3; el.next.textContent = all === 3 ? 'All three done' : 'Next run';
     if (all === 3) el.next.disabled = true;
     el.again.disabled = c.stage === (alertsFirst ? 2 : 0) && c.pick == null;
@@ -274,7 +296,7 @@ export default function mount(root, props, ctx) {
       render(true);
     }
   });
-  radios.forEach(r => r.addEventListener('change', () => go(+r.value)));
+  el.run.addEventListener('change', () => go(+el.run.value));
   el.next.addEventListener('click', () => { const i = cases.findIndex((x, j) => j > cur && x.stage < 3); go(i >= 0 ? i : cases.findIndex(x => x.stage < 3)); el.q.scrollIntoView && el.q.scrollIntoView({ block: 'nearest' }); });
   el.again.addEventListener('click', () => { cases[cur] = fresh(); render(); });
   render();

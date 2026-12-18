@@ -53,7 +53,7 @@ async function interact(page, props, tag) {
   const want = ['No model', 'Single call', 'Agent loop', 'Orchestrator-workers'];
   for (let i = 0; i < 4; i++) {
     await page.click(`[data-chip="${i}"]`);
-    assert.equal(await page.textContent('[data-out="result"] .lk-value'), want[i], tag + ': chip ' + i);
+    assert.equal(await page.textContent('[data-out="result"] [data-value]'), want[i], tag + ': chip ' + i);
     assert.equal(await page.textContent('.lab-ladder-rungs .is-chosen span:nth-child(2)'), want[i]);
   }
   assert.equal(await page.locator('.lab-ladder-rungs .is-above').count(), 3);
@@ -63,7 +63,7 @@ async function interact(page, props, tag) {
     await page.locator('[data-out="qs"] .lab-ladder-q:last-child input').first().focus();
     if (key === 'No') await page.keyboard.press('ArrowRight'); else await page.keyboard.press('Space');
   }
-  assert.equal(await page.textContent('[data-out="result"] .lk-value'), 'Agent loop', tag + ': answering by keyboard');
+  assert.equal(await page.textContent('[data-out="result"] [data-value]'), 'Agent loop', tag + ': answering by keyboard');
 }
 
 // ---- browser smoke test: dev page at two sizes, both themes

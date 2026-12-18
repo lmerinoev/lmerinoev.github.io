@@ -159,6 +159,36 @@ function describe(steps, i, ph, hook) {
   }
 }
 
+/* Octicons 19 (MIT), 16px path data copied from @primer/octicons/build/svg. */
+const PATH = {
+  ok: 'M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z',
+  fail: 'M2.343 13.657A8 8 0 1 1 13.658 2.343 8 8 0 0 1 2.343 13.657ZM6.03 4.97a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042L6.94 8 4.97 9.97a.749.749 0 0 0 .326 1.275.749.749 0 0 0 .734-.215L8 9.06l1.97 1.97a.749.749 0 0 0 1.275-.326.749.749 0 0 0-.215-.734L9.06 8l1.97-1.97a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215L8 6.94Z',
+  warn: 'M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575ZM8 5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8 5Zm1 6a1 1 0 1 0-2 0 1 1 0 0 0 2 0Z',
+  dot: 'M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z',
+  idle: 'M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z',
+  sync: 'M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z',
+  play: 'M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z',
+  pause: 'M5 2h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Zm5 0h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z',
+  check: 'M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z',
+  stop: 'M4.47.22A.749.749 0 0 1 5 0h6c.199 0 .389.079.53.22l4.25 4.25c.141.14.22.331.22.53v6a.749.749 0 0 1-.22.53l-4.25 4.25A.749.749 0 0 1 11 16H5a.749.749 0 0 1-.53-.22L.22 11.53A.749.749 0 0 1 0 11V5c0-.199.079-.389.22-.53Zm.84 1.28L1.5 5.31v5.38l3.81 3.81h5.38l3.81-3.81V5.31L10.69 1.5ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z',
+  chevron: 'M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z',
+};
+const oct = (n, cls = '') => `<svg class="octicon${cls ? ' ' + cls : ''}" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="${PATH[n]}"/></svg>`;
+/* A run state as GitHub Actions draws it: icon and colour, with the word in the row text. */
+const STATUS = { ok: ['ok', 'fgColor-success'], fail: ['fail', 'fgColor-danger'], warn: ['warn', 'fgColor-attention'], active: ['dot', 'fgColor-accent'], idle: ['idle', 'fgColor-muted'] };
+const statusIcon = k => oct(...(STATUS[k] || STATUS.idle));
+const SEGS = [['system', '--bgColor-accent-emphasis', 'System and tools'], ['task', '--bgColor-done-emphasis', 'Task'],
+  ['history', '--bgColor-neutral-emphasis', 'History'], ['added', '--bgColor-success-emphasis', 'Added this phase']];
+const SWITCH_LINE = 'M6 1a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-1.5 0v-8.5A.75.75 0 0 1 6 1Z';
+const SWITCH_CIRCLE = 'M6 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM.5 6a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0Z';
+/* Primer ToggleSwitch (view-components). labelId names the visible label. */
+const toggleSwitch = (labelId, key) => `<div class="ToggleSwitch ToggleSwitch--statusAtEnd">
+  <span class="ToggleSwitch-status" aria-hidden="true"><span class="ToggleSwitch-statusOn">On</span><span class="ToggleSwitch-statusOff">Off</span></span>
+  <button class="ToggleSwitch-track" type="button" aria-pressed="false" aria-labelledby="${labelId}" data-el="${key}">
+    <div class="ToggleSwitch-icons" aria-hidden="true"><div class="ToggleSwitch-lineIcon"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path fill-rule="evenodd" d="${SWITCH_LINE}"/></svg></div>
+      <div class="ToggleSwitch-circleIcon"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path fill-rule="evenodd" d="${SWITCH_CIRCLE}"/></svg></div></div>
+    <div class="ToggleSwitch-knob"></div></button></div>`;
+
 export default function mount(root, props, ctx) {
   props = props || {}; ctx = ctx || {};
   const mode = ['watch', 'faults', 'verify'].includes(props.mode) ? props.mode : 'watch';
@@ -169,78 +199,98 @@ export default function mount(root, props, ctx) {
   let steps, timer = null;
   root.classList.add('lab-loop');
   root.innerHTML = `
-<p class="lk-task"><b>Task:</b> shortlink issue #3, an expired link returns 200 instead of 410. <b>Done when:</b> the model replies with no tool call${mode === 'verify' ? ', and the verify hook agrees if it is on' : ''}. <b>Window:</b> ${fmt(WINDOW)} tokens, small on purpose. The run is scripted and deterministic, not a live model.</p>
-<div class="lk-cols">
-  ${mode === 'faults' ? `<div class="lk-panel lk-span-all"><label class="lk-field"><span class="lk-label">Fault to inject</span>
-    <select data-el="fault">${FAULTS.map(f => `<option value="${f}">${FAULT_NAMES[f]}</option>`).join('')}</select></label></div>` : ''}
-  ${mode === 'verify' ? `<div class="lk-panel lk-span-all lk-stack"><label class="lk-toggle"><input type="checkbox" role="switch" data-el="hook">
-    <span class="lk-toggle-track" aria-hidden="true"></span><span>Verify hook <span class="lk-toggle-state" data-el="hookState"></span></span></label>
-    <div class="lk-scroll" tabindex="0" role="region" aria-label="Outcome with the hook off and on"><table class="lk-table" data-el="cmp"></table></div></div>` : ''}
-  <div class="lk-stack">
-    <div class="lk-panel" role="img" data-el="meter">
-      <div class="lk-meter-head"><b>Context window</b><span data-el="meterRead"></span></div>
-      <div class="lk-meter-bar" aria-hidden="true"><span class="lk-meter-seg lk-sw--a" data-seg="system"></span><span class="lk-meter-seg lk-sw--b" data-seg="task"></span><span class="lk-meter-seg lk-sw--c" data-seg="history"></span><span class="lk-meter-seg lk-sw--mark" data-seg="added"></span></div>
-      <div class="lk-meter-scale" aria-hidden="true"><span>0</span><span>4k</span><span>8k</span><span>12k</span><span>16k</span></div>
-      <ul class="lk-key" aria-hidden="true"><li><i class="lk-sw--a"></i>system and tools</li><li><i class="lk-sw--b"></i>task</li><li><i class="lk-sw--c"></i>history</li><li><i class="lk-sw--mark"></i>added this phase</li></ul>
-      <p class="lk-hint lk-mono" data-el="meterSum"></p>
-    </div>
-    <ol class="lk-flow lk-flow--loop" aria-label="The six phases of one pass">
-      <li class="lk-flow-back" style="--from:0;--to:5" aria-hidden="true"><span>not done</span></li>
-      ${PHASES.map((p, i) => `<li class="lk-box" data-ph="${i}"><span class="lk-box-n">${i + 1}</span><span class="lk-box-name">${p[0]} <span class="lk-hint">${p[1]}</span></span><span class="lk-box-val is-idle"></span></li>`).join('')}
-      <li class="lk-box lk-box--terminal" data-el="term"><span class="lk-box-name">Stop and return</span></li>
-    </ol>
-  </div>
-  <div class="lk-stack">
-    <div class="lk-panel"><p class="lk-panel-head"><b>Transcript</b><span class="lk-hint">one row per model call, tokens added</span></p>
-      <ol class="lk-trace" data-el="trace" aria-label="Transcript so far"></ol><p class="lk-trace-empty" data-el="empty">No passes yet. Each pass adds a row.</p></div>
-    <div class="lk-panel lk-stack lk-stack--tight">
-      <div class="lk-readouts">
-        <div class="lk-readout"><span class="lk-label">This step</span><strong class="lk-value lk-value--s" data-el="stepTok">0</strong><span class="lk-unit">tokens billed</span></div>
-        <div class="lk-readout"><span class="lk-label">This step</span><strong class="lk-value lk-value--s" data-el="stepUsd">$0.0000</strong><span class="lk-unit">dollars</span></div>
-        <div class="lk-readout"><span class="lk-label">Run so far</span><strong class="lk-value lk-value--s" data-el="cumTok">0</strong><span class="lk-unit">tokens billed</span></div>
-        <div class="lk-readout"><span class="lk-label">Run so far</span><strong class="lk-value lk-value--s" data-el="cumUsd">$0.0000</strong><span class="lk-unit">dollars</span></div>
+<p class="color-fg-muted mb-3"><span class="text-semibold color-fg-default">Task:</span> shortlink issue #3, an expired link returns 200 instead of 410. <span class="text-semibold color-fg-default">Done when:</span> the model replies with no tool call${mode === 'verify' ? ', and the verify hook agrees if it is on' : ''}. <span class="text-semibold color-fg-default">Window:</span> ${fmt(WINDOW)} tokens, small on purpose. The run is scripted and deterministic, not a live model.</p>
+${mode === 'faults' ? `<div class="form-group mt-0 mb-3"><div class="form-group-header"><label for="${uid}-fault">Fault to inject</label></div>
+  <div class="form-group-body"><select class="form-select" id="${uid}-fault" data-el="fault">${FAULTS.map(f => `<option value="${f}">${FAULT_NAMES[f]}</option>`).join('')}</select></div></div>` : ''}
+${mode === 'verify' ? `<div class="Box mb-3"><div class="Box-header d-flex flex-items-center flex-justify-between">
+    <h3 class="Box-title" id="${uid}-hook">Verify hook</h3>${toggleSwitch(uid + '-hook', 'hook')}</div>
+  <div class="lk-scroll" tabindex="0" role="region" aria-label="Outcome with the hook off and on"><table class="lk-table lab-loop-cmp" data-el="cmp"></table></div></div>` : ''}
+<div class="lab-loop-grid">
+  <div class="lab-loop-col">
+    <div class="Box" role="img" data-el="meter">
+      <div class="Box-header d-flex flex-items-center flex-justify-between"><h3 class="Box-title">Context window</h3><span class="text-mono f6 color-fg-muted" data-el="meterRead"></span></div>
+      <div class="Box-body">
+        <span class="Progress Progress--large" aria-hidden="true">${SEGS.map(([k, v]) => `<span class="Progress-item" data-seg="${k}" style="background-color: var(${v})"></span>`).join('')}</span>
+        <div class="d-flex flex-justify-between f6 color-fg-muted text-mono mt-1" aria-hidden="true"><span>0</span><span>4k</span><span>8k</span><span>12k</span><span>16k</span></div>
+        <ul class="lab-loop-key f6 mt-2" aria-hidden="true">${SEGS.map(([k, v, l]) => `<li><svg class="octicon" viewBox="0 0 16 16" width="16" height="16" style="color: var(${v})"><path fill="currentColor" d="${PATH.dot}"/></svg><span class="text-semibold">${l}</span> <span class="color-fg-muted text-mono" data-key="${k}"></span></li>`).join('')}</ul>
       </div>
-      <p class="lk-hint lk-mono" data-el="formula"></p>
-      <label class="lk-field"><span class="lk-label">Illustrative price, $ per million input tokens</span>
-        <input type="number" inputmode="decimal" min="0" max="1000" step="0.5" value="${st.price}" data-el="price"></label>
-      <p class="lk-hint">Our model, not a measurement. Assumes a prefix cache (the previous request is read back at ${CACHED_RATIO} x the price) and output at ${OUTPUT_RATIO} x. Token sizes are scripted.</p>
+      <div class="Box-footer text-mono f6 color-fg-muted" data-el="meterSum"></div>
     </div>
-    ${mode === 'faults' ? `<details class="lk-panel"><summary>Show raw request</summary><div class="lk-scroll" tabindex="0" role="region" aria-label="Messages in the current request"><table class="lk-table" data-el="raw"></table></div></details>` : ''}
-    <p class="lk-note" data-el="end" hidden></p>
+    <div class="Box">
+      <div class="Box-header d-flex flex-items-center flex-justify-between"><h3 class="Box-title">One pass of the loop</h3><span class="Label" data-el="passLabel">Not started</span></div>
+      <ol class="lab-loop-list" aria-label="The six phases of one pass">
+        ${PHASES.map((p, i) => `<li class="Box-row d-flex lab-loop-row" data-ph="${i}"><span class="lab-loop-ic" data-ic></span><div class="flex-auto min-width-0"><div class="d-flex flex-items-center flex-wrap lab-loop-name"><span class="text-semibold">${i + 1}. ${p[0]}</span><span class="Label">${p[1]}</span></div><div class="text-mono f6 color-fg-muted lab-loop-val"></div></div></li>`).join('')}
+        <li class="Box-row d-flex lab-loop-row" data-el="term"><span class="lab-loop-ic" data-ic></span><div class="flex-auto min-width-0"><span class="text-semibold" data-name>Stop and return</span></div></li>
+      </ol>
+      <div class="Box-footer d-flex flex-items-center f6 color-fg-muted lab-loop-back" data-el="back">${oct('sync')}<span>Not done: control returns to phase 1 with a longer context.</span></div>
+    </div>
+  </div>
+  <div class="lab-loop-col">
+    <div class="Box">
+      <div class="Box-header d-flex flex-items-center flex-justify-between"><h3 class="Box-title">Transcript</h3><span class="f6 color-fg-muted">one row per model call, tokens added</span></div>
+      <ol class="lab-loop-list Box--condensed" data-el="trace" aria-label="Transcript so far"></ol>
+      <p class="Box-body color-fg-muted mb-0" data-el="empty">No passes yet. Each pass adds a row.</p>
+    </div>
+    <div class="Box Box--condensed">
+      <div class="Box-header"><h3 class="Box-title">Cost</h3></div>
+      <ul class="lab-loop-list">
+        <li class="Box-row d-flex flex-justify-between"><span>This step, tokens billed</span><span class="text-mono text-semibold" data-el="stepTok">0</span></li>
+        <li class="Box-row d-flex flex-justify-between"><span>This step, dollars</span><span class="text-mono text-semibold" data-el="stepUsd">$0.0000</span></li>
+        <li class="Box-row d-flex flex-justify-between"><span>Run so far, tokens billed</span><span class="text-mono text-semibold" data-el="cumTok">0</span></li>
+        <li class="Box-row d-flex flex-justify-between"><span>Run so far, dollars</span><span class="text-mono text-semibold" data-el="cumUsd">$0.0000</span></li>
+      </ul>
+      <div class="Box-footer">
+        <p class="text-mono f6 color-fg-muted lab-loop-wrap" data-el="formula"></p>
+        <div class="form-group my-3"><div class="form-group-header"><label for="${uid}-price">Illustrative price, $ per million input tokens</label></div>
+          <div class="form-group-body"><input class="form-control lab-loop-num" id="${uid}-price" type="number" inputmode="decimal" min="0" max="1000" step="0.5" value="${st.price}" data-el="price" aria-describedby="${uid}-price-note"></div></div>
+        <p class="note f6 color-fg-muted mb-0" id="${uid}-price-note">Our model, not a measurement. Assumes a prefix cache (the previous request is read back at ${CACHED_RATIO} x the price) and output at ${OUTPUT_RATIO} x. Token sizes are scripted.</p>
+      </div>
+    </div>
+    ${mode === 'faults' ? `<details class="Box lab-loop-details"><summary class="Box-header d-flex flex-items-center">${oct('chevron')}<span class="Box-title">Raw request</span></summary><div class="lk-scroll" tabindex="0" role="region" aria-label="Messages in the current request"><table class="lk-table" data-el="raw"></table></div></details>` : ''}
+    <div class="flash" data-el="end" hidden></div>
   </div>
 </div>
 <div class="lk-controls lk-controls--sticky">
   <p class="lk-status" role="status" aria-live="polite" data-el="status"></p>
-  <button class="btn btn--primary" type="button" data-el="step">Step</button>
-  <button class="btn" type="button" aria-pressed="false" data-el="run">Run</button>
-  <button class="btn btn--quiet" type="button" data-el="reset">Reset</button>
+  <button class="btn btn-primary" type="button" data-el="step">Step</button>
+  <button class="btn" type="button" aria-pressed="false" data-el="run">${oct('play')}<span>Run</span></button>
+  <button class="btn btn-invisible" type="button" data-el="reset">Reset</button>
 </div>`;
   const el = {}; root.querySelectorAll('[data-el]').forEach(n => { el[n.dataset.el] = n; });
-  const boxes = [...root.querySelectorAll('[data-ph]')], back = root.querySelector('.lk-flow-back');
+  const boxes = [...root.querySelectorAll('[data-ph]')];
   const segs = {}; root.querySelectorAll('[data-seg]').forEach(n => { segs[n.dataset.seg] = n; });
+  const keys = {}; root.querySelectorAll('[data-key]').forEach(n => { keys[n.dataset.key] = n; });
   const build = () => { steps = script(mode, st.fault, st.hook); };
+  const setIcon = (node, k) => { node.querySelector('[data-ic]').innerHTML = statusIcon(k); };
 
   function render() {
     const seen = st.phase < 0 ? [] : steps.slice(0, st.pass + 1), c = contextAfter(seen, st.phase < 0 ? 5 : st.phase);
-    for (const k in segs) segs[k].style.setProperty('--w', (c[k] / WINDOW * 100).toFixed(2) + '%');
+    for (const k in segs) { segs[k].style.width = (c[k] / WINDOW * 100).toFixed(2) + '%'; keys[k].textContent = fmt(c[k]); }
     el.meterRead.textContent = `${fmt(c.total)} / ${fmt(WINDOW)} tokens`;
     el.meterSum.textContent = `${fmt(c.system)} + ${fmt(c.task)} + ${fmt(c.history)} + ${fmt(c.added)} = ${fmt(c.total)}`;
     el.meter.setAttribute('aria-label', `Context window: ${fmt(c.total)} of ${fmt(WINDOW)} tokens used. System and tools ${fmt(c.system)}, task ${fmt(c.task)}, history ${fmt(c.history)}, added this phase ${fmt(c.added)}.`);
     boxes.forEach((b, i) => {
-      const v = b.querySelector('.lk-box-val'), d = st.phase >= i ? describe(steps, st.pass, i, mode === 'verify' ? st.hook : undefined) : null;
-      v.textContent = d ? d[0] : PHASES[i][2]; v.classList.toggle('is-idle', !d);
-      b.className = 'lk-box' + (d && d[2] === 'fail' ? ' is-fail' : '') + (!st.stopped && st.phase === i ? ' is-active' : st.phase > i || st.stopped ? ' is-done' : '');
+      const v = b.querySelector('.lab-loop-val'), d = st.phase >= i ? describe(steps, st.pass, i, mode === 'verify' ? st.hook : undefined) : null;
+      const active = !st.stopped && st.phase === i, done = st.phase > i || st.stopped;
+      v.textContent = d ? d[0] : PHASES[i][2];
+      b.classList.toggle('Box-row--blue', active);
+      setIcon(b, active ? 'active' : d && d[2] === 'fail' ? 'fail' : d && d[2] === 'warn' ? 'warn' : done ? 'ok' : 'idle');
+      if (active) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     });
-    el.term.classList.toggle('is-active', st.stopped);
-    el.term.querySelector('.lk-box-name').textContent = st.stopped ? `Stop and return: ${steps[st.pass].stop}` : 'Stop and return';
-    back.classList.toggle('is-live', !st.stopped && st.pass > 0 && st.phase === 0);
+    const stopKind = st.stopped ? (steps[st.pass].stop === 'done' ? 'ok' : 'fail') : 'idle';
+    setIcon(el.term, stopKind);
+    el.term.querySelector('[data-name]').textContent = st.stopped ? `Stop and return: ${steps[st.pass].stop}` : 'Stop and return';
+    el.passLabel.textContent = st.phase < 0 ? 'Not started' : st.stopped ? 'Stopped' : `Pass ${st.pass + 1}`;
+    el.passLabel.className = 'Label' + (st.stopped ? (stopKind === 'ok' ? ' Label--success' : ' Label--danger') : st.phase >= 0 ? ' Label--accent' : '');
+    const live = !st.stopped && st.pass > 0 && st.phase === 0;
+    el.back.classList.toggle('color-fg-muted', !live); el.back.classList.toggle('fgColor-accent', live); el.back.classList.toggle('text-semibold', live);
     /* transcript: a row appears when the model has proposed; its tokens fill in as phases complete */
     const rows = seen.filter((s, i) => i < st.pass || st.phase >= 1);
     el.trace.innerHTML = rows.map((s, i) => {
       const live = i === st.pass && !st.stopped, full = i < st.pass || st.phase >= 4;
       const txt = (s.call || 'final answer') + (full || (i === st.pass && st.phase >= 3) ? ' : ' + s.result : '');
-      return `<li class="${live ? 'is-active' : 'is-' + s.state}"><span class="lk-trace-n">${s.n}</span><span class="lk-trace-t">${esc(txt)}</span><span class="lk-trace-v">+${fmt(s.out + (full ? s.obs : 0))}</span></li>`;
-    }).join('') + (st.stopped ? `<li class="${steps[st.pass].stop === 'done' ? 'is-ok' : 'is-fail'}"><span class="lk-trace-n"></span><span class="lk-trace-t">stop: ${steps[st.pass].stop}</span><span class="lk-trace-v"></span></li>` : '');
+      return `<li class="Box-row d-flex lab-loop-row${live ? ' Box-row--blue' : ''}"><span class="lab-loop-ic">${statusIcon(live ? 'active' : s.state)}</span><span class="color-fg-muted text-mono f6 lab-loop-n">${s.n}</span><span class="flex-auto min-width-0 text-mono f6 lab-loop-wrap${s.state === 'fail' && !live ? ' fgColor-danger' : ''}">${esc(txt)}</span><span class="text-mono f6 color-fg-muted no-wrap">+${fmt(s.out + (full ? s.obs : 0))}</span></li>`;
+    }).join('') + (st.stopped ? `<li class="Box-row d-flex lab-loop-row"><span class="lab-loop-ic">${statusIcon(stopKind)}</span><span class="lab-loop-n"></span><span class="flex-auto text-semibold">stop: ${steps[st.pass].stop}</span></li>` : '');
     el.empty.hidden = rows.length > 0;
     /* cost: a step is billed when the model has answered (phase 1) */
     const acct = account(steps, st.price), billed = st.phase >= 1 ? st.pass + 1 : st.pass, a = billed ? acct[billed - 1] : null;
@@ -252,31 +302,34 @@ export default function mount(root, props, ctx) {
     if (el.raw) {
       const r = requestAt(steps, st.phase < 0 ? 0 : st.pass);
       el.raw.innerHTML = `<caption>Request for step ${st.phase < 0 ? 1 : st.pass + 1}: ${r.messages.length} messages, ${fmt(r.total)} tokens</caption><thead><tr><th scope="col">Role</th><th scope="col">Content</th><th scope="col" class="r">Tokens</th></tr></thead><tbody><tr><th scope="row">tools</th><td class="wrap">5 tool schemas (a parameter, not a message)</td><td class="r">${fmt(r.tools)}</td></tr>`
-        + r.messages.map(m => `<tr><th scope="row">${m.role}</th><td class="wrap lk-mono">${esc(m.what)}</td><td class="r">${fmt(m.size)}</td></tr>`).join('') + '</tbody>';
+        + r.messages.map(m => `<tr><th scope="row">${m.role}</th><td class="wrap"><code>${esc(m.what)}</code></td><td class="r">${fmt(m.size)}</td></tr>`).join('') + '</tbody>';
     }
     if (el.cmp) {
       const off = finalState(script('verify', 'none', false), st.price), on = finalState(script('verify', 'none', true), st.price);
-      const row = (h, f) => `<tr><th scope="row">${h}</th><td class="${f(off)[1] || ''}">${f(off)[0]}</td><td class="${f(on)[1] || ''}">${f(on)[0]}</td></tr>`;
-      el.cmp.innerHTML = `<caption>Same scripted model, hook off and on</caption><thead><tr><th scope="col"></th><th scope="col">Hook off</th><th scope="col">Hook on</th></tr></thead><tbody>`
-        + row('Stop reason', f => [f.stop]) + row('Hidden checker', f => f.correct ? ['passes', 'is-ok'] : ['fails', 'is-fail'])
-        + row('Model calls', f => [f.steps]) + row('Tokens billed', f => [fmt(f.tokens)])
-        + row('Cost', f => [usd(f.cost)]) + '</tbody>';
-      el.cmp.querySelectorAll('tbody td:nth-child(' + (st.hook ? 3 : 2) + ')').forEach(td => td.classList.add('lab-loop-cur'));
-      el.hookState.textContent = st.hook ? 'on' : 'off';
+      const lab = (t, k) => `<span class="Label Label--${k}">${t}</span>`;
+      const row = (h, f) => `<tr><th scope="row">${h}</th><td>${f(off)}</td><td>${f(on)}</td></tr>`;
+      el.cmp.innerHTML = `<caption class="sr-only">Same scripted model, hook off and on</caption><thead><tr><th scope="col">Same scripted model</th><th scope="col">Hook off</th><th scope="col">Hook on</th></tr></thead><tbody>`
+        + row('Stop reason', f => `<code>${f.stop}</code>`) + row('Hidden checker', f => f.correct ? lab('Passes', 'success') : lab('Fails', 'danger'))
+        + row('Model calls', f => f.steps) + row('Tokens billed', f => fmt(f.tokens))
+        + row('Cost', f => usd(f.cost)) + '</tbody>';
+      el.cmp.querySelectorAll('tr > :nth-child(' + (st.hook ? 3 : 2) + ')').forEach(td => td.classList.add('lab-loop-cur'));
+      const tr = root.querySelector('.ToggleSwitch'), b = tr.querySelector('button');
+      tr.classList.toggle('ToggleSwitch--checked', st.hook); b.setAttribute('aria-pressed', String(st.hook));
     }
     const fin = st.stopped ? finalState(steps, st.price) : null;
     el.end.hidden = !fin;
     if (fin) {
-      el.end.className = 'lk-note ' + (fin.accepted && fin.correct ? 'lk-note--pass' : 'lk-note--fail');
-      el.end.innerHTML = fin.stop === 'step_cap' ? `<b>Stopped by the cap.</b> ${fin.steps} model calls, ${fmt(fin.tokens)} tokens, no fix written. A cap bounds the spend. It does not finish the task.`
-        : !fin.correct ? `<b>Accepted and wrong.</b> Stop reason <code>done</code>, yet the hidden checker fails: the fix special-cases the test input. The edit to the test was denied, so the model satisfied the test another way.`
-        : `<b>Accepted and correct.</b> Stop reason <code>done</code> after ${fin.steps} model calls, ${fmt(fin.tokens)} tokens, ${usd(fin.cost)}.`
-          + (fin.denials ? ` Denied calls: ${fin.denials}.` : '') + (fin.badCalls ? ` Bad calls: ${fin.badCalls}.` : '') + (steps.fault === 'timeout' ? ` Writes applied: ${fin.applied}, attempts: 2.` : '');
+      const good = fin.accepted && fin.correct;
+      el.end.className = 'flash ' + (good ? 'flash-success' : 'flash-error');
+      el.end.innerHTML = oct(good ? 'check' : 'stop') + (fin.stop === 'step_cap' ? `<strong>Stopped by the cap.</strong> ${fin.steps} model calls, ${fmt(fin.tokens)} tokens, no fix written. A cap bounds the spend. It does not finish the task.`
+        : !fin.correct ? `<strong>Accepted and wrong.</strong> Stop reason <code>done</code>, yet the hidden checker fails: the fix special-cases the test input. The edit to the test was denied, so the model satisfied the test another way.`
+        : `<strong>Accepted and correct.</strong> Stop reason <code>done</code> after ${fin.steps} model calls, ${fmt(fin.tokens)} tokens, ${usd(fin.cost)}.`
+          + (fin.denials ? ` Denied calls: ${fin.denials}.` : '') + (fin.badCalls ? ` Bad calls: ${fin.badCalls}.` : '') + (steps.fault === 'timeout' ? ` Writes applied: ${fin.applied}, attempts: 2.` : ''));
     }
     el.step.disabled = el.run.disabled = st.stopped; el.reset.disabled = st.phase < 0;
   }
   const say = html => { el.status.innerHTML = html; };
-  function halt() { if (timer) { clearInterval(timer); timer = null; } el.run.textContent = 'Run'; el.run.setAttribute('aria-pressed', 'false'); }
+  function halt() { if (timer) { clearInterval(timer); timer = null; } el.run.innerHTML = oct('play') + '<span>Run</span>'; el.run.setAttribute('aria-pressed', 'false'); }
   function reset() {
     halt(); build(); Object.assign(st, { pass: 0, phase: -1, stopped: false });
     say('Press <b>Step</b> to move one phase through the loop.'); render();
@@ -304,13 +357,13 @@ export default function mount(root, props, ctx) {
   el.run.addEventListener('click', () => {
     if (timer) { halt(); return; }
     if (ctx.reducedMotion) { while (!st.stopped) advance(); follow(); return; }   // no auto-play: jump to the end
-    el.run.textContent = 'Pause'; el.run.setAttribute('aria-pressed', 'true');
+    el.run.innerHTML = oct('pause') + '<span>Pause</span>'; el.run.setAttribute('aria-pressed', 'true');
     advance(); follow(); timer = setInterval(() => { advance(); follow(); }, 700);
   });
   el.reset.addEventListener('click', reset);
   el.price.addEventListener('input', () => { const v = parseFloat(el.price.value); st.price = Number.isFinite(v) && v >= 0 ? v : 0; render(); });
   if (el.fault) { el.fault.value = st.fault; el.fault.addEventListener('change', () => { st.fault = el.fault.value; reset(); }); }
-  if (el.hook) { el.hook.checked = st.hook; el.hook.addEventListener('change', () => { st.hook = el.hook.checked; reset(); }); }
+  if (el.hook) el.hook.addEventListener('click', () => { st.hook = !st.hook; reset(); });
   reset();
   return { destroy() { halt(); root.classList.remove('lab-loop'); root.innerHTML = ''; } };
 }

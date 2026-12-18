@@ -1,9 +1,30 @@
-/* brief lab: text area, struck state, wrapped output. Tokens only. */
-.lab-brief textarea {
-  display: block; width: 100%; min-height: 6.5rem; padding: var(--s-2); resize: vertical;
-  border: var(--stroke) solid var(--ink); border-radius: var(--r-1);
-  background: var(--paper); color: var(--ink); font: inherit; line-height: 1.42;
-}
-.lab-brief textarea.is-struck { text-decoration: line-through; border-style: dashed; border-color: var(--line-strong); color: var(--ink-3); }
-.lab-brief .lab-brief-out { margin: 0; padding: var(--s-3); background: var(--paper-inset); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; max-height: 22rem; overflow-y: auto; }
-.lab-brief .lab-brief-list { margin: 0; padding-left: 1.4rem; display: grid; gap: var(--s-1); }
+/* Lab: brief. Primer markup (Box, form-control, ToggleSwitch, Flash, Label, Counter). Only layout and the struck state live here. */
+.lab-brief .lab-task { margin: 0 0 var(--base-size-16); color: var(--fgColor-muted); }
+.lab-brief .lab-task strong { color: var(--fgColor-default); font-weight: var(--base-text-weight-semibold); }
+.lab-brief .lk-cols { padding-top: 0; }
+.lab-brief .lab-col { display: grid; gap: var(--base-size-16); min-width: 0; align-content: start; }
+.lab-brief .lab-col > .form-group { margin: 0; }
+.lab-brief .Box { min-width: 0; }
+.lab-brief .Box-title { margin: 0; }
+.lab-brief .Box > ul, .lab-brief .Box > ol { margin: 0; padding: 0; list-style: none; }
+.lab-brief .lab-field-head { gap: var(--base-size-8); margin-bottom: var(--base-size-8); }
+.lab-brief .ToggleSwitch-track { flex: none; }
+.lab-brief textarea.form-control { min-height: 6.5rem; resize: vertical; line-height: 1.5; }
+.lab-brief textarea.is-struck { text-decoration: line-through; color: var(--fgColor-muted); background-color: var(--bgColor-muted); border-style: dashed; }
+.lab-brief .flash { display: flex; align-items: flex-start; padding: var(--base-size-12) var(--base-size-16); }
+.lab-brief .flash[hidden] { display: none; }
+.lab-brief .flash > .octicon { flex: none; margin-top: 2px; }
+.lab-brief .flash + .flash { margin-top: var(--base-size-8); }
+.lab-brief .lab-brief-out { margin: 0; padding: var(--base-size-16); background: var(--bgColor-muted); border-radius: 0 0 var(--borderRadius-medium) var(--borderRadius-medium); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; max-height: 22rem; overflow-y: auto; }
+.lab-brief .lab-brief-list { margin: 0; padding: 0; list-style: none; }
+.lab-brief .btn .octicon { margin-right: var(--base-size-4); vertical-align: text-bottom; }
+/* summary table inside a Box: rows only, no outer border (the Box draws it) */
+.lab-brief .lab-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lab-brief .lab-table th, .lab-brief .lab-table td { padding: var(--base-size-8) var(--base-size-16); text-align: left; border-top: var(--borderWidth-thin) solid var(--borderColor-muted); }
+.lab-brief .lab-table tr:first-child > * { border-top: 0; }
+.lab-brief .lab-table th { font-weight: var(--base-text-weight-normal); }
+.lab-brief .lab-table .text-right { text-align: right; }
+.lab-brief .lab-table tr.is-key > th, .lab-brief .lab-table tr.is-key > td[data-value] { font-weight: var(--base-text-weight-semibold); }
+@container lab (max-width: 30rem) { .lab-brief .lab-table th, .lab-brief .lab-table td { padding: var(--base-size-8); } }
+.lab-brief .SegmentedControl-item, .lab-brief .ToggleSwitch-track { min-height: var(--control-minTarget-auto); }
+.lab-brief .lab-table td[data-value], .lab-brief .lab-table td:last-child { white-space: nowrap; width: 1%; }

@@ -82,16 +82,16 @@ async function interact(page, props, tag) {
   const before = await status();
   if (props.focus === 'tools') {
     assert.match(await page.textContent('[data-out="toolline"]'), /1,500 tokens on every turn, 45,000 over this run/);
-    assert.equal(await page.evaluate(() => document.querySelector('.lk-cols > .lk-stack:nth-child(2) .lk-panel-head b').textContent), 'Tool definitions');
+    assert.equal(await page.evaluate(() => document.querySelector('[data-el="controls"] .Box-title').textContent), 'Tool definitions');
   }
-  if (props.focus === 'cost') assert.ok(await page.isChecked('input[value="cost"]'), 'cost focus opens on dollars');
+  if (props.focus === 'cost') assert.equal(await page.getAttribute('[data-view="cost"]', 'aria-current'), 'true', 'cost focus opens on dollars');
   await page.focus('[data-key="turns"]'); for (let i = 0; i < 5; i++) await page.keyboard.press(props.turns ? 'ArrowLeft' : 'ArrowRight');
   const after = await status();
   assert.notEqual(after, before, tag + ': the turns slider changes the readout');
   if (!props.turns && !props.focus) {
     assert.match(after, /35 turns/);
     assert.match(await page.textContent('[data-out="main"]'), new RegExp(runTokens({ turns: 35 }).input.toLocaleString('en-US')));
-    await page.check('[data-policy="caching"]', { force: true });
+    await page.click('[data-policy="caching"]');
     assert.match(await status(), /with caching/);
     await page.fill('[data-key="turns"]', '200');
     assert.match(await status(), /Context overflow at turn 67/);

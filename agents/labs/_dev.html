@@ -1,14 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-color-mode="auto" data-light-theme="light" data-dark-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
 <title>Lab bench. The Agent Stack</title>
+<link rel="stylesheet" href="../vendor/primer/primitives.css">
+<link rel="stylesheet" href="../vendor/primer/theme-light.css">
+<link rel="stylesheet" href="../vendor/primer/theme-dark.css">
+<link rel="stylesheet" href="../vendor/primer/primer-css.css">
+<link rel="stylesheet" href="../vendor/primer/components.css">
+<link rel="stylesheet" href="../vendor/primer/utilities.css">
 <link rel="stylesheet" href="../app.css">
 <link rel="stylesheet" href="../labkit.css">
-<script>(function(){var t=new URLSearchParams(location.search).get('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t})()</script>
+<script>(function(){var t=new URLSearchParams(location.search).get('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-color-mode',t)})()</script>
 </head>
 <body>
 <svg class="defs" aria-hidden="true"><defs>
@@ -16,28 +22,30 @@
   <marker id="arr-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arr-head arr-head--accent" d="M0 0L10 5L0 10z"/></marker>
   <pattern id="lk-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="hatch-line" d="M0 0V5"/></pattern>
 </defs></svg>
-<header class="topbar">
-  <span class="mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><rect x="8" y="8" width="13" height="13"/><rect x="13" y="13" width="8" height="8" fill="currentColor"/></svg><span>Lab bench</span></span>
-  <div class="topbar-end ui">
-    <div class="lk-seg" role="radiogroup" aria-label="Frame width" id="width">
-      <label><input type="radio" name="w" value="360"><span>360</span></label><label><input type="radio" name="w" value="576"><span>576</span></label><label><input type="radio" name="w" value="880" checked><span>880</span></label>
-    </div>
-    <button class="iconbtn" id="theme" type="button" aria-label="Switch between blueline and blueprint"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
-  </div>
+<header class="app-header flex-wrap py-2" style="height:auto;position:static">
+  <span class="app-brand">Lab bench</span>
+  <span class="text-bold f6" id="width-l">Frame width</span>
+  <ul class="SegmentedControl" role="list" aria-labelledby="width-l" id="width">
+    <li class="SegmentedControl-item" role="listitem"><button class="Button Button--invisible Button--medium" type="button" data-value="360" aria-current="false"><span class="Button-content"><span class="Button-label">360</span></span></button></li>
+    <li class="SegmentedControl-item" role="listitem"><button class="Button Button--invisible Button--medium" type="button" data-value="576" aria-current="false"><span class="Button-content"><span class="Button-label">576</span></span></button></li>
+    <li class="SegmentedControl-item SegmentedControl-item--selected" role="listitem"><button class="Button Button--invisible Button--medium" type="button" data-value="880" aria-current="true"><span class="Button-content"><span class="Button-label">880</span></span></button></li>
+  </ul>
+  <button class="btn" id="theme" type="button">Switch theme</button>
 </header>
-<main class="page page--wide" id="bench">
-  <p class="kicker" id="what"></p>
+<main class="app-main" id="bench" style="margin:0 auto">
+  <p class="f6 color-fg-muted text-mono wb-break-all" id="what"></p>
   <div id="stage"></div>
-  <p class="meta" id="log" aria-live="polite"></p>
+  <p class="f6 color-fg-muted wb-break-all" id="log" aria-live="polite"></p>
 </main>
 <script type="module">
 import { hostLab } from '../js/labhost.js';
 const q = new URLSearchParams(location.search), name = q.get('lab') || '_kit';
 const stage = document.getElementById('stage'), bench = document.getElementById('bench');
 const setW = w => { stage.style.maxWidth = w + 'px'; bench.style.maxWidth = (+w + 48) + 'px'; };
-if (q.get('width')) { const r = document.querySelector(`#width input[value="${q.get('width')}"]`); if (r) r.checked = true; setW(q.get('width')); } else setW(880);
-document.getElementById('width').addEventListener('change', e => setW(e.target.value));
-document.getElementById('theme').addEventListener('click', () => { const r = document.documentElement, now = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = now === 'dark' ? 'light' : 'dark'; });
+const pick = w => { document.querySelectorAll('#width button').forEach(b => { const on = b.dataset.value === String(w); b.setAttribute('aria-current', String(on)); b.parentElement.classList.toggle('SegmentedControl-item--selected', on); }); setW(w); };
+pick(q.get('width') || 880);
+document.getElementById('width').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(b.dataset.value); });
+document.getElementById('theme').addEventListener('click', () => { const r = document.documentElement, m = r.getAttribute('data-color-mode'), now = m === 'light' || m === 'dark' ? m : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.setAttribute('data-color-mode', now === 'dark' ? 'light' : 'dark'); });
 document.getElementById('what').textContent = `labs/${name === '_kit' ? '(kit demo, js/kitdemo.js)' : name + '.js'}  props ${q.get('props') || '{}'}`;
 const el = Object.assign(document.createElement('div'), { className: 'lab' });
 el.dataset.lab = name; el.dataset.props = q.get('props') || '{}';

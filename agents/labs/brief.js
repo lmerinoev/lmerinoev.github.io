@@ -94,8 +94,25 @@ export function assemble(brief) {
   return FIELDS.filter(f => live(brief, f.key)).map(f => `## ${f.heading}\n${live(brief, f.key)}`).join('\n\n') + '\n';
 }
 
-// ---------------------------------------------------------------- view
+// ---------------------------------------------------------------- view: Primer markup
 const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Octicons 19, 16px paths (MIT)
+const OCT = {
+  copy: '<path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/>',
+  check: '<path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm1.5 0a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm10.28-1.72-4.5 4.5a.75.75 0 0 1-1.06 0l-2-2a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l1.47 1.47 3.97-3.97a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z"/>',
+  x: '<path d="M2.344 2.343h-.001a8 8 0 0 1 11.314 11.314A8.002 8.002 0 0 1 .234 10.089a8 8 0 0 1 2.11-7.746Zm1.06 10.253a6.5 6.5 0 1 0 9.108-9.275 6.5 6.5 0 0 0-9.108 9.275ZM6.03 4.97 8 6.94l1.97-1.97a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l1.97 1.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-1.97 1.97a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L6.94 8 4.97 6.03a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018Z"/>',
+  alert: '<path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/>',
+  info: '<path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/>',
+};
+const oct = (n) => `<svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">${OCT[n]}</svg>`;
+const toggle = (labelId, attr, key) => `<div class="ToggleSwitch ToggleSwitch--small ToggleSwitch--statusAtEnd">
+    <span class="ToggleSwitch-status" aria-hidden="true"><span class="ToggleSwitch-statusOn">On</span><span class="ToggleSwitch-statusOff">Off</span></span>
+    <button class="ToggleSwitch-track" type="button" aria-pressed="false" aria-labelledby="${labelId}" ${attr}="${key}">
+      <div class="ToggleSwitch-icons" aria-hidden="true">
+        <div class="ToggleSwitch-lineIcon"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path fill-rule="evenodd" d="M6 1a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-1.5 0v-8.5A.75.75 0 0 1 6 1Z"/></svg></div>
+        <div class="ToggleSwitch-circleIcon"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path fill-rule="evenodd" d="M6 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM.5 6a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0Z"/></svg></div>
+      </div><div class="ToggleSwitch-knob"></div></button></div>`;
+const setToggle = (btn, on) => { btn.setAttribute('aria-pressed', String(on)); btn.closest('.ToggleSwitch').classList.toggle('ToggleSwitch--checked', on); };
 
 export default function mount(root, props, ctx) {
   const P = props && typeof props === 'object' ? props : {};
@@ -106,47 +123,54 @@ export default function mount(root, props, ctx) {
   load();
 
   root.classList.add('lab-brief');
-  root.innerHTML = `<p class="lk-task" data-out="task"></p>
+  root.innerHTML = `<p class="lab-task" data-out="task"></p>
     <div class="lk-cols">
-      <div class="lk-stack">
-        <div class="lk-field"><span class="lk-label" id="${uid}-p">Start from</span><div class="lk-seg" role="radiogroup" aria-labelledby="${uid}-p">
-          ${Object.entries(PRESETS).map(([k, v]) => `<label><input type="radio" name="${uid}-p" value="${k}"><span>${v.name}</span></label>`).join('')}</div></div>
-        ${FIELDS.map(f => `<div class="lk-panel lk-stack lk-stack--tight" data-field="${f.key}">
-          <label class="lk-label" for="${uid}-${f.key}"><b>${f.label}</b></label>
-          <textarea id="${uid}-${f.key}" rows="4" spellcheck="false" data-text="${f.key}"></textarea>
-          <label class="lk-toggle"><input type="checkbox" role="switch" data-off="${f.key}"><span class="lk-toggle-track" aria-hidden="true"></span><span>Leave this out <span class="lk-toggle-state"></span></span></label>
-          <p class="lk-note" data-check="${f.key}" hidden></p></div>`).join('')}
+      <div class="lab-col">
+        <div class="form-group mt-0"><div class="form-group-header"><label for="${uid}-p">Start from</label></div>
+          <div class="form-group-body"><select class="form-select" id="${uid}-p" data-preset>
+          ${Object.entries(PRESETS).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></div></div>
+        <section class="Box" aria-labelledby="${uid}-fh"><div class="Box-header"><h3 class="Box-title" id="${uid}-fh">Brief fields</h3></div>
+        <ul>${FIELDS.map(f => `<li class="Box-row" data-field="${f.key}">
+          <div class="d-flex flex-items-center flex-justify-between flex-wrap lab-field-head">
+            <label class="text-bold" for="${uid}-${f.key}">${f.label}</label>
+            <div class="d-flex flex-items-center"><span class="f6 fgColor-muted mr-2" id="${uid}-${f.key}-off">Leave this out</span>${toggle(`${uid}-${f.key}-off`, 'data-off', f.key)}</div>
+          </div>
+          <textarea class="form-control input-block" id="${uid}-${f.key}" rows="4" spellcheck="false" data-text="${f.key}"></textarea>
+          <div class="flash mt-2" data-check="${f.key}" hidden></div></li>`).join('')}</ul></section>
       </div>
-      <div class="lk-stack">
-        <div class="lk-readouts" data-out="count"></div>
-        <div class="lk-panel lk-stack lk-stack--tight"><p class="lk-panel-head"><b>What a worker does without it</b><span class="lk-hint">scripted for issue #7</span></p><div class="lk-stack lk-stack--tight" data-out="without"></div></div>
-        <div class="lk-panel lk-stack lk-stack--tight"><p class="lk-panel-head"><b>Decisions left to the worker</b></p><div data-out="open"></div></div>
-        <div class="lk-panel lk-stack lk-stack--tight"><p class="lk-panel-head"><b>The brief</b><span class="lk-hint">Markdown</span></p>
-          <pre class="lk-mono lab-brief-out" tabindex="0" aria-label="Assembled brief" data-out="md"></pre></div>
+      <div class="lab-col">
+        <section class="Box" aria-labelledby="${uid}-sh"><div class="Box-header"><h3 class="Box-title" id="${uid}-sh">Summary</h3></div>
+          <div data-out="count"></div></section>
+        <section class="Box" aria-labelledby="${uid}-wh"><div class="Box-header d-flex flex-items-center flex-justify-between flex-wrap"><h3 class="Box-title" id="${uid}-wh">What a worker does without it</h3><span class="Label">Scripted for issue #7</span></div>
+          <div class="Box-body" data-out="without"></div></section>
+        <section class="Box" aria-labelledby="${uid}-oh"><div class="Box-header d-flex flex-items-center flex-justify-between"><h3 class="Box-title" id="${uid}-oh">Decisions left to the worker</h3><span class="Counter" data-out="counter"></span></div>
+          <div data-out="open"></div></section>
+        <section class="Box" aria-labelledby="${uid}-mh"><div class="Box-header d-flex flex-items-center flex-justify-between"><h3 class="Box-title" id="${uid}-mh">The brief</h3><span class="f6 fgColor-muted">Markdown</span></div>
+          <pre class="lab-brief-out text-mono f6" tabindex="0" aria-label="Assembled brief" data-out="md"></pre></section>
       </div>
     </div>
     <div class="lk-controls lk-controls--sticky"><p class="lk-status" role="status" aria-live="polite" data-out="status"></p>
-      <button class="btn btn--primary" type="button" data-act="copy">Copy brief</button></div>`;
+      <button class="btn btn-primary" type="button" data-act="copy">${oct('copy')} Copy brief</button></div>`;
   const $ = (q) => root.querySelector(q);
 
   function render(full) {
     const pr = PRESETS[preset];
-    $('[data-out="task"]').innerHTML = `<b>Task:</b> ${esc(pr.task)} <b>Assumes</b> a capable worker that fills every gap with its own guess.`;
-    for (const el of root.querySelectorAll(`input[name="${uid}-p"]`)) el.checked = el.value === preset;
+    $('[data-out="task"]').innerHTML = `<strong>Task:</strong> ${esc(pr.task)} <strong>Assumes</strong> a capable worker that fills every gap with its own guess.`;
+    $('[data-preset]').value = preset;
     for (const f of FIELDS) {
       const b = brief[f.key], ta = $(`[data-text="${f.key}"]`), box = $(`[data-off="${f.key}"]`);
       if (full) ta.value = b.text;
       ta.classList.toggle('is-struck', b.off); ta.readOnly = b.off;
-      box.checked = b.off; box.parentElement.querySelector('.lk-toggle-state').textContent = b.off ? 'on' : 'off';
-      const note = $(`[data-check="${f.key}"]`); let msg = '', cls = 'lk-note';
+      setToggle(box, b.off);
+      const note = $(`[data-check="${f.key}"]`); let msg = '', cls = 'flash mt-2';
       if (live(brief, f.key)) {
         if (f.key === 'done') {
           const c = checkDone(b.text);
-          msg = c.ok ? `<b>Checkable.</b> Names a ${c.found.join(', a ')}. A program can evaluate it.` : '<b>Not checkable.</b> No command, file, number or test is named, so only a person can judge it.';
-          cls += c.ok ? ' lk-note--pass' : ' lk-note--fail';
+          msg = c.ok ? `${oct('check')}<span><strong>Checkable.</strong> Names a ${c.found.join(', a ')}. A program can evaluate it.</span>` : `${oct('x')}<span><strong>Not checkable.</strong> No command, file, number or test is named, so only a person can judge it.</span>`;
+          cls += c.ok ? ' flash-success' : ' flash-error';
         } else if (f.key === 'objective') {
           const c = checkObjective(b.text);
-          if (!c.ok) { msg = `<b>Too long.</b> ${c.sentences} sentences. Keep the objective to two; move the rest into the other fields.`; cls += ' lk-note--fail'; }
+          if (!c.ok) { msg = `${oct('alert')}<span><strong>Too long.</strong> ${c.sentences} sentences. Keep the objective to two; move the rest into the other fields.</span>`; cls += ' flash-warn'; }
         }
       }
       note.className = cls; note.innerHTML = msg; note.hidden = !msg;
@@ -154,38 +178,40 @@ export default function mount(root, props, ctx) {
     const open = undetermined(brief), missing = FIELDS.filter(f => !live(brief, f.key));
     const total = FIELDS.reduce((a, f) => a + f.decisions.length, 0);
     const sum = missing.map(f => f.decisions.length).join(' + ') || '0';
-    $('[data-out="count"]').innerHTML = `<div class="lk-readout ${open.length ? 'is-mark' : 'is-pass'}"><span class="lk-label">Decisions left to the worker</span><strong class="lk-value">${open.length}</strong><span class="lk-unit">of ${total}${missing.length > 1 ? ` (${sum})` : ''}</span></div>
-      <div class="lk-readout"><span class="lk-label">Fields present</span><strong class="lk-value">${FIELDS.length - missing.length}</strong><span class="lk-unit">of ${FIELDS.length}</span></div>`;
+    $('[data-out="count"]').innerHTML = `<table class="lab-table lab-table--flush"><tbody>
+      <tr class="is-key"><th scope="row">Decisions left to the worker</th><td class="text-right text-mono" data-value>${open.length}</td><td class="fgColor-muted">of ${total}${missing.length > 1 ? ` (${sum})` : ''}</td><td>${open.length ? '<span class="Label Label--attention">Open</span>' : '<span class="Label Label--success">None</span>'}</td></tr>
+      <tr><th scope="row">Fields present</th><td class="text-right text-mono" data-n>${FIELDS.length - missing.length}</td><td class="fgColor-muted">of ${FIELDS.length}</td><td></td></tr></tbody></table>`;
     const script = (pr.without || PRESETS.issue7.without);
     $('[data-out="without"]').innerHTML = missing.length
-      ? missing.map(f => `<p class="lk-note lk-note--fail"><b>No ${f.label.toLowerCase()}.</b> ${esc(script[f.key])}</p>`).join('')
-      : '<p class="lk-note lk-note--pass"><b>Nothing missing.</b> Strike a field out to see what its absence costs.</p>';
+      ? missing.map(f => `<div class="flash flash-error">${oct('x')}<span><strong>No ${f.label.toLowerCase()}.</strong> ${esc(script[f.key])}</span></div>`).join('')
+      : `<div class="flash flash-success">${oct('check')}<span><strong>Nothing missing.</strong> Strike a field out to see what its absence costs.</span></div>`;
+    $('[data-out="counter"]').textContent = open.length;
     $('[data-out="open"]').innerHTML = open.length
-      ? `<ol class="lab-brief-list">${open.map(d => `<li>${esc(d.decision)} <span class="lk-hint">(${FIELDS.find(f => f.key === d.field).label.toLowerCase()})</span></li>`).join('')}</ol>`
-      : '<p class="lk-hint">None. Every field says something.</p>';
+      ? `<ol class="lab-brief-list">${open.map(d => `<li class="Box-row">${esc(d.decision)} <span class="Label ml-1">${FIELDS.find(f => f.key === d.field).label}</span></li>`).join('')}</ol>`
+      : '<div class="Box-body"><p class="fgColor-muted m-0">None. Every field says something.</p></div>';
     const md = assemble(brief);
     $('[data-out="md"]').textContent = md.trim() ? md : '(empty brief)';
     $('[data-act="copy"]').disabled = !md.trim();
     $('[data-out="status"]').innerHTML = open.length
-      ? `<b>${open.length} decisions left to the worker</b> across ${missing.length} missing ${missing.length === 1 ? 'field' : 'fields'}.`
-      : '<b>0 decisions left to the worker.</b> All five fields are present.';
+      ? `<strong>${open.length} decisions left to the worker</strong> across ${missing.length} missing ${missing.length === 1 ? 'field' : 'fields'}.`
+      : '<strong>0 decisions left to the worker.</strong> All five fields are present.';
     if (!done && open.length && ctx && ctx.onEvent) { done = true; ctx.onEvent('done', { open: open.length }); }
   }
 
   const onInput = (e) => { const k = e.target.dataset.text; if (k) { brief[k].text = e.target.value; render(false); } };
   const onChange = (e) => {
-    const el = e.target;
-    if (el.dataset.off) { brief[el.dataset.off].off = el.checked; render(false); }
-    else if (el.name === uid + '-p') { preset = el.value; load(); render(true); }
+    if (e.target.matches('[data-preset]')) { preset = e.target.value; load(); render(true); }
   };
   const onClick = async (e) => {
+    const off = e.target.closest('[data-off]');
+    if (off) { const k = off.dataset.off; brief[k].off = !brief[k].off; render(false); return; }
     if (!e.target.closest('[data-act="copy"]')) return;
     const md = assemble(brief); let ok = false;
     try { await navigator.clipboard.writeText(md); ok = true; } catch (err) {
       const pre = $('[data-out="md"]'), r = document.createRange(); r.selectNodeContents(pre);
       const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
     }
-    $('[data-out="status"]').innerHTML = ok ? '<b>Copied.</b> The brief is on the clipboard as Markdown.' : '<b>Selected.</b> Copy the highlighted brief with your keyboard or the system menu.';
+    $('[data-out="status"]').innerHTML = ok ? '<strong>Copied.</strong> The brief is on the clipboard as Markdown.' : '<strong>Selected.</strong> Copy the highlighted brief with your keyboard or the system menu.';
     clearTimeout(timer); timer = setTimeout(() => render(false), 2500);
   };
   root.addEventListener('input', onInput); root.addEventListener('change', onChange); root.addEventListener('click', onClick);

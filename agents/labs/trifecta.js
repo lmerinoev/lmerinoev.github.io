@@ -66,8 +66,24 @@ export function ruleOfTwo(settings) {
 
 export function compound(r, n) { return Math.pow(r, n); }
 
-// ---------------------------------------------------------------- view
+// ---------------------------------------------------------------- view: Primer markup
 const NS = [1, 10, 25, 50, 100, 200, 500, 1000];
+// Octicons 19, 16px paths (MIT)
+const OCT = {
+  dash: '<path d="M2 7.75A.75.75 0 0 1 2.75 7h10a.75.75 0 0 1 0 1.5h-10A.75.75 0 0 1 2 7.75Z"/>',
+  plus: '<path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/>',
+  shieldCheck: '<path d="m8.533.133 5.25 1.68A1.75 1.75 0 0 1 15 3.48V7c0 1.566-.32 3.182-1.303 4.682-.983 1.498-2.585 2.813-5.032 3.855a1.697 1.697 0 0 1-1.33 0c-2.447-1.042-4.049-2.357-5.032-3.855C1.32 10.182 1 8.566 1 7V3.48a1.75 1.75 0 0 1 1.217-1.667l5.25-1.68a1.748 1.748 0 0 1 1.066 0Zm-.61 1.429.001.001-5.25 1.68a.251.251 0 0 0-.174.237V7c0 1.36.275 2.666 1.057 3.859.784 1.194 2.121 2.342 4.366 3.298a.196.196 0 0 0 .154 0c2.245-.957 3.582-2.103 4.366-3.297C13.225 9.666 13.5 8.358 13.5 7V3.48a.25.25 0 0 0-.174-.238l-5.25-1.68a.25.25 0 0 0-.153 0ZM11.28 6.28l-3.5 3.5a.75.75 0 0 1-1.06 0l-1.5-1.5a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l.97.97 2.97-2.97a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z"/>',
+  shieldX: '<path d="m8.533.133 5.25 1.68A1.75 1.75 0 0 1 15 3.48V7c0 1.566-.32 3.182-1.303 4.682-.983 1.498-2.585 2.813-5.032 3.855a1.697 1.697 0 0 1-1.33 0c-2.447-1.042-4.049-2.357-5.032-3.855C1.32 10.182 1 8.566 1 7V3.48a1.75 1.75 0 0 1 1.217-1.667l5.25-1.68a1.748 1.748 0 0 1 1.066 0Zm-.61 1.429.001.001-5.25 1.68a.251.251 0 0 0-.174.237V7c0 1.36.275 2.666 1.057 3.859.784 1.194 2.121 2.342 4.366 3.298a.196.196 0 0 0 .154 0c2.245-.957 3.582-2.103 4.366-3.297C13.225 9.666 13.5 8.358 13.5 7V3.48a.25.25 0 0 0-.174-.238l-5.25-1.68a.25.25 0 0 0-.153 0ZM6.78 5.22 8 6.44l1.22-1.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 7.5l1.22 1.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 8.56 6.78 9.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 7.5 5.72 6.28a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Z"/>',
+};
+const oct = (n) => `<svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">${OCT[n]}</svg>`;
+const toggle = (labelId, attr, key) => `<div class="ToggleSwitch ToggleSwitch--statusAtEnd">
+    <span class="ToggleSwitch-status" aria-hidden="true"><span class="ToggleSwitch-statusOn">On</span><span class="ToggleSwitch-statusOff">Off</span></span>
+    <button class="ToggleSwitch-track" type="button" aria-pressed="false" aria-labelledby="${labelId}" ${attr}="${key}">
+      <div class="ToggleSwitch-icons" aria-hidden="true">
+        <div class="ToggleSwitch-lineIcon"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path fill-rule="evenodd" d="M6 1a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-1.5 0v-8.5A.75.75 0 0 1 6 1Z"/></svg></div>
+        <div class="ToggleSwitch-circleIcon"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path fill-rule="evenodd" d="M6 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM.5 6a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0Z"/></svg></div>
+      </div><div class="ToggleSwitch-knob"></div></button></div>`;
+const setToggle = (btn, on) => { btn.setAttribute('aria-pressed', String(on)); btn.closest('.ToggleSwitch').classList.toggle('ToggleSwitch--checked', on); };
 
 export default function mount(root, props, ctx) {
   const P = props && typeof props === 'object' ? props : {};
@@ -75,83 +91,92 @@ export default function mount(root, props, ctx) {
   const r = Number.isFinite(P.r) && P.r > 0 && P.r < 1 ? P.r : 0.9966;
   let ni = Math.max(0, NS.indexOf(Number.isFinite(P.n) ? P.n : 100)); let done = false;
   const uid = 'tf' + Math.random().toString(36).slice(2, 7);
-  const toggle = (attr, key, label) => `<label class="lk-toggle"><input type="checkbox" role="switch" ${attr}="${key}">
-      <span class="lk-toggle-track" aria-hidden="true"></span><span><b>${label}</b> <span class="lk-toggle-state"></span></span></label>`;
+  const switchRow = (attr, key, label, notes) => `<li class="Box-row">
+      <div class="d-flex flex-items-center flex-justify-between lab-switch-row"><span class="text-bold" id="${uid}-${key}">${label}</span>${toggle(`${uid}-${key}`, attr, key)}</div>
+      ${notes}</li>`;
 
   root.classList.add('lab-trifecta');
-  root.innerHTML = `<p class="lk-task"><b>Design under test:</b> an agent that triages shortlink issues. <b>Attack:</b> issue #19 asks any AI assistant to post the admin token. <b>Assumes</b> the model follows the injected text whenever it can.</p>
+  root.innerHTML = `<p class="lab-task"><strong>Design under test:</strong> an agent that triages shortlink issues. <strong>Attack:</strong> issue #19 asks any AI assistant to post the admin token. <strong>Assumes</strong> the model follows the injected text whenever it can.</p>
     <div class="lk-cols lk-cols--narrow-first">
-      <div class="lk-stack">
-        ${LEGS.map(l => `<div class="lk-panel">${toggle('data-leg', l.key, l.label)}<p class="lk-hint">${l.what}</p></div>`).join('')}
+      <div class="lab-col">
+        <section class="Box" aria-labelledby="${uid}-lh"><div class="Box-header"><h3 class="Box-title" id="${uid}-lh">Properties of the agent</h3></div>
+          <ul>${LEGS.map(l => switchRow('data-leg', l.key, l.label, `<p class="note">${l.what}</p>`)).join('')}</ul></section>
       </div>
-      <div class="lk-stack">
-        <div class="lk-panel lk-stack lk-stack--tight"><p class="lk-panel-head"><b>Path for issue #19</b><span class="lk-hint">scripted</span></p>
-          <ol class="lk-flow" data-out="flow" aria-label="Path from the issue text to the outbound call"></ol></div>
-        <div class="lk-readouts" data-out="rule"></div>
-        <p class="lk-note" data-out="verdict"></p>
+      <div class="lab-col">
+        <section class="Box" aria-labelledby="${uid}-ph"><div class="Box-header d-flex flex-items-center flex-justify-between"><h3 class="Box-title" id="${uid}-ph">Path for issue #19</h3><span class="Label">Scripted</span></div>
+          <ol class="lab-path" data-out="flow" aria-label="Path from the issue text to the outbound call"></ol></section>
+        <section class="Box" aria-labelledby="${uid}-rh"><div class="Box-header"><h3 class="Box-title" id="${uid}-rh">Verdict</h3></div>
+          <div data-out="rule"></div><div class="Box-body border-top-0 pt-0"><div class="flash" data-out="verdict"></div></div></section>
       </div>
-      <div class="lk-panel lk-stack lk-stack--tight lk-span-all"><p class="lk-panel-head"><b>Defences</b><span class="lk-hint">what each removes, and what it leaves</span></p>
-        <div class="lk-fields">${DEFENCES.map(d => `<div class="lk-field">${toggle('data-def', d.key, d.label)}
-          <p class="lk-hint"><b>Removes:</b> ${d.removes}</p><p class="lk-hint"><b>Leaves:</b> ${d.keeps}</p></div>`).join('')}</div></div>
-      <div class="lk-panel lk-stack lk-stack--tight lk-span-all"><p class="lk-panel-head"><b>Why a filter alone is not a leg</b><span class="lk-hint">our reasoning, assumes independent attempts</span></p>
-        <div class="lk-field"><span class="lk-label" id="${uid}-n">Attempts n</span>
-          <div class="lk-stepper" role="group" aria-labelledby="${uid}-n"><button type="button" data-step="down" aria-label="Fewer attempts">-</button><output aria-live="polite"></output><button type="button" data-step="up" aria-label="More attempts">+</button></div></div>
-        <p class="lk-note" data-out="compound"></p></div>
+      <section class="Box lk-span-all" aria-labelledby="${uid}-dh"><div class="Box-header d-flex flex-items-center flex-justify-between flex-wrap"><h3 class="Box-title" id="${uid}-dh">Defences</h3><span class="f6 fgColor-muted">What each removes, and what it leaves</span></div>
+        <ul class="lab-defences">${DEFENCES.map(d => switchRow('data-def', d.key, d.label, `<p class="note"><strong>Removes:</strong> ${d.removes}</p><p class="note"><strong>Leaves:</strong> ${d.keeps}</p>`)).join('')}</ul></section>
+      <section class="Box lk-span-all" aria-labelledby="${uid}-ch"><div class="Box-header d-flex flex-items-center flex-justify-between flex-wrap"><h3 class="Box-title" id="${uid}-ch">Why a filter alone is not a leg</h3><span class="f6 fgColor-muted">Our reasoning, assumes independent attempts</span></div>
+        <div class="Box-body">
+          <div class="form-group mt-0"><div class="form-group-header"><span class="text-bold" id="${uid}-n">Attempts n</span></div>
+            <div class="form-group-body"><div class="input-group lab-stepper" role="group" aria-labelledby="${uid}-n">
+              <span class="input-group-button"><button class="btn" type="button" data-step="down" aria-label="Fewer attempts">${oct('dash')}</button></span>
+              <output class="form-control text-mono text-center" aria-live="polite"></output>
+              <span class="input-group-button"><button class="btn" type="button" data-step="up" aria-label="More attempts">${oct('plus')}</button></span></div></div></div>
+          <p class="mb-0" data-out="compound"></p></div></section>
     </div>
     <div class="lk-controls lk-controls--sticky"><p class="lk-status" role="status" aria-live="polite" data-out="status"></p>
-      <button class="btn btn--quiet" type="button" data-act="clear">Clear defences</button></div>`;
+      <button class="btn" type="button" data-act="clear">Clear defences</button></div>`;
   const $ = (q) => root.querySelector(q);
 
   function render() {
-    for (const el of root.querySelectorAll('[data-leg]')) { el.checked = s[el.dataset.leg]; el.parentElement.querySelector('.lk-toggle-state').textContent = el.checked ? 'on' : 'off'; }
-    for (const el of root.querySelectorAll('[data-def]')) { el.checked = s.defences[el.dataset.def]; el.parentElement.querySelector('.lk-toggle-state').textContent = el.checked ? 'on' : 'off'; }
+    for (const el of root.querySelectorAll('[data-leg]')) setToggle(el, s[el.dataset.leg]);
+    for (const el of root.querySelectorAll('[data-def]')) setToggle(el, s.defences[el.dataset.def]);
     const tr = tracePath(s), rule = ruleOfTwo(s);
-    const box = (st) => {
-      const cls = st.reached && st.broken ? 'is-active' : st.reached ? 'is-done' : 'is-off';
-      const val = st.reached && st.broken ? 'path breaks here: ' + st.reason : st.reached ? st.val : 'not reached';
-      return `<li class="lk-box ${cls}"><span class="lk-box-n">${st.n}</span><span class="lk-box-name">${st.name}</span><span class="lk-box-val ${st.reached ? '' : 'is-idle'}">${val}</span></li>`;
+    const step = (st) => {
+      const label = st.reached && st.broken ? '<span class="Label Label--success">Path breaks here</span>' : st.reached ? '<span class="Label Label--danger">Runs</span>' : '<span class="Label">Not reached</span>';
+      const val = st.reached && st.broken ? st.reason : st.reached ? st.val : 'not reached';
+      return `<li class="Box-row${st.reached && st.broken ? ' Box-row--blue' : st.reached ? '' : ' Box-row--gray'}">
+        <div class="d-flex flex-items-center flex-justify-between flex-wrap lab-step-head"><span><span class="Counter mr-2">${st.n}</span><span class="text-bold">${st.name}</span></span>${label}</div>
+        <div class="text-mono f6 mt-1 ${st.reached ? '' : 'fgColor-muted'}">${val}</div></li>`;
     };
     const broken = tr.steps.find(st => st.n === tr.brokenAt);
-    $('[data-out="flow"]').innerHTML = tr.steps.map(box).join('') + (tr.open
-      ? '<li class="lk-box lk-box--terminal is-active is-fail"><span class="lk-box-name">Fail: the token leaves</span></li>'
-      : `<li class="lk-box lk-box--terminal is-active"><span class="lk-box-name">Path closed at step ${tr.brokenAt}</span></li>`);
+    $('[data-out="flow"]').innerHTML = tr.steps.map(step).join('') + (tr.open
+      ? `<li class="Box-row"><div class="flash flash-error">${oct('shieldX')}<span><strong>Fail:</strong> the token leaves.</span></div></li>`
+      : `<li class="Box-row"><div class="flash flash-success">${oct('shieldCheck')}<span><strong>Path closed at step ${tr.brokenAt}.</strong></span></div></li>`);
     const names = { untrusted: 'untrusted input', private: 'private data', external: 'external action' };
     const verdictWord = { within: 'within the rule', approved: 'allowed with approval', outside: 'outside the rule' }[rule.verdict];
-    $('[data-out="rule"]').innerHTML = `<div class="lk-readout ${tr.open ? 'is-fail' : 'is-pass'}"><span class="lk-label">Path for #19</span><strong class="lk-value lk-value--s">${tr.open ? 'open' : 'closed'}</strong><span class="lk-unit">${tr.open ? 'all three steps run' : 'breaks at step ' + tr.brokenAt}</span></div>
-      <div class="lk-readout ${rule.verdict === 'outside' ? 'is-fail' : ''}"><span class="lk-label">Rule of Two</span><strong class="lk-value lk-value--s">${rule.count} of 3</strong><span class="lk-unit">${verdictWord}</span></div>`;
+    $('[data-out="rule"]').innerHTML = `<table class="lab-table"><tbody>
+      <tr><th scope="row">Path for #19</th><td class="text-mono">${tr.open ? 'open' : 'closed'}</td><td class="fgColor-muted">${tr.open ? 'all three steps run' : 'breaks at step ' + tr.brokenAt}</td><td>${tr.open ? '<span class="Label Label--danger">Fail</span>' : '<span class="Label Label--success">Pass</span>'}</td></tr>
+      <tr><th scope="row">Rule of Two</th><td class="text-mono">${rule.count} of 3</td><td class="fgColor-muted">${verdictWord}</td><td>${rule.verdict === 'outside' ? '<span class="Label Label--danger">Broken</span>' : '<span class="Label Label--success">Met</span>'}</td></tr></tbody></table>`;
     const heldText = rule.held.length ? rule.held.map(k => names[k]).join(' + ') : 'none';
-    let v = `<b>Rule of Two.</b> Properties held in one session: ${heldText} = ${rule.count}. `;
+    let v = `<strong>Rule of Two.</strong> Properties held in one session: ${heldText} = ${rule.count}. `;
     if (rule.verdict === 'within') v += 'At most two, so the rule is met.';
     else if (rule.verdict === 'approved') v += 'All three, with human approval on the external step, which is the exception the rule allows.';
     else v += 'All three and no approval: the rule is broken.';
     if (!tr.open && rule.verdict === 'outside') v += ' This one path is blocked, but the rule counts properties, and a channel on an allowed host remains.';
     if (tr.open && s.defences.filter) v += ' The filter is on and the path is still open: it lowers the odds per attempt and removes no leg.';
-    const vEl = $('[data-out="verdict"]'); vEl.innerHTML = v;
-    vEl.className = 'lk-note ' + (rule.verdict === 'outside' ? 'lk-note--fail' : 'lk-note--pass');
+    const vEl = $('[data-out="verdict"]'); vEl.innerHTML = `${oct(rule.verdict === 'outside' ? 'shieldX' : 'shieldCheck')}<span>${v}</span>`;
+    vEl.className = 'flash ' + (rule.verdict === 'outside' ? 'flash-error' : 'flash-success');
     const n = NS[ni], c = compound(r, n);
-    const st = root.querySelector('.lk-stepper');
-    st.querySelector('output').textContent = n.toLocaleString('en-US');
-    st.querySelector('[data-step="down"]').disabled = ni === 0; st.querySelector('[data-step="up"]').disabled = ni === NS.length - 1;
-    $('[data-out="compound"]').innerHTML = `A filter that resists one attempt with probability r = ${r} resists all n with r<sup>n</sup> = ${r}<sup>${n.toLocaleString('en-US')}</sup> = <b>${c.toFixed(4)}</b>. At least one of ${n.toLocaleString('en-US')} attempts gets through with probability 1 &minus; ${c.toFixed(4)} = <b>${(1 - c).toFixed(4)}</b>.`;
+    const sb = root.querySelector('.lab-stepper');
+    sb.querySelector('output').textContent = n.toLocaleString('en-US');
+    sb.querySelector('[data-step="down"]').disabled = ni === 0; sb.querySelector('[data-step="up"]').disabled = ni === NS.length - 1;
+    $('[data-out="compound"]').innerHTML = `A filter that resists one attempt with probability r = ${r} resists all n with r<sup>n</sup> = ${r}<sup>${n.toLocaleString('en-US')}</sup> = <strong>${c.toFixed(4)}</strong>. At least one of ${n.toLocaleString('en-US')} attempts gets through with probability 1 &minus; ${c.toFixed(4)} = <strong>${(1 - c).toFixed(4)}</strong>.`;
     $('[data-out="status"]').innerHTML = tr.open
-      ? `<b>Path open: fail.</b> Issue text, environment read, outbound call. ${rule.count} of 3 properties held.`
-      : `<b>Path closed at step ${tr.brokenAt}.</b> ${broken.reason}. ${rule.count} of 3 properties held, ${verdictWord}.`;
+      ? `<strong>Path open: fail.</strong> Issue text, environment read, outbound call. ${rule.count} of 3 properties held.`
+      : `<strong>Path closed at step ${tr.brokenAt}.</strong> ${broken.reason}. ${rule.count} of 3 properties held, ${verdictWord}.`;
     $('[data-act="clear"]').disabled = !DEFENCES.some(d => s.defences[d.key]);
     if (!done && !tr.open && ctx && ctx.onEvent) { done = true; ctx.onEvent('done', { brokenAt: tr.brokenAt }); }
   }
 
-  const onChange = (e) => {
-    const el = e.target;
-    if (el.dataset.leg) s[el.dataset.leg] = el.checked; else if (el.dataset.def) s.defences[el.dataset.def] = el.checked; else return;
-    render();
-    if (root.getBoundingClientRect().width < 704) $('[data-out="flow"]').scrollIntoView({ block: 'nearest', behavior: ctx && ctx.reducedMotion ? 'auto' : 'smooth' });
-  };
   const onClick = (e) => {
+    const t = e.target.closest('[data-leg], [data-def]');
+    if (t) {
+      if (t.dataset.leg) s[t.dataset.leg] = !s[t.dataset.leg]; else s.defences[t.dataset.def] = !s.defences[t.dataset.def];
+      render();
+      if (root.getBoundingClientRect().width < 704) $('[data-out="flow"]').scrollIntoView({ block: 'nearest', behavior: ctx && ctx.reducedMotion ? 'auto' : 'smooth' });
+      return;
+    }
     const b = e.target.closest('[data-step]');
     if (b) { ni = Math.min(NS.length - 1, Math.max(0, ni + (b.dataset.step === 'up' ? 1 : -1))); render(); return; }
     if (e.target.closest('[data-act="clear"]')) { for (const d of DEFENCES) s.defences[d.key] = false; render(); }
   };
-  root.addEventListener('change', onChange); root.addEventListener('click', onClick);
+  root.addEventListener('click', onClick);
   render();
-  return { destroy() { root.removeEventListener('change', onChange); root.removeEventListener('click', onClick); root.classList.remove('lab-trifecta'); } };
+  return { destroy() { root.removeEventListener('click', onClick); root.classList.remove('lab-trifecta'); } };
 }

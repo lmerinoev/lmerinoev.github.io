@@ -113,9 +113,9 @@ try {
     page.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error' && (!/status of 404/.test(m.text()) || /\/labs\//.test(m.location().url))) errs.push('CONSOLE ' + m.text() + ' ' + m.location().url); });
     await page.goto(`${base}?lab=${LAB}&props=${encodeURIComponent(JSON.stringify(c.props))}&predict=&theme=${theme}&width=${Math.min(w, 880)}`, { waitUntil: 'load' });
-    await page.waitForSelector('.lab-body .lk-value');
+    await page.waitForSelector('.lab-body [data-value]');
     const tag = `${w}px ${theme} ${JSON.stringify(c.props)}`;
-    const value = () => page.locator('.lab-body .lk-value').first().textContent();
+    const value = () => page.locator('.lab-body [data-value]').first().textContent();
     const overflow = () => page.evaluate(() => {
       const body = document.querySelector('.lab-body'); let worst = document.documentElement.scrollWidth - window.innerWidth;
       const edge = body.getBoundingClientRect().right;
@@ -125,25 +125,25 @@ try {
     const before = await value();
     if (c.first) assert.equal(before, c.first, `${tag}: opening readout`);
     assert.ok((await overflow()) <= 0, `${tag}: horizontal overflow ${await overflow()}px`);
-    assert.equal(await page.locator('.lab-body .lk-seg input:checked').inputValue(), c.view, `${tag}: opening view`);
+    assert.equal(await page.locator('.lab-body .SegmentedControl [aria-current="true"]').getAttribute('data-seg'), c.view, `${tag}: opening view`);
     const text = () => page.locator('.lab-body [data-out]').textContent();
-    const go = async (v) => { await page.locator(`.lab-body .lk-seg input[value="${v}"]`).check({ force: true }); await page.waitForSelector(`.lab-body .lk-seg input[value="${v}"]:checked`); };
+    const go = async (v) => { await page.locator(`.lab-body .SegmentedControl [data-seg="${v}"]`).click(); await page.waitForSelector(`.lab-body .SegmentedControl [data-seg="${v}"][aria-current="true"]`); };
     // interval: steppers, then the primary action
     await go('interval');
     const n = c.props.n;
-    await page.locator('.lab-body .lk-stepper[data-k="x"] button[data-step="up"]').focus();
+    await page.locator('.lab-body [data-stepper][data-k="x"] button[data-step="up"]').focus();
     await page.keyboard.press('Enter');
     assert.equal(await value(), ((Math.round(0.7 * n) + 1) / n).toFixed(4), `${tag}: the passes stepper changes the estimate`);
     const seq = [];
     for (let i = 0; i < 22; i += 1) { await page.locator('.lab-body button[data-act="draw"]').click(); seq.push(await value()); }
     assert.ok(new Set(seq).size > 3, `${tag}: draws move the estimate`);
-    assert.equal(await page.locator('.lab-body [data-plot] svg path.lk-whisker, .lab-body [data-plot] svg path.lk-series--fail').count(), 20, `${tag}: the last 20 draws are kept`);
+    assert.equal(await page.locator('.lab-body [data-plot] svg path.chart-whisker').count(), 20, `${tag}: the last 20 draws are kept`);
     assert.ok((await overflow()) <= 0, `${tag}: horizontal overflow after draws`);
     await page.locator('.lab-body button[data-act="clear"]').click();
     const again = [];
     for (let i = 0; i < 22; i += 1) { await page.locator('.lab-body button[data-act="draw"]').click(); again.push(await value()); }
     assert.deepEqual(again, seq, `${tag}: the seeded generator replays the same draws`);
-    for (let i = 0; i < n + 2; i += 1) { const up = page.locator('.lab-body .lk-stepper[data-k="x"] button[data-step="up"]'); if (await up.isDisabled()) break; await up.click(); }
+    for (let i = 0; i < n + 2; i += 1) { const up = page.locator('.lab-body [data-stepper][data-k="x"] button[data-step="up"]'); if (await up.isDisabled()) break; await up.click(); }
     assert.match(await text(), /Rule of three/, `${tag}: rule of three at x = n`);
     assert.ok((await overflow()) <= 0, `${tag}: horizontal overflow with the notes shown`);
     // compare: presets and a slider
@@ -161,7 +161,7 @@ try {
     // repeat
     await go('repeat');
     const b5 = await value();
-    await page.locator('.lab-body .lk-stepper[data-k="k"] button[data-step="up"]').click();
+    await page.locator('.lab-body [data-stepper][data-k="k"] button[data-step="up"]').click();
     assert.notEqual(await value(), b5, `${tag}: k changes pass^k`);
     assert.ok((await overflow()) <= 0, `${tag}: horizontal overflow on repeat`);
     assert.deepEqual(errs, [], `${tag}: console errors`);

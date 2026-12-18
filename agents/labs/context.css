@@ -1,12 +1,28 @@
-/* context lab: the three things labkit.css does not have. Tokens only. */
-.lab-context .lab-context-num input {
-  min-height: var(--tap); width: 100%; max-width: 9rem; padding: 0 var(--s-2);
-  border: var(--stroke) solid var(--ink); border-radius: var(--r-1);
-  background: var(--paper); color: var(--ink); font: inherit; font-weight: var(--w-bold);
-  font-variant-numeric: tabular-nums;
-}
-.lab-context .lab-context-model summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: var(--w-bold); }
-.lab-context .lab-context-model[open] summary { margin-bottom: var(--s-2); }
-.lab-context .lab-context-eq { font-family: var(--font-code); line-height: 1.6; overflow-wrap: anywhere; color: var(--ink-2); }
-.lab-context .lab-context-eq b { color: var(--ink); }
-.lab-context .lab-context-dots { background: radial-gradient(var(--ink) 1px, transparent 1.4px) 0 0 / 4px 4px; }
+/* Lab: context. Primer components carry the look. This file only lays them out. */
+.lab-context .octicon { flex: none; vertical-align: text-bottom; overflow: visible; }
+.lab-context .flash { display: flex; align-items: flex-start; }
+.lab-context .flash .octicon { margin: 2px var(--base-size-8) 0 0; }
+.lab-context-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-size-16); }
+.lab-context-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-size-16); align-content: start; min-width: 0; }
+@container lab (min-width: 44rem) { .lab-context-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.lab-context-gap { gap: var(--base-size-8); }
+.lab-context-list { margin: 0; padding: 0; list-style: none; }
+.lab-context-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-size-16); }
+.lab-context-fields--2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.lab-context-num { width: 100%; max-width: 9rem; }
+.lab-context-bar { position: relative; }
+.lab-context-bar .Progress { display: flex; }
+.lab-context-limit { position: absolute; top: -4px; bottom: -4px; border-left: var(--borderWidth-thick) dashed var(--borderColor-danger-emphasis); }
+.lab-context-key { display: flex; flex-wrap: wrap; gap: var(--base-size-4) var(--base-size-16); margin: 0; padding: 0; list-style: none; }
+.lab-context-key li { display: inline-flex; align-items: center; gap: var(--base-size-4); }
+.lab-context-eq { line-height: 1.6; overflow-wrap: anywhere; }
+.lab-context-eq b { color: var(--fgColor-default); }
+.lab-context-plot { max-width: 26rem; margin: 0 auto; }
+.lab-context-details > summary { cursor: pointer; list-style: none; border-bottom: 0; }
+.lab-context-details > summary::-webkit-details-marker { display: none; }
+.lab-context-details[open] > summary { border-bottom: var(--borderWidth-thin) solid var(--borderColor-default); }
+.lab-context-details[open] > summary .octicon { transform: rotate(90deg); }
+.lab-context-details:not([open]) > summary { border-radius: var(--borderRadius-medium); }
+.lab-context input[type="range"] { width: 100%; }
+.lab-context .ToggleSwitch-status { min-width: 2em; }
+.lab-context input[type="range"] { margin-inline: 0; }

@@ -1,4 +1,62 @@
-/* Lab: reliability. Only what labkit.css lacks: the block of evaluated formulas under the readouts. */
-.lab-reliability .lab-reliability-eq { padding-top: var(--s-3); border-top: 1px solid var(--line); color: var(--ink-2); line-height: 1.5; }
-.lab-reliability .lab-reliability-eq span { min-width: 0; overflow-wrap: anywhere; }
-.lab-reliability .lab-reliability-eq sup { line-height: 0; }
+/* Lab: reliability. Primer markup; the rules below are shared by the labs restyled in this pass. */
+.lab-reliability .lab-seg { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8) var(--base-size-12); margin-bottom: var(--base-size-16); }
+.lab-reliability .SegmentedControl-item { min-height: var(--control-minTarget-auto); height: auto; }
+.lab-reliability .SegmentedControl-item .Button { min-height: var(--control-minTarget-auto); }
+@container lab (max-width: 30rem) {
+  .lab-reliability .lab-seg .SegmentedControl { display: flex; width: 100%; }
+  .lab-reliability .lab-seg .SegmentedControl-item { flex: 1; justify-content: center; }
+}
+.lab-reliability .Box { min-width: 0; }
+.lab-reliability .Box-title { margin: 0; }
+.lab-reliability .lab-form .form-group:first-child { margin-top: 0; }
+.lab-reliability .lab-form .form-group:last-child { margin-bottom: 0; }
+.lab-reliability .form-group-header label, .lab-reliability .form-group-header .text-bold { font-weight: var(--base-text-weight-semibold); }
+.lab-reliability .lab-stepper { width: 9.5rem; }
+.lab-reliability .lab-stepper .form-control { width: 100%; margin: 0; background-color: var(--bgColor-default); }
+.lab-reliability .lab-stepper .btn { min-width: var(--control-minTarget-auto); }
+.lab-reliability .lab-status { margin: 0 0 var(--base-size-12); }
+.lab-reliability .lab-status .Label { margin-left: var(--base-size-4); }
+.lab-reliability .flash { display: flex; align-items: flex-start; }
+.lab-reliability .flash > .octicon { flex: none; margin-top: 2px; }
+.lab-reliability .lab-working summary { cursor: pointer; color: var(--fgColor-accent); }
+.lab-reliability .lab-working [data-eq] > div { overflow-wrap: anywhere; line-height: 1.6; }
+
+/* readout table: the same rules as .markdown-body table */
+.lab-reliability .lab-table { width: 100%; border-spacing: 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lab-reliability .lab-table th, .lab-reliability .lab-table td { padding: 6px 13px; border: var(--borderWidth-thin) solid var(--borderColor-default); text-align: left; vertical-align: top; }
+.lab-reliability .lab-table thead th { font-weight: var(--base-text-weight-semibold); }
+.lab-reliability .lab-table tbody th { font-weight: var(--base-text-weight-normal); }
+.lab-reliability .lab-table tr:nth-child(2n) > * { background-color: var(--bgColor-muted); }
+.lab-reliability .lab-table .text-right { text-align: right; }
+.lab-reliability .lab-table td[data-value] { white-space: nowrap; }
+.lab-reliability .lab-table tr.is-key > * { font-weight: var(--base-text-weight-semibold); }
+.lab-reliability .lab-table tr.is-key > td:last-child { font-weight: var(--base-text-weight-normal); }
+@container lab (max-width: 30rem) { .lab-reliability .lab-table th, .lab-reliability .lab-table td { padding: 6px 8px; } }
+
+/* chart: GitHub Insights look. Thin grid, muted 12px ticks, data-vis colours, dashes so colour is not the only cue */
+.lab-reliability [data-plot] { overflow: hidden; }
+.lab-reliability .lab-chart { display: block; max-width: 100%; height: auto; font-family: var(--fontStack-sansSerif); }
+.lab-reliability .chart-grid { fill: none; stroke: var(--borderColor-muted); stroke-width: 1; }
+.lab-reliability .chart-axis { fill: none; stroke: var(--borderColor-default); stroke-width: 1; }
+.lab-reliability .chart-tick, .lab-reliability .chart-label { fill: var(--fgColor-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lab-reliability .chart-ref { fill: none; stroke: var(--fgColor-muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.lab-reliability .chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lab-reliability .chart-line--1 { stroke: var(--data-blue-color-emphasis); }
+.lab-reliability .chart-line--2 { stroke: var(--data-orange-color-emphasis); stroke-dasharray: 6 4; }
+.lab-reliability .chart-line--3 { stroke: var(--data-gray-color-emphasis); stroke-dasharray: 2 4; }
+.lab-reliability .chart-dot { fill: var(--bgColor-default); stroke-width: 2; }
+.lab-reliability .chart-dot--1 { stroke: var(--data-blue-color-emphasis); }
+.lab-reliability .chart-dot--2 { stroke: var(--data-orange-color-emphasis); }
+.lab-reliability .chart-dot--fill1 { fill: var(--data-blue-color-emphasis); stroke: none; }
+.lab-reliability .chart-dot--fill2 { fill: var(--data-orange-color-emphasis); stroke: none; }
+.lab-reliability .chart-miss { stroke: var(--fgColor-danger); }
+.lab-reliability .lab-legend { display: flex; flex-wrap: wrap; gap: var(--base-size-4) var(--base-size-16); margin: var(--base-size-8) 0 0; padding: 0; list-style: none; font-size: var(--text-body-size-small); color: var(--fgColor-muted); }
+.lab-reliability .lab-legend li { display: inline-flex; align-items: center; gap: var(--base-size-8); }
+.lab-reliability .lab-legend-key { display: inline-block; width: 16px; height: 0; border-top: 2px solid; }
+.lab-reliability .chart-key--1 { border-color: var(--data-blue-color-emphasis); }
+.lab-reliability .chart-key--2 { border-color: var(--data-orange-color-emphasis); border-top-style: dashed; }
+.lab-reliability .chart-key--3 { border-color: var(--data-gray-color-emphasis); border-top-style: dotted; }
+.lab-reliability .chart-key--ref { border-color: var(--fgColor-muted); border-top-width: 1px; border-top-style: dashed; }
+.lab-reliability .chart-key--miss { border-color: var(--fgColor-danger); }
+.lab-reliability .chart-key--dot { width: 10px; height: 10px; border: 2px solid var(--data-blue-color-emphasis); border-radius: var(--borderRadius-full); background: var(--bgColor-default); }
+.lab-reliability .chart-key--dot2 { border-color: var(--data-orange-color-emphasis); }

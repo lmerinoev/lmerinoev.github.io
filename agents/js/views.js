@@ -1,30 +1,30 @@
-// Views for the map, a module overview and the section reader. A view is an async function
-// (route, course) -> { title, html, dock, sheet?, scroll?, mount?(root) -> cleanup }.
-import { $, $$, esc, icon, segs, pad2, roman, mins, reducedMotion, plain } from './dom.js';
+// Views for home, a module overview and the section reader. A view is an async function
+// (route, course) -> { title, html, nav?, toc?, scroll?, mount?(root) -> cleanup }.
+// nav: { m, at } marks the current module and step in the side navigation; { page } marks a reference page.
+import { $, $$, esc, icon, octicon, mins, plain, pct, progressBar, label, flash } from './dom.js';
 import { store, secRead, readCount, quizBest, minutesLeft, modState, isRead } from './store.js';
 import { loadModule } from './data.js';
 import { hydrate } from './hydrate.js';
 import { due } from './review.js';
 
-const NS = 'http://www.w3.org/2000/svg';
 export const PRACTICE = [['quiz', 'Quiz'], ['cards', 'Flashcards'], ['exercise', 'Exercise'], ['sheet', 'Summary sheet']];
 export const partOf = (course, m) => course.parts.find(p => p.n === m.part) || { n: m.part, title: '' };
-const pct = x => Math.round(x * 100) + '%';
-// ColorChecker Classic, the 18 chromatic patches in chart order. Module n owns patch n.
-export const PATCH = ['#735244', '#C29682', '#627A9D', '#576C43', '#8580B1', '#67BDAA', '#D67E2C', '#505BA6', '#C15A63', '#5E3C6C', '#9DBC40', '#E0A32E', '#383D96', '#469449', '#AF363C', '#E7C71F', '#BB5695', '#0885A1'];
-export const pcol = m => PATCH[m.n % PATCH.length];
-// A patch exposed by progress: outline when new, filling from the bottom as sections are read, solid when read, marked when passed.
-export const patch = (m, cls = '') => { const s = modState(m), f = s === 'read' || s === 'passed' ? 100 : Math.round(readCount(m) / m.sections.length * 100);
-  return `<span class="pt pt--${s === 'current' && !readCount(m) ? 'new' : s} ${cls}" style="--p:${pcol(m)};--f:${f}%" aria-hidden="true"></span>`; };
-// The running head: the module's patch and title, set in the black frame at the top of every module page.
-export const runhead = (m, label, href) => `<nav class="runhead" aria-label="Module" style="--p:${pcol(m)}">${patch(m)}<a href="${href || `#/m/${m.id}`}">${label || m.title}</a></nav>`;
-export const stateWord = m => ({ new: 'Not started', current: readCount(m) ? `Section ${Math.min(readCount(m) + 1, m.sections.length)} of ${m.sections.length}` : 'Started', read: 'Read', passed: `Passed, quiz ${pct(quizBest(m) || 0)}` }[modState(m)]);
+export const stateWord = m => ({ new: 'Not started', current: readCount(m) ? `${readCount(m)} of ${m.sections.length} sections read` : 'Started', read: 'Read', passed: `Passed, quiz ${pct(quizBest(m) || 0)}` }[modState(m)]);
+// The state of a module as a Primer Label (read, passed) or a ProgressBar (in progress).
+export function stateBadge(m) {
+  const s = modState(m), n = readCount(m);
+  if (s === 'passed') return label(`${octicon('check')} Passed`, 'success');
+  if (s === 'read') return label('Read', 'success');
+  if (n) return `<span class="app-row-progress">${progressBar([{ v: n / m.sections.length }], `${n} of ${m.sections.length} sections read`, 'small')}<span class="f6 color-fg-muted">${n}/${m.sections.length}</span></span>`;
+  return s === 'current' ? label('Started', 'accent') : '';
+}
+export const moduleProgress = m => progressBar([{ v: readCount(m) / m.sections.length }], `${readCount(m)} of ${m.sections.length} sections read`);
 
 // The reading order inside a module: overview, each section, then the practice steps.
 export function chain(course, m) {
   const steps = [{ id: '', href: `#/m/${m.id}`, label: 'Overview' }, ...m.sections.map((s, i) => ({ id: s.id, href: `#/m/${m.id}/${s.id}`, label: s.title, n: `${m.n}.${i + 1}`, sec: s })), ...PRACTICE.map(([id, label]) => ({ id, href: `#/m/${m.id}/${id}`, label }))];
-  const i = course.modules.indexOf(m), nx = course.modules[i + 1], pv = course.modules[i - 1];
-  return { steps, nextModule: nx, prevModule: pv };
+  const i = course.modules.indexOf(m);
+  return { steps, nextModule: course.modules[i + 1], prevModule: course.modules[i - 1] };
 }
 // Where "Continue" goes: the first unread section of the last module touched, else its quiz, else the next module.
 export function resume(course) {
@@ -37,74 +37,97 @@ export function resume(course) {
   return null;
 }
 
-export function dockFor(course, m, at) {   // at: step id within the module chain
-  const { steps, nextModule } = chain(course, m), i = steps.findIndex(s => s.id === at), cur = steps[i] || steps[0], nx = steps[i + 1];
-  const secIdx = m.sections.findIndex(s => s.id === at);
-  return { kind: 'lesson', m, at, title: cur.n ? cur.label : cur.id ? cur.label : m.title, count: secIdx >= 0 ? `${secIdx + 1} / ${m.sections.length}` : '', secIdx,
-    next: nx ? { href: nx.href, label: nx.label } : nextModule ? { href: `#/m/${nextModule.id}`, label: `Module ${pad2(nextModule.n)}` } : { href: '#/', label: 'Map' } };
+// ---- side navigation: the same markup in the desktop sidebar and the phone drawer ----
+export function sideNav(course, nav = {}) {
+  const cur = nav.m, at = nav.at ?? null;
+  const item = (href, text, current, extra = '') => `<a class="SideNav-item" href="${href}"${current ? ' aria-current="page"' : ''}>${text}${extra}</a>`;
+  const top = [['#/', 'home', 'Home', 'home'], ['#/review', 'review', 'Review', 'review'], ['#/search', 'search', 'Search', 'search'], ['#/glossary', 'glossary', 'Glossary', 'glossary'], ['#/sources', 'sources', 'Sources', 'sources'], ['#/notes', 'notes', 'Notes', 'notes']];
+  const n = due(course).length;
+  const mod = m => {
+    const here = cur && cur.id === m.id, done = isRead(m);
+    const row = `<a class="SideNav-item app-nav-mod" href="#/m/${m.id}"${here && at === '' ? ' aria-current="page"' : ''}${here ? ' data-open' : ''}><span class="app-nav-n">${m.n}</span><span class="flex-auto">${m.title}</span>${done ? `${octicon('check', '', 'fgColor-success')}<span class="sr-only">, read</span>` : ''}</a>`;
+    if (!here) return row;
+    const { steps } = chain(course, m);
+    const sub = [...steps.slice(1, 1 + m.sections.length), ...PRACTICE.map(([id, l]) => ({ id, href: `#/m/${m.id}/${id}`, label: l })), { id: 'sources', href: `#/m/${m.id}/sources`, label: 'Sources' }]
+      .map(s => `<a class="SideNav-subItem" href="${s.href}"${s.id === at ? ' aria-current="page"' : ''}>${s.sec && secRead(m, s.id) ? `${octicon('check', '', 'fgColor-success')}<span class="sr-only">Read: </span>` : s.sec ? octicon('circle', '', 'app-nav-dot') : ''}${s.label}</a>`).join('');
+    return row + `<div class="app-nav-sub">${sub}</div>`;
+  };
+  return `<div class="app-nav">
+    <nav class="SideNav app-nav-block" aria-label="Pages">${top.map(([href, ic, t, page]) => item(href, `${icon(ic)}<span class="flex-auto">${t}</span>`, nav.page === page, page === 'review' && n ? `<span class="Counter" title="${n} due">${n}<span class="sr-only"> due</span></span>` : '')).join('')}</nav>
+    ${course.parts.map(p => { const list = course.modules.filter(m => m.part === p.n); return list.length ? `<h2 class="app-nav-part">Part ${p.n}. ${p.title}</h2><nav class="SideNav app-nav-block" aria-label="Part ${p.n}: ${esc(p.title)}">${list.map(mod).join('')}</nav>` : ''; }).join('')}
+    <nav class="SideNav app-nav-block" aria-label="About">${item('#/colophon', `${icon('built')}<span class="flex-auto">How this course was built</span>`, nav.page === 'colophon')}${item('#/settings', `${icon('settings')}<span class="flex-auto">Settings</span>`, nav.page === 'settings')}</nav>
+  </div>`;
 }
-export function contentsSheet(course, m, at) {
-  const { steps } = chain(course, m);
-  return `<div class="sheet-head" style="--p:${pcol(m)}"><h2>${patch(m)}<span>${m.title}</span></h2><button class="iconbtn" type="button" data-close aria-label="Close contents">${icon('close')}</button></div>
-    <ol class="sheet-list" style="--p:${pcol(m)}">${steps.map((s, i) => `<li class="${i === 1 + m.sections.length || i === 1 ? 'sep' : ''}"><a href="${s.href}" class="${s.id === at ? 'is-current' : ''} ${s.sec && secRead(m, s.id) ? 'is-done' : ''}" ${s.id === at ? 'aria-current="page"' : ''}><span class="n">${s.sec ? '<i class="sq"></i>' : ''}</span><span>${s.label}${s.sec && secRead(m, s.id) ? '<span class="vh">, read</span>' : ''}</span><span class="t">${s.sec ? s.sec.minutes + ' min' : ''}</span></a></li>`).join('')}</ol>
-    <div class="sheet-more"><a href="#/search">${icon('search', 'icon--s')}Search</a><a href="#/glossary">${icon('glossary', 'icon--s')}Glossary</a><a href="#/m/${m.id}/sources">Sources</a></div>`;
+
+// ---- page furniture ----
+export function crumbs(course, m, last) {
+  const part = partOf(course, m), items = [['#/', `Part ${part.n}. ${part.title}`], [`#/m/${m.id}`, `${m.n}. ${m.title}`]];
+  if (last) items.push(last);
+  return `<nav aria-label="Breadcrumb" class="app-crumbs"><ol>${items.map(([href, t], i) => `<li class="breadcrumb-item${i === items.length - 1 ? ' breadcrumb-item-selected' : ''}"><a href="${href}"${i === items.length - 1 ? ' aria-current="page"' : ''}>${t}</a></li>`).join(' ')}</ol></nav>`;
 }
-export function rail(course, m, at) {
-  const { steps } = chain(course, m);
-  return `<aside class="rail" aria-label="Where you are"><nav class="chart chart--mini" aria-label="All modules">${course.modules.map(x => `<a class="chart-cell ${x.id === m.id ? 'is-here' : ''}" href="#/m/${x.id}" title="${esc(plain(x.title))}" ${x.id === m.id ? 'aria-current="true"' : ''}>${patch(x)}<span class="vh">Module ${x.n}, ${x.title}, ${stateWord(x)}</span></a>`).join('')}</nav>
-    <nav class="rail-secs" aria-label="Sections of this module" style="--p:${pcol(m)}"><a class="rail-mod" href="#/m/${m.id}">${m.title}</a><ol>${steps.slice(1, 1 + m.sections.length).map(s => `<li><a href="${s.href}" class="${s.id === at ? 'is-current' : ''} ${secRead(m, s.id) ? 'is-done' : ''}" ${s.id === at ? 'aria-current="page"' : ''}><i class="sq" aria-hidden="true"></i><span>${s.label}</span></a></li>`).join('')}</ol></nav>
-    <p class="rail-left">${PRACTICE.map(([id, label]) => `<a href="#/m/${m.id}/${id}" ${id === at ? 'aria-current="page"' : ''}>${label}</a>`).join('')}<a href="#/m/${m.id}/sources" ${at === 'sources' ? 'aria-current="page"' : ''}>Sources</a></p></aside>`;
-}
-export const pager = (prev, next) => `<nav class="pager" aria-label="Previous and next">${next ? `<a class="pager-next" href="${next.href}"><span><span class="pager-k">${next.k}</span><strong>${next.t}</strong></span>${icon('next')}</a>` : ''}${prev ? `<a class="pager-prev" href="${prev.href}">${icon('prev')}<span><span class="pager-k">${prev.k}</span><strong>${prev.t}</strong></span></a>` : ''}</nav>`;
-export const missing = (what, id) => ({ title: 'Not found', dock: { kind: 'main' }, html: `<div class="page"><h1 class="page-title" tabindex="-1">${what} not found</h1><p class="lead">There is no ${what.toLowerCase()} at <code>${esc(id)}</code>. It may not be written yet.</p><p class="page-tools"><a class="btn btn--primary" href="#/">Back to the map</a></p></div>` });
+export const pager = (prev, next) => `<nav class="app-pager" aria-label="Previous and next">${prev ? `<a class="app-pager-link" rel="prev" href="${prev.href}"${prev.attrs || ''}><span class="app-pager-k">${octicon('chevron-left')}${prev.k}</span><span class="app-pager-t">${prev.t}</span></a>` : '<span></span>'}${next ? `<a class="app-pager-link app-pager-next" rel="next" href="${next.href}"${next.attrs || ''}><span class="app-pager-k">${next.k}${octicon('chevron-right')}</span><span class="app-pager-t">${next.t}</span></a>` : ''}</nav>`;
+export const article = (inner, cls = '') => `<article class="app-article ${cls}">${inner}</article>`;
+export const missing = (what, id) => ({ title: 'Not found', html: article(`<h1 class="app-title" tabindex="-1">${what} not found</h1>${flash('error', `There is no ${what.toLowerCase()} at <code>${esc(id)}</code>. It may not be written yet.`)}<p class="mt-3"><a class="btn btn-primary" href="#/">Go to the course home</a></p>`) });
 
 // ---------------------------------------------------------------- home
 export async function home(route, course) {
-  const st = store.state, ms = course.modules, r = resume(course), nDue = due(course).length;
-  const row = m => { const s = modState(m), cur = s === 'current', n = readCount(m);
-    return `<li class="map-row is-${cur && !n && st.last?.m !== m.id ? 'new' : s}" id="row-${m.id}" style="--p:${pcol(m)}"><a class="map-link" href="#/m/${m.id}">${patch(m, 'map-node')}<span class="map-title"><span class="vh">Module ${m.n}. </span>${m.title}</span><span class="map-desc">${m.subtitle}</span><span class="map-outcome">${m.capability || ''}</span><span class="map-time">${cur && n ? minutesLeft(m) + ' min left' : m.minutes + ' min'}</span><span class="map-status">${stateWord(m)}</span></a></li>`; };
-  const parts = course.parts.map(p => { const list = ms.filter(m => m.part === p.n); return list.length ? `<section class="map-part"><header class="map-part-head"><h3 class="map-part-t"><span class="vh">Part ${p.n}. </span>${p.title}</h3><span class="map-part-p">${list.filter(isRead).length} of ${list.length} read</span></header><ol class="map-list">${list.map(row).join('')}</ol></section>` : ''; }).join('');
-  const cont = !r ? '' : `<a class="resume" href="${r.href}" style="--p:${pcol(r.m)}"><span><strong class="resume-title">${r.quiz ? 'Take the quiz for' : r.fresh ? 'Start with' : 'Continue with'} ${r.m.title}</strong>
-      <span class="resume-where">${r.quiz ? 'All sections read. Pass the quiz to pass the module.' : `Section ${r.i + 1} of ${r.m.sections.length}: ${r.sec.title}. About ${r.left} min left.`}</span></span><span class="resume-go" aria-hidden="true">${icon('next')}</span></a>`;
-  const entries = [['search', 'Search the course', 'press /'], ['glossary', 'Glossary', `${course.glossary.length} terms`], ['sources', 'Sources', `${ms.reduce((a, m) => a + m.sources.length, 0)} cited`], ['review', 'Review', nDue ? `${nDue} due` : 'nothing due'], ['notes', 'Notes', 'your answers'], ['colophon', 'How this course was built', '', 'built'], ['settings', 'Settings', '']];
+  const ms = course.modules, r = resume(course), nDue = due(course).length;
+  const row = m => `<li class="Box-row app-row"><div class="app-row-main"><a class="app-row-title" href="#/m/${m.id}"><span class="color-fg-muted">${m.n}.</span> ${m.title}</a><p class="app-row-desc">${m.subtitle}</p></div><div class="app-row-meta"><span class="f6 color-fg-muted">${modState(m) === 'current' && readCount(m) ? minutesLeft(m) + ' min left' : m.minutes + ' min'}</span>${stateBadge(m)}</div></li>`;
+  const parts = course.parts.map(p => { const list = ms.filter(m => m.part === p.n); return list.length ? `<section class="Box mb-4" aria-labelledby="part-${p.n}"><div class="Box-header d-flex flex-items-center"><h3 class="Box-title flex-auto" id="part-${p.n}">Part ${p.n}. ${p.title}</h3><span class="f6 color-fg-muted">${list.filter(isRead).length} of ${list.length} read</span></div><ul>${list.map(row).join('')}</ul></section>` : ''; }).join('');
+  const cta = !r ? '' : `<div class="app-cta"><a class="btn btn-primary btn-large" href="${r.href}">${r.quiz ? 'Take the quiz' : r.fresh ? 'Start the course' : 'Continue'}</a><p class="color-fg-muted mb-0">${r.quiz ? `All sections of ${r.m.title} read. Pass the quiz to pass the module.` : `${r.m.n}. ${r.m.title}, section ${r.i + 1} of ${r.m.sections.length}: ${r.sec.title}. About ${r.left} min left in the module.`}</p></div>`;
+  const ref = [['search', 'Search', 'Every section, offline'], ['glossary', 'Glossary', `${course.glossary.length} terms`], ['sources', 'Sources', `${ms.reduce((a, m) => a + m.sources.length, 0)} cited`], ['review', 'Review', nDue ? `${nDue} due` : 'Nothing due'], ['notes', 'Notes', 'Your exercise answers'], ['colophon', 'How this course was built', '', 'built'], ['settings', 'Settings', 'Theme, progress file, reset']];
   return {
-    title: course.title, dock: { kind: 'main', current: 'map' },
-    html: `<div class="home"><div class="home-side"><section class="cover" aria-labelledby="course-title">
-      <h1 class="cover-title" id="course-title" tabindex="-1">${course.title}</h1>
-      <p class="cover-premise">${course.tagline}</p>
-      ${cont}${nDue ? `<a class="due" href="#/review"><span><b>Review due</b><span>${nDue} item${nDue > 1 ? 's' : ''} from modules you have read. About ${Math.max(1, Math.round(Math.min(nDue, 12) * 0.4))} min.</span></span><span class="resume-go" aria-hidden="true">${icon('next')}</span></a>` : ''}
-      <nav class="chart" aria-label="Every module, by progress">${ms.map(m => `<a class="chart-cell" href="#/m/${m.id}" title="${esc(plain(m.title))}">${patch(m)}<span class="vh">Module ${m.n}, ${m.title}, ${stateWord(m)}</span></a>`).join('')}</nav>
-      <p class="chart-key">One patch per module, in course order. The fill rises as you read; a corner mark means the quiz is passed.</p>
-    </section>
-    <nav class="entry" aria-label="Reference and tools"><h2>Reference</h2><ul class="rows">${entries.map(([id, t, d, ic]) => `<li><a href="#/${id}">${icon(ic || id)}<span class="row-t">${t}</span><span class="row-d">${d}</span></a></li>`).join('')}</ul></nav></div>
-    <section class="map" id="map" aria-labelledby="map-title"><div class="map-head"><h2 id="map-title">Modules</h2><p>${ms.length} modules, ${mins(course.minutes)}</p></div>
-      <div class="map-body">${parts}</div>
-      <p class="foot">A course by Luis Merino. Your progress stays on this device.</p></section></div>`,
+    title: course.title, nav: { page: 'home' },
+    html: article(`<h1 class="app-title" tabindex="-1">${course.title}</h1>
+      <p class="app-lead">${course.tagline}</p>
+      <p class="f6 color-fg-muted">${ms.length} modules, ${mins(course.minutes)}. Your progress stays on this device.</p>
+      ${cta}
+      ${nDue ? flash('', `<strong>${nDue} review item${nDue > 1 ? 's' : ''} due</strong> from modules you have read. <a href="#/review">Start review</a>`, 'role="note"') : ''}
+      <h2 class="app-h2" id="modules">Modules</h2>${parts}
+      <h2 class="app-h2">Reference</h2>
+      <nav class="Box" aria-label="Reference"><ul>${ref.map(([id, t, d, ic]) => `<li class="Box-row app-row app-row--link"><a class="app-row-title" href="#/${id}">${icon(ic || id)} ${t}</a><span class="f6 color-fg-muted">${d}</span></li>`).join('')}</ul></nav>
+      <p class="app-foot">A course by Luis Merino.</p>`, 'app-article--wide'),
   };
 }
 
 // ---------------------------------------------------------------- module overview
 export async function module(route, course) {
   const m = course.byId[route.m]; if (!m) return missing('Module', route.m);
-  const part = partOf(course, m), { steps, nextModule, prevModule } = chain(course, m), q = quizBest(m), ex = store.mod(m.id).ex, cur = m.sections.findIndex(s => !secRead(m, s.id));
-  const labs = m.labs?.length || 0, sources = m.sources.length;
-  const practice = [['quiz', 'Quiz', q === null ? `${m.quiz.length} questions` : `best ${pct(q)}${q >= 0.8 ? ', passed' : ''}`], ['cards', 'Flashcards', `${m.cards.length} cards`], ['exercise', 'Exercise', ex.phone || ex.transfer ? 'answer saved' : m.exercise?.title || ''], ['sheet', 'Summary sheet', 'one screen, prints'], ['sources', 'Sources for this module', `${sources}`]];
+  const { steps, nextModule, prevModule } = chain(course, m), q = quizBest(m), ex = store.mod(m.id).ex, cur = m.sections.findIndex(s => !secRead(m, s.id));
+  const labs = m.labs?.length || 0, n = readCount(m);
+  const practice = [['quiz', 'Quiz', q === null ? `${m.quiz.length} questions` : `Best ${pct(q)}`, q !== null && q >= 0.8 ? label('Passed', 'success') : ''], ['cards', 'Flashcards', `${m.cards.length} cards`, ''], ['exercise', 'Exercise', m.exercise?.title || '', ex.phone || ex.transfer ? label('Answer saved') : ''], ['sheet', 'Summary sheet', 'One screen, prints', ''], ['sources', 'Sources', `${m.sources.length} sources`, '']];
+  const start = cur >= 0 ? `<a class="btn btn-primary" href="${steps[cur + 1].href}">${n ? `Continue with section ${cur + 1}` : 'Start the module'}</a>` : `<a class="btn btn-primary" href="#/m/${m.id}/quiz">${q === null ? 'Take the quiz' : 'Retake the quiz'}</a>`;
   return {
-    title: plain(m.title), dock: dockFor(course, m, ''), sheet: contentsSheet(course, m, ''),
-    html: `<div class="lesson-layout">${rail(course, m, '')}<article class="lesson">${runhead(m, part.title, '#/')}<header class="lesson-head">
-      <h1 class="lesson-title" tabindex="-1">${m.title}</h1><p class="lead">${m.subtitle}</p>
-      <p class="facts">${m.sections.length} sections, ${readCount(m)} read. ${m.minutes} min. ${labs ? `${labs} ${labs === 1 ? 'lab' : 'labs'}` : 'No lab'}. Quiz ${q === null ? 'not taken' : `best ${pct(q)}`}.</p>
-      ${/fixture/i.test(m.summary || '') ? `<p class="fixture">${m.summary}</p>` : ''}
-      <div class="capability"><h2>After this module you can</h2><p>${m.capability || m.summary}</p></div>
-      <div class="objectives"><h2>On the way there</h2><ul class="plain-list plain-list--mark">${m.objectives.map(o => `<li><span>${o}</span></li>`).join('')}</ul></div></header>
-      <h2 class="h2">Sections</h2><ol class="seclist" style="--p:${pcol(m)}">${steps.slice(1, 1 + m.sections.length).map((s, i) => `<li class="${secRead(m, s.id) ? 'is-done' : i === cur ? 'is-current' : ''}"><a href="${s.href}"><i class="sq" aria-hidden="true"></i><span class="t"><span class="vh">Section ${i + 1}. </span>${s.label}</span><span class="d">${secRead(m, s.id) ? 'read' : s.sec.minutes + ' min'}</span></a></li>`).join('')}</ol>
-      <h2 class="h2">Practice</h2><ul class="rows">${practice.map(([id, t, d]) => `<li><a href="#/m/${m.id}/${id}">${icon(id)}<span class="row-t">${t}</span><span class="row-d">${d}</span></a></li>`).join('')}</ul>
-      ${pager(prevModule ? { href: `#/m/${prevModule.id}`, k: 'Previous module', t: prevModule.title } : { href: '#/', k: 'Back to', t: 'Module map' }, cur >= 0 ? { href: steps[cur + 1].href, k: readCount(m) ? `Continue, section ${cur + 1} of ${m.sections.length}` : `Start, ${m.sections[0].minutes} min`, t: m.sections[cur].title } : nextModule ? { href: `#/m/${nextModule.id}`, k: 'Next module', t: nextModule.title } : null)}
-    </article></div>`,
+    title: plain(m.title), nav: { m, at: '' },
+    html: article(`${crumbs(course, m)}
+      <h1 class="app-title" tabindex="-1">${m.title}</h1><p class="app-lead">${m.subtitle}</p>
+      <p class="app-meta">${label(`${m.sections.length} sections`)} ${label(`${m.minutes} min`)} ${label(labs ? `${labs} ${labs === 1 ? 'lab' : 'labs'}` : 'No lab')} ${label(q === null ? 'Quiz not taken' : `Quiz best ${pct(q)}`, q !== null && q >= 0.8 ? 'success' : '')}</p>
+      <div class="app-readstate">${moduleProgress(m)}<span class="f6 color-fg-muted">${n} of ${m.sections.length} sections read</span></div>
+      <p>${start}</p>
+      ${/fixture/i.test(m.summary || '') ? flash('warn', m.summary) : ''}
+      <div class="markdown-body app-md"><h2>After this module you can</h2><p>${m.capability || m.summary}</p>
+      <h2>On the way there</h2><ul>${m.objectives.map(o => `<li>${o}</li>`).join('')}</ul></div>
+      <h2 class="app-h2">Sections</h2>
+      <ol class="Box">${steps.slice(1, 1 + m.sections.length).map((s, i) => `<li class="Box-row app-row"><div class="app-row-main"><a class="app-row-title" href="${s.href}"${i === cur ? ' aria-describedby="next-up"' : ''}><span class="color-fg-muted">${m.n}.${i + 1}</span> ${s.label}</a></div><div class="app-row-meta"><span class="f6 color-fg-muted">${s.sec.minutes} min</span>${secRead(m, s.id) ? label('Read', 'success') : i === cur ? `<span id="next-up">${label('Up next', 'accent')}</span>` : ''}</div></li>`).join('')}</ol>
+      <h2 class="app-h2">Practice</h2>
+      <ul class="Box">${practice.map(([id, t, d, b]) => `<li class="Box-row app-row"><div class="app-row-main"><a class="app-row-title" href="#/m/${m.id}/${id}">${icon(id)} ${t}</a><p class="app-row-desc">${d}</p></div><div class="app-row-meta">${b}</div></li>`).join('')}</ul>
+      ${pager(prevModule ? { href: `#/m/${prevModule.id}`, k: 'Previous module', t: prevModule.title } : { href: '#/', k: 'Back to', t: 'Course home' }, nextModule ? { href: `#/m/${nextModule.id}`, k: 'Next module', t: nextModule.title } : null)}`),
   };
 }
 
 // ---------------------------------------------------------------- section reader
+// Lesson text goes in .markdown-body blocks. Labs and check questions sit between them, outside
+// github-markdown-css, so its list, table and heading rules do not reach inside an app component.
+function groupProse(prose, kids) {
+  let chunk = null;
+  for (const k of kids) {
+    if (k.nodeType === 1 && k.matches('div.lab, div.check')) { chunk = null; prose.append(k); continue; }
+    if (k.nodeType !== 1 && !k.textContent.trim()) continue;
+    if (!chunk) { chunk = document.createElement('div'); chunk.className = 'markdown-body app-md'; prose.append(chunk); }
+    chunk.append(k);
+  }
+}
+const slug = s => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 export async function section(route, course) {
   const m = course.byId[route.m]; if (!m) return missing('Module', route.m);
   const idx = m.sections.findIndex(s => s.id === route.s); if (idx < 0) return missing('Section', `${route.m}/${route.s}`);
@@ -112,32 +135,44 @@ export async function section(route, course) {
   if (!node) return missing('Section', `${route.m}/${route.s}`);
   node.querySelector('h2')?.remove();
   // the section title is the page's h1, so the section's own subheads step up one level
-  node.querySelectorAll('h3').forEach(h => { const n = document.createElement('h2'); for (const a of h.attributes) n.setAttribute(a.name, a.value); n.classList.add('sub'); n.append(...h.childNodes); h.replaceWith(n); });
+  const toc = [];
+  node.querySelectorAll('h3').forEach(h => { const n = document.createElement('h2'); for (const a of h.attributes) n.setAttribute(a.name, a.value); n.append(...h.childNodes); n.id ||= `${sec.id}-${slug(n.textContent)}`; toc.push({ id: n.id, t: n.textContent }); h.replaceWith(n); });
   const { steps } = chain(course, m), prev = steps[idx], next = steps[idx + 2], st = store.mod(m.id), was = st.secs[sec.id] || {};
+  const tocHtml = toc.length ? `<nav class="app-toc" aria-labelledby="toc-h"><h2 class="app-toc-h" id="toc-h">On this page</h2><ul>${toc.map(x => `<li><a href="${route.key}" data-h="${x.id}">${esc(x.t)}</a></li>`).join('')}</ul></nav>` : '';
+  const markBtn = read => read
+    ? `<button class="btn" type="button" id="mark" aria-pressed="true">${octicon('check-circle-fill', '', 'fgColor-success')} Marked as read</button>`
+    : `<button class="btn btn-primary" type="button" id="mark" aria-pressed="false">${octicon('check')} Mark as read</button>`;
   return {
-    title: `${m.n}.${idx + 1} ${sec.title}`, dock: dockFor(course, m, sec.id), sheet: contentsSheet(course, m, sec.id), scroll: was.read ? 0 : was.y || 0,
-    html: `<div class="lesson-layout">${rail(course, m, sec.id)}<article class="lesson">${runhead(m)}<header class="sec-top">
-      <h1 class="sec-head" tabindex="-1">${sec.title}</h1><p class="sec-meta">Section ${idx + 1} of ${m.sections.length}, ${sec.minutes} min</p></header>
-      <div class="prose" id="prose"></div>
-      <p class="sec-end" id="sec-end" role="status">End of section ${idx + 1} of ${m.sections.length}. <b>${was.read ? 'Marked as read.' : 'Reaching this line marks it read.'}</b></p>
-      ${pager({ href: prev.href, k: idx ? 'Previous section' : 'Back to', t: idx ? prev.label : 'Module overview' }, { href: next.href, k: next.sec ? `Next section, ${next.sec.minutes} min` : 'Sections done. Next, practice', t: next.label })}
-    </article></div>`,
+    title: `${m.n}.${idx + 1} ${sec.title}`, nav: { m, at: sec.id }, scroll: was.read ? 0 : was.y || 0, toc: tocHtml,
+    html: `<div class="app-split">${article(`${crumbs(course, m, [route.key, sec.title])}
+      <h1 class="app-title" tabindex="-1">${sec.title}</h1>
+      <div class="app-readstate"><span class="f6 color-fg-muted">Section ${idx + 1} of ${m.sections.length} · ${sec.minutes} min read</span><span id="readbar">${moduleProgress(m)}</span></div>
+      <div class="app-prose" id="prose"></div>
+      <div class="app-markread"><span id="mark-wrap">${markBtn(!!was.read)}</span><p class="f6 color-fg-muted mb-0" id="mark-note" role="status">${was.read ? 'This section counts as read.' : 'Section ' + (idx + 1) + ' of ' + m.sections.length + '. Mark it read when you finish.'}</p></div>
+      ${pager({ href: prev.href, k: idx ? 'Previous' : 'Overview', t: idx ? prev.label : m.title }, { href: next.href, k: next.sec ? 'Next' : 'Next: practice', t: next.label, attrs: ' data-next' })}`)}<aside class="app-aside" aria-label="On this page">${tocHtml}</aside></div>`,
     mount(root) {
-      const prose = $('#prose', root); prose.append(...node.childNodes);
+      const prose = $('#prose', root); groupProse(prose, [...node.childNodes]);
       const undo = hydrate(prose, { course, m, sid: sec.id });
       store.state.last = { m: m.id, s: sec.id }; st.secs[sec.id] ??= {}; store.save(false);
-      const end = $('#sec-end', root);
-      const io = new IntersectionObserver(es => {
-        if (!es.some(e => e.isIntersecting) || st.secs[sec.id].read) return;
-        st.secs[sec.id].read = Date.now(); store.save();
-        $('b', end).textContent = 'Marked as read.';
+      const setRead = on => {
+        if (on) st.secs[sec.id].read = Date.now(); else delete st.secs[sec.id].read;
+        store.save();
+        $('#mark-wrap', root).innerHTML = markBtn(on); $('#mark', root).focus();
+        $('#mark-note', root).textContent = on ? 'Marked as read.' : 'Marked as unread.';
+        $('#readbar', root).innerHTML = moduleProgress(m);
         document.dispatchEvent(new CustomEvent('progress', { detail: { m, sid: sec.id } }));
-      }, { rootMargin: '0px 0px -72px 0px' });
-      io.observe(end);
+      };
+      const onClick = e => {
+        if (e.target.closest('#mark')) setRead(!st.secs[sec.id].read);
+        // Going on to the next step counts as finishing the section.
+        if (e.target.closest('[data-next]') && !st.secs[sec.id].read) { st.secs[sec.id].read = Date.now(); store.save(); }
+      };
+      root.addEventListener('click', onClick);
+      const h = route.q.get('h'); if (h) requestAnimationFrame(() => document.getElementById(h)?.scrollIntoView());
       let tick = 0;
-      const onScroll = () => { if (tick) return; tick = setTimeout(() => { tick = 0; if (root.isConnected && $('#sec-end', root)) { st.secs[sec.id].y = Math.round(scrollY); store.save(false); } }, 250); };
+      const onScroll = () => { if (tick) return; tick = setTimeout(() => { tick = 0; if (root.isConnected && $('#prose', root)) { st.secs[sec.id].y = Math.round(scrollY); store.save(false); } }, 250); };
       addEventListener('scroll', onScroll, { passive: true });
-      return () => { removeEventListener('scroll', onScroll); clearTimeout(tick); io.disconnect(); undo(); store.flush(); };
+      return () => { root.removeEventListener('click', onClick); removeEventListener('scroll', onScroll); clearTimeout(tick); undo(); store.flush(); };
     },
   };
 }

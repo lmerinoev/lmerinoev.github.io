@@ -1,14 +1,28 @@
-/* Lab: loop. Only what labkit.css lacks: a native select, a number field, a disclosure, a current-column mark. */
-.lab-loop select, .lab-loop input[type="number"] {
-  display: block; width: 100%; max-width: 22rem; min-height: var(--tap); margin-top: var(--s-1); padding: 0 var(--s-3);
-  font: inherit; color: var(--ink); background-color: var(--paper);
-  border: var(--stroke) solid var(--line-strong); border-radius: var(--r-1);
-}
-.lab-loop input[type="number"] { max-width: 9rem; font-variant-numeric: tabular-nums; }
-.lab-loop summary { min-height: var(--tap); display: flex; align-items: center; gap: var(--s-2); cursor: pointer; font-weight: var(--w-bold); }
-.lab-loop summary::before { content: "+"; font-family: var(--font-code); width: 1ch; }
-.lab-loop details[open] > summary::before { content: "-"; }
-.lab-loop summary::-webkit-details-marker { display: none; }
-.lab-loop .lab-loop-cur { background: var(--hl-line); }
-.lab-loop .lk-box-name .lk-hint { margin-left: var(--s-1); font-weight: var(--w-regular); }
-.lab-loop code { font-family: var(--font-code); font-size: var(--fs-2); }
+/* Lab: loop. Primer components carry the look. This file only lays them out. */
+.lab-loop .octicon { flex: none; vertical-align: text-bottom; overflow: visible; }
+.lab-loop .btn .octicon { margin-right: var(--base-size-4); }
+.lab-loop .flash .octicon { margin-right: var(--base-size-8); }
+.lab-loop-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-size-16); }
+.lab-loop-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--base-size-16); align-content: start; min-width: 0; }
+@container lab (min-width: 44rem) { .lab-loop-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.lab-loop-list { margin: 0; padding: 0; list-style: none; }
+.lab-loop-row { gap: var(--base-size-8); align-items: flex-start; }
+.lab-loop-ic { display: inline-flex; padding-top: 2px; }
+.lab-loop-name { gap: var(--base-size-4) var(--base-size-8); }
+.lab-loop-val, .lab-loop-wrap { overflow-wrap: anywhere; }
+.lab-loop-n { min-width: 2ch; text-align: right; padding-top: 1px; }
+.lab-loop-key { display: flex; flex-wrap: wrap; gap: var(--base-size-4) var(--base-size-16); margin: 0; padding: 0; list-style: none; }
+.lab-loop-key li { display: inline-flex; align-items: center; gap: var(--base-size-4); }
+.lab-loop-key .octicon { margin: 0; }
+.lab-loop-back { gap: var(--base-size-8); }
+.lab-loop-num { width: 8rem; }
+.lab-loop-cur { background-color: var(--bgColor-accent-muted); }
+.lab-loop-details > summary { cursor: pointer; list-style: none; gap: var(--base-size-8); border-bottom: 0; }
+.lab-loop-details > summary::-webkit-details-marker { display: none; }
+.lab-loop-details[open] > summary { border-bottom: var(--borderWidth-thin) solid var(--borderColor-default); }
+.lab-loop-details[open] > summary .octicon { transform: rotate(90deg); }
+.lab-loop-details:not([open]) > summary { border-radius: var(--borderRadius-medium); }
+.lab-loop-details .lk-scroll { padding: var(--base-size-8) var(--base-size-16); }
+.lab-loop .lab-loop-cmp th:first-child, .lab-loop .lab-loop-cmp td:first-child { padding-left: var(--base-size-16); }
+.lab-loop .lab-loop-cmp th:last-child, .lab-loop .lab-loop-cmp td:last-child { padding-right: var(--base-size-16); }
+.lab-loop .ToggleSwitch-status { min-width: 2em; }

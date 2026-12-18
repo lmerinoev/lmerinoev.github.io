@@ -112,9 +112,9 @@ if (!process.argv.includes('--no-browser')) {
     const props = encodeURIComponent(JSON.stringify({ scenario: 'fix-test', mode, junk: 1 }));
     await page.goto(`http://localhost:${port}/labs/_dev.html?lab=loop&props=${props}&predict=&theme=${theme}${wd < 600 ? '&width=' + wd : ''}`, { waitUntil: 'load' });
     await page.waitForSelector('.lab-body .lk-controls');
-    const read = () => page.$eval('.lab-body .lk-meter-head span', e => e.textContent);
+    const read = () => page.$eval('.lab-body [data-el="meterRead"]', e => e.textContent);
     const before = await read();
-    const stepBtn = page.locator('.lab-body .btn--primary');
+    const stepBtn = page.locator('.lab-body .btn-primary');
     await stepBtn.click(); await stepBtn.click();
     assert.notEqual(await read(), before, 'Step changes the context readout');
     if (mode === 'faults') {
@@ -123,10 +123,10 @@ if (!process.argv.includes('--no-browser')) {
       assert.match(await page.textContent('.lab-body .lk-status'), /step_cap/);
       await page.click('.lab-body summary');
     } else {
-      if (mode === 'verify') await page.locator('.lab-body .lk-toggle').click();
+      if (mode === 'verify') await page.locator('.lab-body .ToggleSwitch-track').click();
       for (let i = 0; i < 80 && !(await stepBtn.isDisabled()); i++) await stepBtn.click();
       assert.match(await page.textContent('.lab-body .lk-status'), /Stopped: done/);
-      if (mode === 'verify') assert.match(await page.textContent('.lab-body .lk-note:not([hidden])'), /Accepted and correct/);
+      if (mode === 'verify') assert.match(await page.textContent('.lab-body [data-el="end"]:not([hidden])'), /Accepted and correct/);
     }
     await page.waitForTimeout(150);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
